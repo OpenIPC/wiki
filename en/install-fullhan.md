@@ -46,7 +46,7 @@ The nc command will not return once all the image is saved to flash_8M.bin, wait
 - It reads the whole flash back and checks it before rebooting.
 - If anything fails before the reboot, it puts the stock firmware back.
 
-If OpenIPC does not start after the reboot, the camera can only be recovered through the UART described below. The camera gets a new MAC address, so it comes back on a different IP address: look for it in your router's DHCP list.
+If OpenIPC does not start after the reboot, recover the camera through the UART described below, or write the backup back with a [flash programmer](flash-chip-interfacing.md). The camera gets a new MAC address, so your router may give it a different IP address: look for it in the router's DHCP list.
 
 The rest of this page installs through the UART.
 
