@@ -11,7 +11,16 @@ IF56N, FH8856 V100, GC4653, 8 MB NOR
 
 ### Backup of original firmware
 
-Telnet to the camera (port 2360) from your computer using root/ipc@hs66
+Telnet to the camera (port 2360) from your computer as root. The password depends on the stock firmware version ([reported here](https://github.com/mtrakal/ipc-vatilon/issues/3)):
+
+| Stock firmware | Password |
+|---|---|
+| The versions on the cameras tested in [#1610](https://github.com/OpenIPC/firmware/issues/1610) | `ipc@hs66` |
+| V1.16.39-20250721, V1.17.37-20251230 | `ipc5120` |
+| V1.18.09-20260512 | Not known |
+
+On V1.18.09 the telnet login cannot be used, so neither this backup nor the installation without UART below is possible.
+
 ```
 telnet <IP Address> 2360
 IPCam login: root
@@ -41,7 +50,7 @@ The nc command will not return once all the image is saved to flash_8M.bin, wait
 8388608 bytes. When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, and confirm the port is closed or reboot the camera
 
 ### Installing without UART (experimental)
-[A script by mtrakal](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7248699551) installs OpenIPC over the network from the stock firmware's telnet shell, without opening the camera. It has been run on one PB1. It works as follows:
+[A script by mtrakal](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7248699551) installs OpenIPC over the network from the stock firmware's telnet shell, without opening the camera. It has been run on one PB1. It logs in with `ipc@hs66`. It works as follows:
 - It keeps the stock U-Boot and writes the OpenIPC kernel and root filesystem from Linux.
 - It reads the whole flash back and checks it before rebooting.
 - If anything fails before the reboot, it puts the stock firmware back.
