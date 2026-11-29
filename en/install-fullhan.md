@@ -90,7 +90,7 @@ At U-Boot>, use your own addresses on the first line:
 - ipaddr is the camera IP address
 - serverip is the IP address of the TFTP server
 
-`bootdelay 5` gives you five seconds, not one, to press Ctrl C at every later boot. On a camera already running OpenIPC, `fw_setenv bootdelay 5` does the same.
+`bootdelay 5` gives you five seconds, not one, to press Ctrl C at every later boot, so each boot takes four seconds longer. On a camera already running OpenIPC, `fw_setenv bootdelay 5` does the same; `fw_setenv bootdelay 1` puts the faster boot back.
 
 Execute each line in turn and ensure that no errors occur and the TFTP download was successful.
 Check that each tftp ends with Bytes transferred = ... before running the sf erase and sf write after it. If a transfer fails, run it again. 
@@ -185,7 +185,7 @@ MMC:   FH_MMC: 0
 MMC FLASH INIT: No card on slot!
 Net:   set to RMII
 FH EMAC
-Hit any key to stop autoboot:  5  <<<<<< This is incorrect, only Ctrl-C will stop the autoboot
+Hit any key to stop autoboot:  5  <<<<<< Any key does not stop it: only Ctrl-C does
 SF: Got idcode 68 40 17 68 40
 use default flash ops...
 spi_flash_probe_default multi wire open flag is 0
