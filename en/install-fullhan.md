@@ -90,6 +90,8 @@ At U-Boot>, use your own addresses on the first line:
 - ipaddr is the camera IP address
 - serverip is the IP address of the TFTP server
 
+`bootdelay 5` gives you five seconds, not one, to press Ctrl C at every later boot. On a camera already running OpenIPC, `fw_setenv bootdelay 5` does the same.
+
 Execute each line in turn and ensure that no errors occur and the TFTP download was successful.
 Check that each tftp ends with Bytes transferred = ... before running the sf erase and sf write after it. If a transfer fails, run it again. 
 
@@ -100,6 +102,7 @@ DANGER - Do not reset with a half-written partition.
 setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
 setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+setenv bootdelay 5
 saveenv
 sf probe 0
 tftp 0xa1000000 uImage.fh8856v100
@@ -117,6 +120,7 @@ U-Boot> <INTERRUPT>
 U-Boot> setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
 U-Boot> setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+U-Boot> setenv bootdelay 5
 U-Boot> saveenv
 Saving Environment to SPI Flash...
 Erasing SPI flash...Writing to SPI flash...done
@@ -181,7 +185,7 @@ MMC:   FH_MMC: 0
 MMC FLASH INIT: No card on slot!
 Net:   set to RMII
 FH EMAC
-Hit any key to stop autoboot:  1  <<<<<< This is incorrect, only Ctrl-C will stop the autoboot
+Hit any key to stop autoboot:  5  <<<<<< This is incorrect, only Ctrl-C will stop the autoboot
 SF: Got idcode 68 40 17 68 40
 use default flash ops...
 spi_flash_probe_default multi wire open flag is 0
