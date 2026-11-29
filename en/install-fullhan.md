@@ -40,6 +40,16 @@ nc <camera-ip> 29000 > flash_8M.bin
 The nc command will not return once all the image is saved to flash_8M.bin, wait 30 seconds and press Ctrl-C and check the file size. It should be 
 8388608 bytes. When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, and confirm the port is closed or reboot the camera
 
+### Installing without UART (experimental)
+[A script by mtrakal](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7248699551) installs OpenIPC over the network from the stock firmware's telnet shell, without opening the camera. It has been run on one PB1. It works as follows:
+- It keeps the stock U-Boot and writes the OpenIPC kernel and root filesystem from Linux.
+- It reads the whole flash back and checks it before rebooting.
+- If anything fails before the reboot, it puts the stock firmware back.
+
+If OpenIPC does not start after the reboot, recover the camera through the UART described below, or write the backup back with a [flash programmer](flash-chip-interfacing.md). The camera gets a new MAC address, so your router may give it a different IP address: look for it in the router's DHCP list.
+
+The rest of this page installs through the UART.
+
 ### TFTP Server
 Only signed images can be installed from the OEM Camera software, therefore the UBoot startup code must be used to download and install the OpenIPC image. A TFTP server is required to supply UBoot with the image.
 
@@ -68,6 +78,8 @@ minicom -C /var/tmp/asecam.txt -D /dev/ttyUSB0 -8 -b 115200
 UBoot and linux boot messages will scroll past. If not, check your connections and terminal settings and try again.
 
 Power cycle the camera and watch for the Press any key message. This is incorrect, in fact only Ctrl C will halt to the UBoot prompt on this firmware.
+
+If Ctrl C no longer stops it, for example after an install that does not boot, [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
 
 Once UBoot is halted the firmware install can proceed.
 
