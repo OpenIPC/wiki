@@ -29,7 +29,8 @@ GK7205V500, GK7205V510 and GK7205V530, on GK7201V200, on Hi3516CV200 and
 Hi3518EV200, on Hi3516CV500, Hi3516DV300 and Hi3516AV300, on Hi3536DV100, on
 Hi3516AV100 and Hi3516DV100, on Hi3519V101 and Hi3516AV200, on Hi3536CV100,
 on GK7206V12A, on Hi3516CV100, Hi3518CV100 and Hi3518EV100, on Hi3520DV200,
-on GK7102 and GK7102S, and on Hi3516CV610, Hi3516CV608 and Hi3519DV500,
+on GK7102 and GK7102S, on Hi3516CV610, Hi3516CV608 and Hi3519DV500, and on
+the Ingenic T10, T20, T21, T23, T30, T31, T40 and T41,
 `sysupgrade -k -r` installs the
 [NOR split layout](nor-split-layout.md) from `openipc.<soc>-nor-<variant>-split.tgz`
 and carries your settings across (Hi3516CV610 and Hi3516CV608 share one package,
@@ -42,12 +43,75 @@ If a split upgrade between 2026-10-21 and 10-24 brought a camera back on
 defaults, that was a `sysupgrade` bug of those days, fixed in 1.0.77; see
 [Upgrades and your settings](nor-split-layout.md#upgrades-and-your-settings).
 
+### Firmware from before the split layout
+Since 2026-11-21 (OpenIPC/firmware#2919) a board on the split layout publishes
+only `openipc.<soc>-nor-<variant>-split.tgz`. The plain
+`openipc.<soc>-nor-<variant>.tgz` that older firmware asks for is no longer on
+the release and answers 404, and a `sysupgrade` from before 2026-10-17
+(OpenIPC/firmware#2617) does not know the `-split` name. On such a camera:
+
+- `sysupgrade -k -r -z` stops with `gzip: invalid magic` and
+  `Cannot retrieve .../openipc.<soc>-nor-<variant>.tgz Aborting.`: it
+  downloaded the 404 page.
+- The WebUI's firmware page from before 2026-07-21 shows
+  **- no access to GitHub -** and no install button, although the camera
+  reaches GitHub: the page looks for the plain package, which is gone. That
+  page cannot upgrade the camera; use a shell, as below.
+- `sysupgrade --archive=` with a `-split.tgz` fails, because the installed
+  `sysupgrade` looks for `uImage` and `rootfs.squashfs` in it.
+
+None of these writes anything to the flash.
+
+From SSH or the serial console, run `sysupgrade -k -r` **without `-z`**. Before
+an online upgrade, `sysupgrade` downloads its newest version from GitHub and
+runs that, and the new one finds the `-split` package, moves the camera to the
+split layout and carries the settings across:
+
+```
+OpenIPC System Updater v1.0.48
+...
+Checking for sysupgrade update...
+A new version is available, trying to activate updated script...
+Done. Restarting...
+
+OpenIPC System Updater v1.0.88
+...
+Download from https://github.com/OpenIPC/firmware/releases/download/latest/openipc.t31-nor-ultimate-split.tgz
+```
+
+The SSH session ends at `Handing PID 1 over to the RAM root.` That is the
+flash starting, not a failure: the camera reboots by itself when it is done.
+On a T31 with the ultimate image the kernel then reports the split layout:
+
+```
+jz_sfc: split NOR layout, kernel 0x50000-0x210000, rootfs 0x210000-0x960000, rootfs_data from 0x960000
+```
+
+`--archive=` never updates `sysupgrade` first. To install a downloaded
+`-split.tgz` on such a camera, put the current
+[`sysupgrade`](https://raw.githubusercontent.com/OpenIPC/firmware/master/general/overlay/usr/sbin/sysupgrade)
+in `/tmp` beside the package (with `curl` on the camera, or downloaded on a
+computer and copied with `scp -O`) and run that one:
+
+```bash
+chmod +x /tmp/sysupgrade
+/tmp/sysupgrade --archive=/tmp/openipc.<soc>-nor-<variant>-split.tgz
+```
+
 ### Using sysupgrade
 `sysupgrade -k -r` gives you the latest release for your camera, as described above; if you wish to revert to a previous image, or load your own updates, then use any of the options described below. 
 
 Remember once you are ready to run sysupgrade you must use the syntax </br></br>
 `sysupgrade --kernel=/tmp/uImage.${soc} --rootfs=/tmp/rootfs.squashfs.${soc} -z` </br></br>where '${soc}' is your camera specific soc e.g. gk7205v300 
 naming the local files explicitly; use `-k -r` instead to fetch the latest release from Github.
+
+On a board on the split layout (the list above) the package holds one
+`firmware.bin.<soc>` instead of `uImage` and `rootfs.squashfs`. Copy the `.tgz`
+itself to the camera, by any of the ways below, and install it with
+`sysupgrade --archive=/tmp/openipc.<soc>-nor-<variant>-split.tgz` (or its path
+on the SD card). The `--kernel=` and `--rootfs=` commands and the U-Boot offsets
+below are for fixed-slot packages; to write `firmware.bin` from U-Boot, see
+[Writing the image from U-Boot](nor-split-layout.md#writing-the-image-from-u-boot).
 
 ### Using a TFTP server
 #### On your host machine:
