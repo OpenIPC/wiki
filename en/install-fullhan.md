@@ -90,7 +90,13 @@ UBoot and linux boot messages will scroll past. If not, check your connections a
 
 Power cycle the camera and press Ctrl C repeatedly. No key stops the countdown after "Hit any key to stop autoboot". On the stock firmware, Ctrl C stops the network update check that runs after it (`current fw ...`, then `Abort`), and U-Boot drops to its prompt.
 
-OpenIPC's boot command has no update check, so once OpenIPC is installed Ctrl C no longer stops U-Boot. To reach the prompt then, for example after an install that does not boot, [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
+OpenIPC's boot command has no update check, so the install below starts it with `sleep 3`: press Ctrl C during those three seconds after the countdown and U-Boot drops to its prompt. A camera installed without it gets it from OpenIPC with:
+
+```
+fw_setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+```
+
+Without it, Ctrl C does not stop U-Boot, and the way to the prompt is to [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
 
 Once UBoot is halted the firmware install can proceed.
 
@@ -110,7 +116,7 @@ DANGER - Do not reset with a half-written partition.
 ```
 setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
-setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 saveenv
 sf probe 0
 tftp 0xa1000000 uImage.fh8856v100
@@ -127,7 +133,7 @@ The expected install transcript:
 U-Boot> <INTERRUPT>
 U-Boot> setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
-U-Boot> setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+U-Boot> setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 U-Boot> saveenv
 Saving Environment to SPI Flash...
 Erasing SPI flash...Writing to SPI flash...done
