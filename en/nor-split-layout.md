@@ -15,24 +15,30 @@ and only their sum has to fit the chip. These SoCs use it:
 
 | SoC | Boot area | Firmware from | Bootloader | Packages |
 |-----|-----------|---------------|------------|----------|
-| GK7205V200, GK7205V300, GK7202V300, GK7605V100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one |
-| Hi3516CV300, Hi3516EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one |
-| Hi3516EV200, Hi3518EV300, Hi3516DV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one |
-| Hi3516EV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` only (neo: fixed slots) |
-| GK7205V500, GK7205V510, GK7205V530 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one, both `gk7205v500` |
-| GK7201V200 | 256K boot + 64K env | `0x50000` | `u-boot-gk7201v200-nor.bin` | `-split` and the fixed-slot one |
-| Hi3516CV200, Hi3518EV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`, or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` and the fixed-slot one |
-| Hi3516CV500, Hi3516DV300, Hi3516AV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one |
-| Hi3536DV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536dv100-nor.bin` | `-split` and the fixed-slot one |
-| Hi3516AV100, Hi3516DV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` from OpenIPC/u-boot#62 on (earlier builds lack `sf` and boot nothing), or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` and the fixed-slot one |
-| Hi3519V101, Hi3516AV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` and the fixed-slot one |
-| Hi3536CV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536cv100-nor.bin` | `-split` and the fixed-slot one |
-| GK7206V12A | 256K boot + 64K env | `0x50000` | the bootloader the camera already runs OpenIPC with: it reads the 2 MiB kernel slot at `0x50000`, which the split kernel fits. No OpenIPC U-Boot is published for it yet | `-split` and the fixed-slot one |
-| Hi3516CV100, Hi3518CV100, Hi3518EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` and the fixed-slot one |
-| Hi3520DV200 | 256K boot + 64K env | `0x50000` | `u-boot-hi3520dv200-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` and the fixed-slot one |
-| GK7102, GK7102S | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#87 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` and the fixed-slot one |
-| Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `boot-<soc>[-<board>]-nor.bin` | `-split` only |
-| Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `boot-hi3519dv500-<board>-nor.bin` | `-split` only |
+| GK7205V200, GK7205V300, GK7202V300, GK7605V100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
+| Hi3516CV300, Hi3516EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
+| Hi3516EV200, Hi3518EV300, Hi3516DV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
+| Hi3516EV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` (neo: fixed slots) |
+| GK7205V500, GK7205V510, GK7205V530 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split`, `gk7205v500` |
+| GK7201V200 | 256K boot + 64K env | `0x50000` | `u-boot-gk7201v200-nor.bin` | `-split` |
+| Hi3516CV200, Hi3518EV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`, or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` |
+| Hi3516CV500, Hi3516DV300, Hi3516AV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
+| Hi3536DV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536dv100-nor.bin` | `-split` |
+| Hi3516AV100, Hi3516DV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` from OpenIPC/u-boot#62 on (earlier builds lack `sf` and boot nothing), or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` |
+| Hi3519V101, Hi3516AV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
+| Hi3536CV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536cv100-nor.bin` | `-split` |
+| GK7206V12A | 256K boot + 64K env | `0x50000` | the bootloader the camera already runs OpenIPC with: it reads the 2 MiB kernel slot at `0x50000`, which the split kernel fits. No OpenIPC U-Boot is published for it yet | `-split` |
+| Hi3516CV100, Hi3518CV100, Hi3518EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
+| Hi3520DV200 | 256K boot + 64K env | `0x50000` | `u-boot-hi3520dv200-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
+| GK7102, GK7102S | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#87 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
+| Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `boot-<soc>[-<board>]-nor.bin` | `-split` |
+| Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `boot-hi3519dv500-<board>-nor.bin` | `-split` |
+| Ingenic T10, T20, T21, T23, T30, T31, T40, T41 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` for the chip's grade (e.g. `u-boot-t31x-nor.bin`); it reads 2 MiB from `0x50000`, which the split kernel fits | `-split` |
+
+Until 2026-11-21 most of these boards also published the fixed-slot package,
+`openipc.<soc>-nor-<variant>.tgz`, beside the split one. OpenIPC/firmware#2919
+dropped it, so firmware old enough to ask for it by name finds nothing; see
+[Firmware from before the split layout](sysupgrade.md#firmware-from-before-the-split-layout).
 
 ```
 0x000000  u-boot    boot      U-Boot (on Hi3516CV6xx/Hi3519DV500 the signed
@@ -106,9 +112,7 @@ itself; nothing about memory has to be set in the environment.
 `openipc.<soc>-nor-<variant>-split.tgz`, holding `firmware.bin.<soc>`. One
 build serves Hi3516CV610 and Hi3516CV608 (`openipc.hi3516cv6xx-nor-lite-split.tgz`,
 `-ultimate-split.tgz`) and one Hi3519DV500 (`openipc.hi3519dv500-nor-ultimate-split.tgz`;
-there is no Lite). Where the table lists both packages, the plain
-`openipc.<soc>-nor-<variant>.tgz` beside it is the fixed-slot package:
-`uImage.<soc>` and `rootfs.squashfs.<soc>`.
+there is no Lite).
 
 ### Which layout is my camera using?
 
@@ -128,6 +132,12 @@ The kernels without a device tree name the offsets instead:
 
 ```
 hi_sfc: split NOR layout, kernel 0x50000-0x220000, rootfs 0x220000-0x710000, rootfs_data from 0x710000
+```
+
+On a T31 the line comes from `jz_sfc`:
+
+```
+jz_sfc: split NOR layout, kernel 0x50000-0x210000, rootfs 0x210000-0x960000, rootfs_data from 0x960000
 ```
 
 ```
@@ -174,11 +184,10 @@ at `0xc0000`.
    package and writes `firmware.bin` at the firmware offset, which it reads
    from the camera's partitions. Your settings move with it (see below).
 
-   A GK7205V200-family camera whose firmware predates the split layout
-   installs the plain package on the first run. Run `sysupgrade -k -r` once
-   more to move to the split layout. Hi3516CV6xx and Hi3519DV500 have no plain
-   package any more: `sysupgrade` fetches its newest version before an upgrade
-   and goes straight to the split one.
+   No board in the table builds the plain package any more. Unless it is run
+   with `-z`, `sysupgrade` fetches its newest version before an online upgrade,
+   and that one goes straight to the split package; see
+   [Firmware from before the split layout](sysupgrade.md#firmware-from-before-the-split-layout).
 
 To set a camera up on the split layout from scratch, erasing its settings:
 
