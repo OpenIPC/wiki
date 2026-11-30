@@ -15,9 +15,11 @@ Telnet to the camera (port 2360) from your computer as root. The password depend
 
 | Stock firmware | Password |
 |---|---|
-| The versions on the cameras tested in [#1610](https://github.com/OpenIPC/firmware/issues/1610) | `ipc@hs66` |
+| V1.08.89-20220801, and the other cameras tested in [#1610](https://github.com/OpenIPC/firmware/issues/1610) | `ipc@hs66` |
 | V1.16.39-20250721, V1.17.37-20251230 | `ipc5120` |
 | V1.18.09-20260512 | Not known |
+
+Once logged in, `cat /usr/app/product` shows the version as `appfs=` without the dots (`10889` is V1.08.89), and `grep version /tmp/etc/config/ipcam.conf` shows it in full.
 
 On V1.18.09 the telnet login cannot be used, so neither this backup nor the installation without UART below is possible.
 
@@ -86,9 +88,9 @@ minicom -C /var/tmp/asecam.txt -D /dev/ttyUSB0 -8 -b 115200
 ```
 UBoot and linux boot messages will scroll past. If not, check your connections and terminal settings and try again.
 
-Power cycle the camera and watch for the Press any key message. This is incorrect, in fact only Ctrl C will halt to the UBoot prompt on this firmware.
+Power cycle the camera and press Ctrl C repeatedly. No key stops the countdown after "Hit any key to stop autoboot". On the stock firmware, Ctrl C stops the network update check that runs after it (`current fw ...`, then `Abort`), and U-Boot drops to its prompt.
 
-If Ctrl C no longer stops it, for example after an install that does not boot, [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
+OpenIPC's boot command has no update check, so once OpenIPC is installed Ctrl C no longer stops U-Boot. To reach the prompt then, for example after an install that does not boot, [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
 
 Once UBoot is halted the firmware install can proceed.
 
@@ -98,8 +100,6 @@ UBoot is used to download the files to RAM then copy the RAM to the NOR flash me
 At U-Boot>, use your own addresses on the first line:
 - ipaddr is the camera IP address
 - serverip is the IP address of the TFTP server
-
-`bootdelay 5` gives you five seconds, not one, to press Ctrl C at every later boot, so each boot takes four seconds longer. On a camera already running OpenIPC, `fw_setenv bootdelay 5` does the same; `fw_setenv bootdelay 1` puts the faster boot back.
 
 Execute each line in turn and ensure that no errors occur and the TFTP download was successful.
 Check that each tftp ends with Bytes transferred = ... before running the sf erase and sf write after it. If a transfer fails, run it again. 
@@ -111,7 +111,6 @@ DANGER - Do not reset with a half-written partition.
 setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
 setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
-setenv bootdelay 5
 saveenv
 sf probe 0
 tftp 0xa1000000 uImage.fh8856v100
@@ -129,7 +128,6 @@ U-Boot> <INTERRUPT>
 U-Boot> setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
 U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
 U-Boot> setenv bootcmd 'sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
-U-Boot> setenv bootdelay 5
 U-Boot> saveenv
 Saving Environment to SPI Flash...
 Erasing SPI flash...Writing to SPI flash...done
@@ -194,7 +192,7 @@ MMC:   FH_MMC: 0
 MMC FLASH INIT: No card on slot!
 Net:   set to RMII
 FH EMAC
-Hit any key to stop autoboot:  5  <<<<<< Any key does not stop it: only Ctrl-C does
+Hit any key to stop autoboot:  1  <<<<<< No key stops this countdown
 SF: Got idcode 68 40 17 68 40
 use default flash ops...
 spi_flash_probe_default multi wire open flag is 0
