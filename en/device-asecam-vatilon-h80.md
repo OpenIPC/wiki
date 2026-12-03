@@ -61,5 +61,15 @@ Our unit went through an intermediate step (OpenIPC with the stock U-Boot and a 
 
 - Until [OpenIPC/firmware#3071](https://github.com/OpenIPC/firmware/issues/3071) is fixed, the GC4653 is not detected and there is no video. The image above already sets `sensor=gc4653` (check with `fw_printenv sensor`); if yours does not, `fw_setenv sensor gc4653` and reboot.
 - Majestic Lite streams 2560×1440 at 29.98 fps. `video0.fps` above 30 gives 30 fps.
-- Colour: strong lens shading (magenta corners, green centre). Nothing corrects this lens's colour shading; it needs a shading table calibrated for it.
+- Colour: dark, magenta corners and a greenish centre: the `gc4653` profile has no lens-shading table for this lens. See below.
 - GPIOs for IR-cut, IR LEDs and light sensor are not mapped yet. UART pads not located (housing not opened).
+
+### Colour: lens shading
+
+Measured on raw frames of white paper over the lens (one unit):
+- **Brightness:** the corners get only 36–49 % of the centre's light.
+- **Colour:** the corners are within 2–5 % of the centre's colour (R/G, B/G).
+
+So most of the "magenta corners" is brightness falloff, amplified into colour by the processing after it. A table computed from Majestic's JPEGs over-corrects for that reason; calibrate from raw. [lsc-cal](https://gist.github.com/frutschlori/78f188379e14307c16be75a77e79d1f2) grabs raw frames next to a running Majestic, runs the SDK's mesh-shading calibration and applies the table live.
+
+With the table (corner gains 2.6–2.9) the corners on the paper came to 83–115 % of the centre's brightness. The remaining spread matched the uneven light on the paper. To keep a table across Majestic restarts, it has to go into the sensor library (`isp_def->lsc`). The table only fits this lens.
