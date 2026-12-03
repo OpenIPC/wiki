@@ -184,6 +184,7 @@ OpenIPC Wiki
 - [LSC Smart Connect Video Doorbell (2021)](en/device-lsc-smart-connect-video-doorbell-2021.md)
 - [Uniojo T5826HCA-M01](en/device-uniojo-t5826hca.md)
 - [Asecam/Vatilon PB1](en/device-asecam-vatilon-pb1.md)
+- [ASECAM 8MP / Vatilon H80 (Hi3516CV613, GC4653)](en/device-asecam-vatilon-h80.md)
 - [Tuya F1602-D2 pan/tilt (FH8852V200 + MIS4001)](en/device-tuya-f1602-d2-fh8852v200.md)
 
 ### Software
