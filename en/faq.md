@@ -93,6 +93,12 @@ right from the bootloader shell, to bring the camera back to its pristine state:
 sf probe 0; sf erase 0x750000 0xb0000; reset
 ```
 
+> __a Fullhan PB1 installed with a `factory` partition ([install-fullhan.md](install-fullhan.md)), which this keeps__
+
+```
+sf probe 0; sf erase 0x750000 0xa0000; reset
+```
+
 > __only for 16MB flash partitioning__
 
 ```
@@ -131,6 +137,12 @@ For a camera with 8MB flash chip, run
 
 ```bash
 sf probe 0; sf erase 0x750000 0xb0000; reset
+```
+
+On a Fullhan PB1 installed with a `factory` partition ([install-fullhan.md](install-fullhan.md)), run this instead, which keeps it:
+
+```bash
+sf probe 0; sf erase 0x750000 0xa0000; reset
 ```
 
 For a camera with 16MB flash chip, run

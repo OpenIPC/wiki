@@ -71,9 +71,9 @@ When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, 
 If OpenIPC does not start after the reboot, recover the camera through the UART described below, or write the backup back with a [flash programmer](flash-chip-interfacing.md).
 
 ### Recovery over the network
-The stock U-Boot's update check (`bootupdate`, the `current fw ...` step at boot) is a network flasher. At every boot it asks the local network for an update for a few seconds. If a PC answers, it downloads a whole flash image, checks its CRC and writes the blocks that differ. With no answer, the camera boots as usual. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py) is the PC side ([how it works](https://github.com/mtrakal/ipc-vatilon/blob/master/pb4/OPENIPC_PORT.md#network-flashing-without-uart-vendor-u-boot-bootupdate-hsbtupv1)). The PC must be on the camera's own network segment. So far it has written a whole image on a PB4 (FH8856V200, the same update check); on a PB1 only a transfer that changes nothing has been run.
+At every boot, the stock U-Boot's update check (`bootupdate`) looks on the local network for a few seconds for a PC offering a flash image. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py), run on a PC on the camera's own network segment, can reflash the camera through it. With no such PC, the camera boots as usual.
 
-So a camera that no longer boots can be put back to its stock backup, or given a new image, without UART. This works only while:
+That is meant to put a camera that no longer boots back to its stock backup, or give it a new image, without UART. **It is not yet proven on a PB1:** it has written a whole image on a PB4 (FH8856V200, the same U-Boot), but on a PB1 only a transfer that changes nothing has been run. It can work only while:
 - the boot command still starts with `bootupdate`;
 - the last 64 KB of the flash are intact. They hold the factory block (with the camera's own MAC address), and without it the update check does nothing.
 
@@ -112,7 +112,7 @@ UBoot and linux boot messages will scroll past. If not, check your connections a
 
 Power cycle the camera and press Ctrl C repeatedly. No key stops the countdown after "Hit any key to stop autoboot". On the stock firmware, Ctrl C stops the network update check that runs after it (`current fw ...`, then `Abort`), and U-Boot drops to its prompt.
 
-The install below keeps the update check and adds `sleep 3` after it: press Ctrl C during either, after the countdown, and U-Boot drops to its prompt. A camera installed without them gets them from OpenIPC with:
+The install below keeps the update check and adds `sleep 3` after it: press Ctrl C during either, after the countdown, and U-Boot drops to its prompt. A camera installed without them gets them from OpenIPC with the line below. On a camera installed before this page kept the factory block, it brings back the Ctrl C pause only; network recovery also needs the factory block back (see [Recovery over the network](#recovery-over-the-network)).
 
 ```
 fw_setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
