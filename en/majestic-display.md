@@ -87,13 +87,13 @@ What each chip's video output can drive, from the chip vendor's documentation:
 | Hi3516A / Hi3516D V100 | BT.1120, CVBS, BT.656 |
 | Hi3519V101 / Hi3516AV200 | BT.1120, CVBS, BT.656 |
 | Hi3518EV200 / Hi3516CV200 | BT.656 |
+| Hi3516CV300 | CVBS, BT.656 |
 | Hi3516CV500 | BT.1120, BT.656 |
 | Hi3516DV300 | BT.1120, BT.656. Its own HDMI output is not supported yet |
 | GK7205V200 / V300, GK7205V500 | BT.1120, BT.656 |
 | Hi3519DV500 / Hi3516DV500 | BT.1120, BT.656, and HDMI through a bridge (below) |
 
 Not offered:
-- **Hi3516CV300**, although the chip has CVBS;
 - **Hi3516EV200 / EV300**;
 - **Hi3516CV610 / CV608**, which have no video output at all;
 - the other chip vendors.
@@ -130,6 +130,32 @@ for standard definition.
 Don't plug the adapter or a sensor board in or out while the board is powered.
 Power off first, then boot again so the adapter is detected.
 
+### CVBS on the Hi3516CV300
+
+Name the jack and, if the TV wants it, the standard:
+
+```yaml
+display:
+  output: cvbs
+  mode: pal       # or ntsc; auto picks pal for a 25 or 50 fps sensor
+```
+
+The picture is 720x576 for PAL and 720x480 for NTSC. The display uses the
+chip's third and last scaler output, which the two streams leave free. It
+also adds about 9 MB of video memory with a 1080p sensor. That memory is
+reserved only when `display.output` names a connector, so a camera left on
+`auto` is unchanged.
+
+If the TV stays dark, check whether the chip sees the TV on the jack:
+
+```sh
+cat /proc/umap/vo
+```
+
+Under `DEV VDAC STATUS`, `Y` means a TV is detected on the jack and `N` means
+nothing is detected there. A `Y` with no picture is worth reporting with that
+file attached.
+
 ### Two-sensor boards
 
 On a board with two sensors, `display.sensor: 1` shows the second camera. The
@@ -142,9 +168,12 @@ shown without them, as its streams are.
 - **Verified so far:** HDMI through the bridge on a Hi3519DV500 kit with an
   OS04A10 and an OS08A20, at 1080p60 and 720p60, showing either sensor. The
   output was measured at the bridge.
-- **Not verified on hardware:** CVBS (Hi3516A, Hi3519V101) and the other
-  chips. Their outputs are built the same way, but their pictures were not
-  checked.
+- **Verified on a TV:** CVBS at PAL from a Hi3516CV300 with an IMX323. The
+  picture was in colour, the right way up and steady
+  ([majestic#415](https://github.com/OpenIPC/majestic/issues/415)).
+- **Not verified on hardware:** CVBS on the Hi3516A and Hi3519V101, and the
+  other chips. Their outputs are built the same way, but their pictures were
+  not checked.
 - **Rotation is not applied.** The display shows the sensor's own orientation.
   Mirror and flip are followed.
 - **LCD panels and MIPI DSI screens are not offered.** Each needs its panel's
