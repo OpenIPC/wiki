@@ -70,6 +70,17 @@ When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, 
 
 If OpenIPC does not start after the reboot, recover the camera through the UART described below, or write the backup back with a [flash programmer](flash-chip-interfacing.md).
 
+### Recovery over the network
+At every boot, the stock U-Boot's update check (`bootupdate`) looks on the local network for a few seconds for a PC offering a flash image. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py), run on a PC on the camera's own network segment, can reflash the camera through it. With no such PC, the camera boots as usual.
+
+That is meant to put a camera that no longer boots back to its stock backup, or give it a new image, without UART. **It is not yet proven on a PB1:** it has written a whole image on a PB4 (FH8856V200, the same U-Boot), but on a PB1 only a transfer that changes nothing has been run. It can work only while:
+- the boot command still starts with `bootupdate`;
+- the last 64 KB of the flash are intact. They hold the factory block (with the camera's own MAC address), and without it the update check does nothing.
+
+The UART install below keeps both. Use only the camera's **own** backup, never another camera's: the factory block in it is that camera's.
+
+A camera installed before this page kept the factory block has lost it, and its boot command has no `bootupdate`. It can be put back from that camera's own backup with [`retrofit_bootcmd.sh`](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/retrofit_bootcmd.sh), which also shortens `rootfs_data` and adds `bootupdate` to the boot command.
+
 The rest of this page installs through the UART.
 
 ### TFTP Server
@@ -101,13 +112,13 @@ UBoot and linux boot messages will scroll past. If not, check your connections a
 
 Power cycle the camera and press Ctrl C repeatedly. No key stops the countdown after "Hit any key to stop autoboot". On the stock firmware, Ctrl C stops the network update check that runs after it (`current fw ...`, then `Abort`), and U-Boot drops to its prompt.
 
-OpenIPC's boot command has no update check, so the install below starts it with `sleep 3`: press Ctrl C during those three seconds after the countdown and U-Boot drops to its prompt. A camera installed without it gets it from OpenIPC with:
+The install below keeps the update check and adds `sleep 3` after it: press Ctrl C during either, after the countdown, and U-Boot drops to its prompt. A camera installed without them gets them from OpenIPC with the line below. On a camera installed before this page kept the factory block, it brings back the Ctrl C pause only; network recovery also needs the factory block back (see [Recovery over the network](#recovery-over-the-network)).
 
 ```
-fw_setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+fw_setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 ```
 
-Without it, Ctrl C does not stop U-Boot, and the way to the prompt is to [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
+Without them, Ctrl C does not stop U-Boot, and the way to the prompt is to [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
 
 Once UBoot is halted the firmware install can proceed.
 
@@ -126,8 +137,8 @@ DANGER - Do not reset with a half-written partition.
 
 ```
 setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
-setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
-setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
+setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 saveenv
 sf probe 0
 tftp 0xa1000000 uImage.fh8856v100
@@ -136,15 +147,15 @@ sf write 0xa1000000 0x50000 ${filesize}
 tftp 0xa1000000 rootfs.squashfs.fh8856v100
 sf erase 0x250000 0x500000
 sf write 0xa1000000 0x250000 ${filesize}
-sf erase 0x750000 0xb0000
+sf erase 0x750000 0xa0000
 reset
 ```
 The expected install transcript:
 ```
 U-Boot> <INTERRUPT>
 U-Boot> setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
-U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
-U-Boot> setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
+U-Boot> setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 U-Boot> saveenv
 Saving Environment to SPI Flash...
 Erasing SPI flash...Writing to SPI flash...done
@@ -186,7 +197,7 @@ done
 Bytes transferred = 4608000 (465000 hex)
 U-Boot> sf erase 0x250000 0x500000
 U-Boot> sf write 0xa1000000 0x250000 ${filesize}
-U-Boot> sf erase 0x750000 0xb0000
+U-Boot> sf erase 0x750000 0xa0000
 U-Boot> reset
 resetting ...
 ROM:    Use nor flash.
