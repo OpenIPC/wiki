@@ -79,7 +79,14 @@ That is meant to put a camera that no longer boots back to its stock backup, or 
 
 The UART install below keeps both. Use only the camera's **own** backup, never another camera's: the factory block in it is that camera's.
 
-A camera installed before this page kept the factory block has lost it, and its boot command has no `bootupdate`. It can be put back from that camera's own backup with [`retrofit_bootcmd.sh`](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/retrofit_bootcmd.sh), which also shortens `rootfs_data` and adds `bootupdate` to the boot command.
+A camera installed before this page kept the factory block has lost it, and its boot command has no `bootupdate`. Both can be put back from OpenIPC, with that camera's own backup:
+1. Copy anything you changed under `/etc` off the camera. Shortening `rootfs_data` cuts off its last 64 KB, and what was written there last is lost.
+2. Shorten `rootfs_data` and reboot. `cat /proc/mtd` then lists `mtd5` as `factory`.
+   ```
+   fw_setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
+   ```
+3. On the PC, take the factory block from the backup: `dd if=flash_8M.bin of=factory.bin bs=64k skip=127`. Copy it to the camera's `/tmp` and write it with `flashcp -v /tmp/factory.bin /dev/mtd5`.
+4. Run [`retrofit_bootcmd.sh`](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/retrofit_bootcmd.sh) on the camera: it adds `bootupdate` to the boot command and checks that the factory block is there.
 
 The rest of this page installs through the UART.
 
