@@ -2,10 +2,13 @@
 [Table of Content](../README.md)
 
 A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
-OpenIPC now boots on this board (via an SPI programmer, below); a
-`xm8536d_lite` board configuration is proposed in OpenIPC/firmware (see
-[Status](#status)). This page collects what is known about the board and how
-to run OpenIPC on it.
+OpenIPC now boots on this board (via an SPI programmer, below); the
+`xm8536d_lite` board configuration is proposed in
+[OpenIPC/firmware#3113](https://github.com/OpenIPC/firmware/pull/3113), and the
+device notes and hardware-evidence thread are in
+[OpenIPC/firmware#3112](https://github.com/OpenIPC/firmware/issues/3112) (see
+also [Status](#status)). This page collects what is known about the board and
+how to run OpenIPC on it.
 
 Everything below comes from the stock firmware unless a section says
 otherwise. Steps marked **not yet tried on this board** have worked on similar
