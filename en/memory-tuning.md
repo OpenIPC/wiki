@@ -1240,6 +1240,30 @@ and the same `diff`, read-back and undo. After the reboot, `avail` should stay
 well above `0x400000` with everything switched on, and `Buf Allocation` should
 not appear in `dmesg` through a day/night switch.
 
+On a kernel from a 2026-12-08 or later nightly, the size can instead be asked
+for without replacing U-Boot's own: append a `want=` field to the heap's
+argument and leave `sz=${memsz}` as it is.
+
+```bash
+sed 's/\(mma_heap=[^ ]*\)/\1,want=0x5000000/' /root/bootargs.orig > /tmp/ba
+```
+
+The kernel takes it only 1 MiB aligned, at least 16 MiB, inside the window
+U-Boot placed the heap in, and with Linux keeping at least 40 MiB. Anything
+else is logged (`dmesg | grep "mma heap"`) and U-Boot's size kept, so a
+wrong value cannot leave the camera without a heap. Older kernels ignore the
+field. majestic on infinity6c asks for this itself when its heap stays nearly
+full, and says so in its log.
+
+> **Do not add words to the kernel command line.** OpenIPC's U-Boot sets
+> `bootargs` with one command of at most 16 arguments, and the stock command
+> line already takes 15. One more word -- anything put in the `extras`
+> variable, or a new `name=value` -- breaks the FAILSAFE boot, which adds
+> `failsafe`; two break the normal boot, with no kernel output at all. Change
+> values inside existing words, as above. And never pass a second
+> `mma_heap=` for the same heap: the kernel treats a duplicate name as an
+> error and reserves no heap.
+
 ---
 
 Xiongmai boards
