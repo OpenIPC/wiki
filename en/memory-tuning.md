@@ -1256,6 +1256,13 @@ else is logged (`dmesg | grep "mma heap"`) and U-Boot's size kept, so a
 wrong value cannot leave the camera without a heap. Older kernels ignore the
 field.
 
+majestic on infinity6c watches this itself. Its `/metrics` carries
+`mma_heap_bytes` and `mma_heap_free_bytes`, and its log warns when less than
+4 MB of the heap is free. When the heap stays that low, it adds the `want=`
+field for a heap with 8 MB to spare, once per boot, and says so in its log;
+the larger heap is there from the next reboot, which it leaves to you. After
+that reboot, `dmesg | grep "mma heap"` shows whether the kernel took it.
+
 > **Do not add words to the kernel command line.** OpenIPC's U-Boot sets
 > `bootargs` with one command of at most 16 arguments, and the stock command
 > line already takes 15. One more word -- anything put in the `extras`
