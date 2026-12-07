@@ -1252,8 +1252,7 @@ The kernel takes it only 1 MiB aligned, at least 16 MiB, inside the window
 U-Boot placed the heap in, and with Linux keeping at least 40 MiB. Anything
 else is logged (`dmesg | grep "mma heap"`) and U-Boot's size kept, so a
 wrong value cannot leave the camera without a heap. Older kernels ignore the
-field. majestic on infinity6c asks for this itself when its heap stays nearly
-full, and says so in its log.
+field.
 
 > **Do not add words to the kernel command line.** OpenIPC's U-Boot sets
 > `bootargs` with one command of at most 16 arguments, and the stock command
