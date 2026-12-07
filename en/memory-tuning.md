@@ -1025,7 +1025,9 @@ Memory: 89592K/262144K available (2404K kernel code, 347K rwdata, 1068K rodata,
 
 Unlike HiSilicon's CMA-backed MMZ, **MMA is a static carve-out**. The pages are
 reserved whether or not video is running, and the kernel cannot borrow them back
-while the camera is idle. Shrinking the reservation is the only lever there is.
+while the camera is idle. Moving the split is the only lever there is: shrink
+the heap when the pipeline leaves most of it unused, and
+[grow it](#when-the-heap-is-too-small) when a heavy pipeline runs it dry.
 
 #### Where the size comes from
 
@@ -1106,6 +1108,7 @@ Measured with majestic running its normal configuration:
 |---|---|---|---|---|
 | ssc377d (infinity6c, 128 MB) | imx335, video0 2560x1920 + JPEG | 70 MB | **40 MB** | 30 MB |
 | ssc30kq (infinity6e, 256 MB) | imx335, video0 full-res + video1 704x576 + JPEG 1280x720 | 158 MB | **56 MB** | 102 MB |
+| ssc378de (infinity6c, 128 MB) | sc850sl, video0 3840x2160 + video1 + JPEG 3840x2160, object detection, LPR, a plates board | 70 MB | **56–58 MB** | 12–14 MB |
 
 A 5 MP pipeline needs something in the region of 40–56 MB. The 256 MB profile
 reserves about three times that.
@@ -1181,7 +1184,10 @@ allocation failures.
 
 Take the measured peak and leave real headroom over it — on a 256 MB board
 `sz=0x06000000` (96 MB) is a reasonable starting point for a single 5 MP sensor,
-and on a 128 MB board `sz=0x3800000` (56 MB).
+and on a 128 MB board `sz=0x3800000` (56 MB). Those are for a 5 MP pipeline
+without the NPU. A 4K pipeline running object detection and plate recognition
+needs *more* than the stock 70 MB on a 128 MB board — see
+[below](#when-the-heap-is-too-small).
 
 Measure with **everything you actually use** switched on. The heap is sized once,
 at startup, and overlays, a second stream, LDC and parameterised snapshots all
@@ -1193,8 +1199,46 @@ how much the pipeline puts into the region apply here as much as on HiSilicon �
 > deep inside the stack, so the symptom is a stream that never starts or a
 > snapshot that is never answered — and it can appear only at a later mode
 > change, such as a night-mode switch or a resolution change, rather than at
-> boot. Keep the original `bootargs` somewhere you can paste it back from, and
-> test the camera through a full day/night cycle before you trust a new value.
+> boot. The kernel log says `Can't Find Buf Allocation Error` with the module
+> and port that went without. Keep the original `bootargs` somewhere you can
+> paste it back from, and test the camera through a full day/night cycle before
+> you trust a new value.
+
+#### When the heap is too small
+
+The same split moves the other way. A 4K sensor with the NPU in use — object
+detection, licence plate recognition, overlays drawn on the 4K stream and on a
+4K snapshot — can use nearly all of a 128 MB board's stock 70 MB heap. Each plate
+look resizes the detector's scaler port, and the vendor allocates that port's
+frames again at every resize. With the heap nearly empty those allocations fail,
+and plate reading stops while video carries on
+([majestic#381](https://github.com/OpenIPC/majestic/issues/381)). The signs:
+
+```
+dmesg | grep "Buf Allocation"                       # Can't Find Buf Allocation Error, again and again
+grep -A1 heap_name /proc/mi_modules/mi_sys_mma/mma_heap_name0    # last column (avail) under 0x400000
+```
+
+Linux has room to give on such a board. Measured on an ssc378de (infinity6c,
+128 MB) with sc850sl, video0 3840x2160, video1, a 4K JPEG, object detection,
+plate recognition and a plates board on the overlay:
+
+| Heap | `MemTotal` | Heap still free | Linux `MemAvailable` with majestic running |
+|---|---|---|---|
+| 70 MB, stock | 53848 kB | 12–14 MB | ~32 MB |
+| 80 MB, `sz=0x05000000` | 43608 kB | **~25 MB** | ~21.5 MB |
+
+Every megabyte added goes to the heap's headroom; Linux keeps enough for the
+streamer. Use the recipe from [Changing the split](#changing-the-split) with the
+larger size:
+
+```bash
+sed 's/\(mma_heap=[^ ]*,sz=\)[^ ,]*/\10x05000000/' /root/bootargs.orig > /tmp/ba
+```
+
+and the same `diff`, read-back and undo. After the reboot, `avail` should stay
+well above `0x400000` with everything switched on, and `Buf Allocation` should
+not appear in `dmesg` through a day/night switch.
 
 ---
 
