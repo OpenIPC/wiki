@@ -1277,8 +1277,10 @@ restarts the night and the detector, not the video.
 **What it needs.** A white lamp on a PWM channel (`whiteLightPwmChannel`) and a
 camera that can run object detection. Where either is missing the WebUI doesn't
 offer the mode, and the API refuses it. The classes offered are the ones the
-camera can detect. A camera with a neural processor (GK7205V5x0) sees people,
-cats and dogs, and vehicles, including someone standing still. On one that
+camera can detect. A camera with a neural processor sees people,
+cats and dogs, and vehicles, including someone standing still: GK7205V5x0 and
+RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx,
+Hi3516CV610/CV613 and NT98566 in ultimate builds. The XM530V200's own detector sees people only. On one that
 detects on its CPU it is people only, found where something moved. An older
 majestic doesn't know `detect`, warns, and treats it as `auto`, which lights the
 white lamp all night.

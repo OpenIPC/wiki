@@ -1,7 +1,8 @@
 # What the camera detects, and how to read it
 
 Majestic's detectors find things in the picture — movement on every SoC family
-that supports it, and on one platform faces as well. Until recently the only
+that supports it, people, vehicles and animals where there is a neural
+processor, and licence plates on some of those. Until recently the only
 things that reached the outside world were a shell script invocation, a coarse
 cell grid over ONVIF, and boxes burnt into the video by the overlay hardware.
 
@@ -20,6 +21,8 @@ motion** in [Majestic streamer](majestic-streamer.md).
 |---|---|---|
 | motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar — wherever `motionDetect` works |
 | face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
+| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0 and RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; XM530V200, people only unless a vehicle model is given. People only, on the CPU around what moves: HiSilicon/Goke ultimate builds and XM530/XM550. `objectDetect.enabled`, off by default |
+| licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](../ru/majestic-lpr.md) (in Russian) has the models and settings. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per
 detector: turn face detection on and its boxes appear in the browser overlay,
@@ -90,9 +93,11 @@ Each box is a **fixed-order array**, not an object:
 ```
 
 At thirty-two boxes several times a second the key names would be most of the
-bytes, and this runs on cameras where that is a real number. `class` is `0`
-when the detector does not classify, which is what the motion detector always
-reports; face detections carry the face class and a `score` from 1 to 100.
+bytes, and this runs on cameras where that is a real number. `class` is a
+number: `0` when the detector does not classify, which is what the motion
+detector always reports, `1` human, `2` vehicle, `3` face, `4` animal, `5`
+other. Face and object detections carry a `score` from 1 to 100; a tracked
+box has a seventh element, its tracking id.
 
 **Coordinates are main-stream pixels.** That is the space every detector
 normalises to, and the one an application decoding the main stream can crop
@@ -171,20 +176,21 @@ $ ffmpeg -i clip.mp4 -map 0:d -f data - 2>/dev/null | head -c 200
 {"s":0,"a":1,"w":3840,"h":2160,"n":2,"t":2,"r":[[1200,300,240,180,0,0],...]}
 ```
 
-A sample carries the same information as a websocket event but with **shorter
-keys**, because it is written into every fragment for the life of the
+A sample carries the information of a websocket event but with **shorter
+keys** (a plate's `chars`, `read` and `unconfirmed` stay on the wire only), because it is written into every fragment for the life of the
 recording. The timestamps are gone — the sample already sits at its own instant
 in the track — and one key means something different, so read the table rather
 than assuming:
 
 | in a clip | on the wire | meaning |
 |---|---|---|
-| `s` | `src` | which detector, as a **number**: `0` motion, `1` face |
+| `s` | `src` | which detector, as a **number**: `0` motion, `1` face, `2` audio, `4` object, `6` counting zone, `7` tamper, `8` plate |
 | `a` | `active` | whether it saw anything |
 | `w`, `h` | `w`, `h` | the picture the boxes were measured against |
 | `n` | `n` | boxes carried in `r` |
 | **`t`** | **`total`** | boxes found — **not a timestamp** |
-| `r` | `r` | the boxes, same `[x, y, w, h, class, score]` order |
+| `r` | `r` | the boxes, same `[x, y, w, h, class, score]` order (and the tracking id, where there is one) |
+| `text` | `text` | a plate's number, in `"s":8` samples only |
 
 A fragment in which nothing was detected still carries one sample saying so,
 which is how a reader tells "the camera saw nothing" from "the camera stopped
@@ -417,7 +423,12 @@ in [the example config](majestic-config.md).
 
 ## Turning it off
 
-Nothing here is on unless you turn it on. With `motionDetect.enabled: false`
-and no face detector, the endpoints answer with an empty `sources` list, the
-overlay says the camera is not detecting, recordings carry no metadata track,
-and the day index has nothing to report.
+Nothing here is on unless you turn it on, and each detector is turned off by
+its own switch: `motionDetect.enabled`, the face detector, `objectDetect.enabled`
+(which also stops plate reading and counting, both of which need it),
+`lpr.enabled`, `audioDetect.enabled` and `tamperDetect.enabled`. With all of
+them off, the endpoints answer with an empty `sources` list, the overlay says
+the camera is not detecting, new recordings carry no detections, and the day
+index has nothing new to report. `records.metadata: false` keeps detections
+out of recordings while the detectors go on publishing live. Reads already
+made stay in `GET /api/v1/plates` until the camera restarts.
