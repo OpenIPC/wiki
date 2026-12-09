@@ -1,7 +1,8 @@
 # What the camera detects, and how to read it
 
 Majestic's detectors find things in the picture — movement on every SoC family
-that supports it, and on one platform faces as well. Until recently the only
+that supports it, people, vehicles and animals where there is a neural
+processor, and licence plates on some of those. Until recently the only
 things that reached the outside world were a shell script invocation, a coarse
 cell grid over ONVIF, and boxes burnt into the video by the overlay hardware.
 
@@ -20,6 +21,8 @@ motion** in [Majestic streamer](majestic-streamer.md).
 |---|---|---|
 | motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar — wherever `motionDetect` works |
 | face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
+| object detection | `object`, each box classed `human`, `vehicle` or `animal` and tracked | on a neural processor: GK7205V5x0 and RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; XM530V200, people only unless a vehicle model is given. People only, on the CPU around what moves: HiSilicon/Goke ultimate builds and XM530/XM550. `objectDetect.enabled`, off by default |
+| licence plates | `plate`, once per vehicle, its number in `text` | beside object detection on a neural processor: the ultimate builds above and GK7205V5x0 ultimate, and RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](../ru/majestic-lpr.md) (in Russian) has the chips, builds and models. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per
 detector: turn face detection on and its boxes appear in the browser overlay,
@@ -179,7 +182,7 @@ than assuming:
 
 | in a clip | on the wire | meaning |
 |---|---|---|
-| `s` | `src` | which detector, as a **number**: `0` motion, `1` face |
+| `s` | `src` | which detector, as a **number**: `0` motion, `1` face, `2` audio, `4` object, `6` counting zone, `7` tamper, `8` plate |
 | `a` | `active` | whether it saw anything |
 | `w`, `h` | `w`, `h` | the picture the boxes were measured against |
 | `n` | `n` | boxes carried in `r` |
