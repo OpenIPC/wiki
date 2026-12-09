@@ -8,8 +8,9 @@ Majestic can announce the camera to Home Assistant by itself: its lights, motion
 day or night, how bright the scene is, its microphone and speaker volume, and its
 firmware appear as entities of one device, with nothing to write in
 `configuration.yaml`.
-It needs a Lite or Ultimate build of Majestic from 25 November 2026 or later.
-No extra package is needed on the camera.
+It needs a Lite or Ultimate build of Majestic from 25 November 2026 or later; the
+firmware entities need one from 9 December 2026 or later. No extra package is needed
+on the camera.
 
 It does not carry video. Add the stream separately, through
 [Frigate](howto-frigate-integration.md) or as a
@@ -62,8 +63,8 @@ seconds, at most 30 times an hour; a change past that waits.
 ### Who can control the camera
 
 Whoever can publish on the broker can switch the lights and set the volume. With
-`mqtt.upgrade: true` they can also install firmware: any build OpenIPC has published
-for this camera, older ones included. Nothing else can be changed over MQTT. The
+`mqtt.upgrade: true` they can also install firmware: any build still listed for this
+camera by `sysupgrade --list-builds`, older ones included. Nothing else can be changed over MQTT. The
 connection is not encrypted, so keep the broker on your own network. TLS is not
 supported.
 
@@ -95,8 +96,8 @@ entity, it does.
 
 - The installed version is the camera's build, `BUILD_ID` in `/etc/os-release`, for
   example `nightly-20261208-75fa278`.
-- The latest version is the newest build published for this camera, the first line
-  `sysupgrade --list-builds` prints (see
+- The latest version is the newest build published for this camera: the first build
+  in the list `sysupgrade --list-builds` prints, below its header (see
   [Nightly builds](nightly-builds-and-bisect.md#--list-buildsn)). The camera asks once
   a day, at a random minute, so a dozen cameras do not all ask at once. The first
   check comes 2-12 minutes after Majestic starts; until then the latest version is
@@ -130,8 +131,9 @@ data:
 ```
 
 Only a build id is accepted. The camera cannot be pointed at a URL or a file over
-MQTT, and sysupgrade refuses a build that is not published for this camera, so the
-broker can only choose among OpenIPC's own builds. Your settings are kept, as with
+MQTT, and sysupgrade refuses a build that is not in its list for this camera, so the
+broker can only choose among OpenIPC's own builds. The list keeps the recent builds
+only: an old build that has dropped off it cannot be installed this way. Your settings are kept, as with
 `sysupgrade -k -r`.
 
 **Firmware update status** reads:
@@ -157,9 +159,17 @@ same build to the rest only after the first one is back and working.
 The cameras do not coordinate with each other, on purpose. A camera that does not
 boot after a flash cannot tell anyone. Only something outside the fleet can see
 that it went offline and did not come back, and Home Assistant is that observer.
+So the one-at-a-time order exists only in the script below: the Install button,
+Home Assistant's auto-update and the cron line further down each act on one camera
+with no regard for the others, and several cameras can be updating at once. Use
+one of them, not a mix.
 
-This script does the rollout. Add it to `scripts.yaml` (or paste it into
-**Settings → Automations & scenes → Scripts → Add script → Edit in YAML**):
+This script does the rollout. Add it to `scripts.yaml` in Home Assistant's
+configuration folder (with the File editor or Studio Code Server add-on, for
+example), then reload scripts under **Developer tools → YAML**. To use the
+script editor instead (**Settings → Automations & scenes → Scripts → Add script →
+Edit in YAML**), paste everything below the `openipc_rollout:` line, one level
+less indented, and save it with the id `openipc_rollout`.
 
 ```yaml
 openipc_rollout:
@@ -204,6 +214,8 @@ openipc_rollout:
                    | first | default('') }}
           - if: "{{ state_attr(cam, 'installed_version') != build }}"
             then:
+              - variables:
+                  asked: "{{ now().timestamp() }}"
               - action: mqtt.publish
                 data:
                   topic: "{{ id | replace('openipc_', 'openipc/', 1) }}/firmware/set"
@@ -211,7 +223,8 @@ openipc_rollout:
               - wait_template: >-
                   {{ (state_attr(cam, 'installed_version') == build
                       and not is_state(cam, 'unavailable'))
-                     or states(status) is match('(failed|refused):') }}
+                     or (status != '' and states(status) is match('(failed|refused):')
+                         and as_timestamp(states[status].last_changed) > asked) }}
                 timeout:
                   minutes: "{{ minutes | int(15) }}"
                 continue_on_timeout: true
@@ -252,11 +265,22 @@ data:
 Every camera needs `mqtt.upgrade: true`. A camera already on the build is skipped.
 At the first camera that reports `failed`/`refused`, or is not back on the build
 within `minutes`, the script stops, leaves the rest alone, and posts a notification
-saying why. Leave the canary running for as long as you like between the first
-camera and the rest: run the script once with just the canary, and again with the
-others when you are happy with it.
+saying why.
+
+The script knows only that a camera came back reporting the build. It cannot tell
+whether the picture, recording or anything else you rely on still works. So run it
+with just the canary first, check that camera the way you use it, and only then
+run it again for the others.
 
 To return a fleet to a known good build, run the same script with the older build.
+A build older than 9 December 2026 has no Firmware entity, so the script cannot see
+a camera come back on it: it waits out `minutes` and stops at the first camera,
+which is on the older build but reported as not confirmed. Roll back to such a
+build with `sysupgrade --build=BUILD` on each camera instead.
+
+The script finds each camera's status sensor by its entity id ending in
+`firmware_update_status`. If you rename that entity, keep the ending, or the script
+sees a refusal or a failure only as a camera that did not come back in time.
 
 #### Without Home Assistant
 
@@ -271,8 +295,10 @@ To return a fleet to a known good build, run the same script with the older buil
   one build, as the script above does, is what keeps a bad nightly off the fleet.
 
 - **Your own mirror.** To serve images from your own server rather than GitHub,
-  set it on the camera itself: `sysupgrade --url=http://server/openipc.SOC-nor-lite.tgz`,
-  or a manifest of your own with `MANIFEST_URL=http://server/manifest.flat sysupgrade
+  set it on the camera itself: `sysupgrade --url=http://server/FILE.tgz`, where
+  `FILE.tgz` is the same archive the camera would download from the release (for
+  most NOR cameras now `openipc.<soc>-nor-<variant>-split.tgz`, see
+  [sysupgrade](sysupgrade.md)), or a manifest of your own with `MANIFEST_URL=http://server/manifest.flat sysupgrade
   --build=BUILD` (see [the manifest](nightly-builds-and-bisect.md#the-manifest)). This
   cannot be set over MQTT, on purpose: whoever chooses the image chooses what runs on
   the camera.
@@ -288,8 +314,8 @@ connected.
 | It cannot connect | The address and port, and that the broker is running |
 | Nothing answers | A firewall, or an address on another network |
 | The login may not receive commands | The broker's access rules: states arrive, commands do not |
-| `MQTT: firmware install refused: ...` | See **Firmware update status** above |
-| `MQTT: sysupgrade did not list the builds in 180 s` | The camera cannot reach the build list (`sysupgrade --list-builds` on the camera shows why). It tries again about an hour later |
+| An install was refused | **Firmware update status** gives the reason |
+| The build list could not be fetched in time | The camera cannot reach the list of builds; `sysupgrade --list-builds` on the camera shows why. It tries again about an hour later |
 
 Turning `mqtt.enabled` off, or moving to another broker, removes the device from Home
 Assistant. If the camera is not connected at that moment, remove the device there by
