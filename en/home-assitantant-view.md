@@ -2,15 +2,19 @@
 [Table of Content](../README.md)
 
 
-## HomeAsistant Generic camera 
+## Home Assistant: the video, as a generic camera
+
+This adds the picture and the stream. The camera's lights, motion, night mode and
+firmware come into Home Assistant separately, through
+[MQTT](majestic-mqtt.md).
 #### Option 1
-Go to Setings ->  Device and service -> Add integrations -->  Generic camera 
+Go to Settings -> Devices & services -> Add integration -> Generic camera
 
 #### Option 2
-[HomeAssistan_Generic](https://my.home-assistant.io/redirect/config_flow_start/?domain=generic)
+[Add a generic camera](https://my.home-assistant.io/redirect/config_flow_start/?domain=generic)
 
 #### Option 3
-<"IP-HomeAsisstantServer">/config/integrations/dashboard
+<"IP-HomeAssistantServer">/config/integrations/dashboard
 
 Add integrations --> Generic camera 
 
@@ -40,7 +44,7 @@ Limit refetch to url change ->empty
 **Note:** the OpenIPC account is `root`. A camera has no password until you set one on
 first boot, and that same password is what RTSP checks here.
 
-**Note:** Be carful with frame rate (Currently home assistant does not support more than 20 having flicker problems)
+**Note:** Be careful with the frame rate (Currently home assistant does not support more than 20 having flicker problems)
 
 ## Lovelace example 
 Add this extract in a new card manually (yaml format)
