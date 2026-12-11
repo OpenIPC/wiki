@@ -1025,7 +1025,9 @@ Memory: 89592K/262144K available (2404K kernel code, 347K rwdata, 1068K rodata,
 
 Unlike HiSilicon's CMA-backed MMZ, **MMA is a static carve-out**. The pages are
 reserved whether or not video is running, and the kernel cannot borrow them back
-while the camera is idle. Shrinking the reservation is the only lever there is.
+while the camera is idle. Moving the split is the only lever there is: shrink
+the heap when the pipeline leaves most of it unused, and
+[grow it](#when-the-heap-is-too-small) when a heavy pipeline runs it dry.
 
 #### Where the size comes from
 
@@ -1106,6 +1108,7 @@ Measured with majestic running its normal configuration:
 |---|---|---|---|---|
 | ssc377d (infinity6c, 128 MB) | imx335, video0 2560x1920 + JPEG | 70 MB | **40 MB** | 30 MB |
 | ssc30kq (infinity6e, 256 MB) | imx335, video0 full-res + video1 704x576 + JPEG 1280x720 | 158 MB | **56 MB** | 102 MB |
+| ssc378de (infinity6c, 128 MB) | sc850sl, video0 3840x2160 + video1 + JPEG 3840x2160, object detection, LPR, a plates board | 70 MB | **56–58 MB** | 12–14 MB |
 
 A 5 MP pipeline needs something in the region of 40–56 MB. The 256 MB profile
 reserves about three times that.
@@ -1181,7 +1184,10 @@ allocation failures.
 
 Take the measured peak and leave real headroom over it — on a 256 MB board
 `sz=0x06000000` (96 MB) is a reasonable starting point for a single 5 MP sensor,
-and on a 128 MB board `sz=0x3800000` (56 MB).
+and on a 128 MB board `sz=0x3800000` (56 MB). Those are for a 5 MP pipeline
+without the NPU. A 4K pipeline running object detection and plate recognition
+can need more than the stock 70 MB on a 128 MB board — see
+[below](#when-the-heap-is-too-small) for one measured case.
 
 Measure with **everything you actually use** switched on. The heap is sized once,
 at startup, and overlays, a second stream, LDC and parameterised snapshots all
@@ -1193,8 +1199,78 @@ how much the pipeline puts into the region apply here as much as on HiSilicon �
 > deep inside the stack, so the symptom is a stream that never starts or a
 > snapshot that is never answered — and it can appear only at a later mode
 > change, such as a night-mode switch or a resolution change, rather than at
-> boot. Keep the original `bootargs` somewhere you can paste it back from, and
-> test the camera through a full day/night cycle before you trust a new value.
+> boot. The kernel log then reports buffer allocation failures, naming the
+> module and port that went without. Keep the original `bootargs` somewhere you can
+> paste it back from, and test the camera through a full day/night cycle before
+> you trust a new value.
+
+#### When the heap is too small
+
+The same split moves the other way. A 4K sensor with the NPU in use — object
+detection, licence plate recognition, overlays drawn on the 4K stream and on a
+4K snapshot — can use nearly all of a 128 MB board's stock 70 MB heap. When
+the heap runs nearly empty, features fail one by one while video carries on:
+plate reading stops first. The signs:
+
+- the kernel log keeps reporting buffer allocation failures for the video
+  pipeline;
+- the free space the heap reports (see
+  [Reading what the pipeline actually uses](#reading-what-the-pipeline-actually-uses))
+  stays under about 4 MB with everything switched on.
+
+Measured on one board, an ssc378de (infinity6c, 128 MB) with sc850sl, video0
+3840x2160, video1, a 4K JPEG, object detection, plate recognition and a
+plates board on the overlay:
+
+| Heap | `MemTotal` | Heap still free | Linux `MemAvailable` with the streamer running |
+|---|---|---|---|
+| 70 MB, stock | 53848 kB | 12–14 MB | ~32 MB |
+| 80 MB, `sz=0x05000000` | 43608 kB | **~25 MB** | ~21.5 MB |
+
+On that board every megabyte added went to the heap's headroom, and the
+streamer kept running at 80 MB. That is one configuration, not a promise for
+others: after your own change, check Linux's `MemAvailable` and that the
+streamer serves everything you use, through a day/night switch. Use the recipe
+from [Changing the split](#changing-the-split) with the larger size:
+
+```bash
+sed 's/\(mma_heap=[^ ]*,sz=\)[^ ,]*/\10x05000000/' /root/bootargs.orig > /tmp/ba
+```
+
+and the same `diff`, read-back and undo. After the reboot, the heap's free
+space should stay well above 4 MB with everything switched on, and the
+kernel log should show no buffer allocation failures through a day/night
+switch.
+
+On a kernel from a 2026-12-08 or later nightly, the size can instead be asked
+for without replacing U-Boot's own: append a `want=` field to the heap's
+argument and leave `sz=${memsz}` as it is.
+
+```bash
+sed 's/\(mma_heap=[^ ]*\)/\1,want=0x5000000/' /root/bootargs.orig > /tmp/ba
+```
+
+The kernel takes it only 1 MiB aligned, at least 16 MiB, inside the window
+U-Boot placed the heap in, and with Linux keeping at least 40 MiB. Anything
+else is logged (`dmesg | grep "mma heap"`) and U-Boot's size kept, so a
+wrong value cannot leave the camera without a heap. Older kernels ignore the
+field.
+
+majestic on infinity6c watches this itself. Its `/metrics` carries
+`mma_heap_bytes` and `mma_heap_free_bytes`, and its log warns when less than
+4 MB of the heap is free. When the heap stays that low, it adds the `want=`
+field for a heap with 8 MB to spare, once per boot, and says so in its log;
+the larger heap is there from the next reboot, which it leaves to you. After
+that reboot, `dmesg | grep "mma heap"` shows whether the kernel took it.
+
+> **Do not add words to the kernel command line.** OpenIPC's U-Boot sets
+> `bootargs` with one command of at most 16 arguments, and the stock command
+> line already takes 15. One more word -- anything put in the `extras`
+> variable, or a new `name=value` -- breaks the FAILSAFE boot, which adds
+> `failsafe`; two break the normal boot, with no kernel output at all. Change
+> values inside existing words, as above. And never pass a second
+> `mma_heap=` for the same heap: the kernel treats a duplicate name as an
+> error and reserves no heap.
 
 ---
 

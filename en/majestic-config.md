@@ -821,6 +821,7 @@ mqtt:
   #username: USER              # leave both out for a broker with no login
   #password: PASSWORD          # kept in the clear
   #discoveryPrefix: homeassistant
+  upgrade: false                # true: Home Assistant may install firmware builds
 
 ipeye:
   enabled: false

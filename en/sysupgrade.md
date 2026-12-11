@@ -113,6 +113,12 @@ on the SD card). The `--kernel=` and `--rootfs=` commands and the U-Boot offsets
 below are for fixed-slot packages; to write `firmware.bin` from U-Boot, see
 [Writing the image from U-Boot](nor-split-layout.md#writing-the-image-from-u-boot).
 
+### From Home Assistant
+
+With Majestic's MQTT support, Home Assistant shows each camera's build and the newest
+one published for it, and can install a build, one camera at a time. See
+[Firmware updates](majestic-mqtt.md#firmware-updates).
+
 ### Using a TFTP server
 #### On your host machine:
 If you haven't already got a TFTP server running on your host machine then take a look at the Wiki article [Set up a TFTP server](installation-tftpd.md).
