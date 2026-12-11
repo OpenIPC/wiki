@@ -181,6 +181,7 @@ OpenIPC Wiki
 - [Digitus DN-16048 Optizoom](en/device-digitus-dn16048.md)
 - [XiongMai IPG-53H20AF](en/device-ipg-53h20af.md)
 - [XiongMai NBD6808T-PL NVR (Hi3520DV200)](en/device-xm-nbd6808t-pl.md)
+- [XiongMai NBD88X09S-KL NVR (XM8536D)](en/device-xm-nbd88x09s-kl.md)
 - [LSC Smart Connect Video Doorbell (2021)](en/device-lsc-smart-connect-video-doorbell-2021.md)
 - [Uniojo T5826HCA-M01](en/device-uniojo-t5826hca.md)
 - [Asecam/Vatilon PB1](en/device-asecam-vatilon-pb1.md)

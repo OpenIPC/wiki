@@ -1,0 +1,194 @@
+# XiongMai NBD88X09S-KL NVR (XM8536D)
+[Table of Content](../README.md)
+
+A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
+OpenIPC runs on it from its own flash, with OpenIPC's U-Boot. SATA and USB still
+need fixes that are not merged yet, and there is no released software that
+shows cameras on its screen: see [Status](#status) before you replace the stock
+firmware. Installing needs an SPI programmer.
+
+The board's test reports are in
+[OpenIPC/firmware#3112](https://github.com/OpenIPC/firmware/issues/3112).
+
+## Hardware
+
+| System   | Description                                                      |
+|----------|------------------------------------------------------------------|
+| SoC      | XiongMai XM8536D, dual Cortex-A9 (SMP, ARMv7, MIDR 0x414fc091)   |
+| RAM      | 256 MB DDR3L (Nanya NT5CC128M16JR-EK); Linux gets 136 MB (`mem=136M`) |
+| Flash    | 8 MB SPI NOR (XTX XT25F64B-S); the stock update also accepts 16 MB chips |
+| Video    | HDMI and VGA outputs; hardware H.264/H.265 decoder               |
+| Audio    | line output and microphone input                                 |
+| Storage  | one SATA port (the SoC has two AHCI controllers)                 |
+| Network  | Ethernet                                                         |
+| Other    | USB 2.0, IR receiver, RTC                                        |
+
+The stock firmware identifies the board as `NBD88X09S-KL` (DevID prefix
+`C6380235`, which matches the update package; the rest is omitted as it may be
+per-unit); the circuit board is marked `NBD8016S-XC V3.02`.
+It is sold as a 9-channel NVR. As an NVR it records and displays streams from
+network cameras; it has no video inputs of its own. The firmware examined
+here is `V4.03.R11.Nat.dss.OnvifC.20220811`, from XiongMai's download server
+as package `C6380235`.
+
+The XM8536D is the NVR sibling of the XM8520D DVR chip that OpenIPC already
+supports: the same kernel machine (`xm580`), the same two SATA controllers and
+the same media blocks, so OpenIPC uses the XM8520D's kernel configuration and
+open modules, some of them built as XM8536D variants. As an NVR, its stock firmware loads no video encoder.
+
+## Serial console and the stock bootloader
+
+The console is on the 3-pin header J20 near the 12 V input, marked G, RX and
+TX, and runs at 115200 8N1. (The 4-pin header marked `TX± RX±` on the back is
+the Ethernet's, not a serial port.)
+
+The stock U-Boot prints `Press Ctrl+C to stop autoboot` and then asks for a
+password, which is different on each device. None of the published XiongMai
+passwords opened it on the board tested, so OpenIPC cannot be installed from
+this console. OpenIPC's U-Boot has no password.
+
+## Stock flash layout
+
+From the stock `bootargs`
+(`mtdparts=xm_sfc:256K(boot),2496K(romfs),3392K(user),1664K(custom),64K(logo),320K(mtd)`):
+
+| Partition | Offset   | Size  | Contents                                 |
+|-----------|----------|-------|------------------------------------------|
+| boot      | 0x000000 | 256K  | U-Boot                                   |
+| romfs     | 0x040000 | 2496K | squashfs root, kernel at `/boot/uImage`  |
+| user      | 0x2B0000 | 3392K | squashfs, vendor application and drivers |
+| custom    | 0x600000 | 1664K | squashfs, product settings               |
+| logo      | 0x7A0000 | 64K   | cramfs, boot logo                        |
+| mtd       | 0x7B0000 | 320K  | jffs2, user settings                     |
+
+The stock kernel command line is
+`mem=136M console=ttyAMA0,115200 root=/dev/mtdblock1 rootfstype=squashfs`
+plus the `mtdparts` above.
+
+## Backing up the stock firmware
+
+Back up the whole 8 MB flash with the SPI programmer before trying anything
+else. Read it twice and check that the two files are identical. XiongMai's
+update package does not replace a backup: it does not contain the `mtd`
+partition with your settings, or the device's own MAC address, which is in the
+stock U-Boot environment.
+
+[Backing up your stock firmware](backup-stock-firmware.md) describes the
+programmer.
+
+To check the dump, each squashfs partition should begin with the signature
+`hsqs`, at 0x40000, 0x2B0000 and 0x600000 (if XiongMai's updater kept a
+64-byte image header, 64 bytes later instead), and the logo with the cramfs
+magic `45 3d cd 28` at 0x7A0000. A dump that is `0xFF` where one of these
+should be was not read in full. See also
+[Check the dump before you trust it](backup-stock-firmware.md#check-the-dump-before-you-trust-it).
+
+## Building the image
+
+OpenIPC's U-Boot has to include
+[OpenIPC/u-boot#290](https://github.com/OpenIPC/u-boot/pull/290). Without it,
+this board stops after `Starting kernel ...`.
+
+> **Do not use the released `u-boot-xm8536d-nor.bin` before checking it.** The
+> one released on 8 December 2026 (`U-Boot 2022.10-g07f846c3`) does not have
+> the fix. `strings u-boot-xm8536d-nor.bin | grep "U-Boot 2022"` shows the
+> version.
+
+Build both on Debian or Ubuntu. U-Boot needs an ARM cross-compiler
+(`gcc-arm-linux-gnueabi`):
+
+```
+git clone -b openipc-xm https://github.com/OpenIPC/u-boot.git
+cd u-boot
+./build.sh xm8536d
+cd ..
+
+git clone https://github.com/OpenIPC/firmware.git
+cd firmware
+make deps
+make BOARD=xm8536d_lite
+cd ..
+```
+
+Then put them into one 8 MB image:
+
+| Contents                             | Offset   | Maximum size |
+|--------------------------------------|----------|--------------|
+| `u-boot-xm8536d-nor.bin`             | 0x000000 | 256K         |
+| U-Boot environment, left erased      | 0x040000 | 64K          |
+| `uImage`                             | 0x050000 | 2048K        |
+| `rootfs.squashfs`                    | 0x250000 | 5120K        |
+| settings (`rootfs_data`), left erased| 0x750000 | 704K         |
+
+```
+head -c 8388608 /dev/zero | tr '\0' '\377' > nor.bin
+dd if=u-boot/output/u-boot-xm8536d-nor.bin of=nor.bin conv=notrunc
+dd if=firmware/output/images/uImage of=nor.bin bs=64K seek=5 conv=notrunc
+dd if=firmware/output/images/rootfs.squashfs of=nor.bin bs=64K seek=37 conv=notrunc
+ls -l nor.bin u-boot/output/*.bin firmware/output/images/
+```
+
+Check in the listing that each file fits its maximum size and that `nor.bin` is
+exactly 8388608 bytes.
+
+## Installing with an SPI programmer
+
+**Back up the stock flash first** (see above). Writing this image replaces all
+of it.
+
+With the board powered off, clip an SPI programmer (for example a CH341A) to
+the NOR chip and write the image:
+
+```
+flashrom -p ch341a_spi -w nor.bin
+```
+
+Remove the clip and power the board on. U-Boot finds the kernel and the root
+filesystem, saves its environment, and boots to the `openipc-xm8536d login:`
+prompt. Settings survive a reboot. Ctrl-C during U-Boot's one-second countdown
+gives its `OpenIPC #` prompt.
+
+To go back to the stock firmware, write the backup the same way.
+
+Notes:
+
+- On the board tested, U-Boot used a random MAC address, so the recorder's
+  DHCP address can change after a reboot. Look for it in your router.
+- `open_at24c` fails to load, because no such EEPROM answers on this board.
+  Nothing tested so far needs it.
+- The released `openipc.xm8536d-nor-lite-split.tgz` packs the kernel and root
+  filesystem differently. It has **not been tried on this board**.
+
+## Formatting a disk
+
+The image's `mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot
+mount, until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
+is merged. Turning off the newer features works. This **erases** the partition,
+so check its name first:
+
+```
+mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /dev/sda1
+```
+
+## Status
+
+As of December 2026, tested on one board:
+
+| What | Works? | What it needs |
+|------|--------|---------------|
+| Booting from flash, keeping settings | yes | a U-Boot with [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) (merged) |
+| Ethernet | yes | - |
+| USB | with a fix | [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119), not merged yet |
+| SATA disk | with a fix | [linux#426](https://github.com/OpenIPC/linux/pull/426), not merged yet |
+| HDMI and VGA output, 1080p | yes | - |
+| HDMI at 1440x900 and 1280x1024 | with a fix | [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124), not merged yet |
+| Sound, line output | yes | - |
+| Sound, HDMI | with a fix | [openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123), not merged yet |
+| Microphone input | partly | it can lock up when something is plugged in |
+| Recording cameras with [vigil](https://github.com/OpenIPC/vigil) | in a test build | the firmware does not offer vigil for this board yet |
+| vigil's menus on the screen | in a test build | [vigil#68](https://github.com/OpenIPC/vigil/pull/68), not merged yet |
+| Showing cameras on the screen | in a test build | a decoder program that is not published yet |
+
+Choosing the resolution automatically does not work: the one TV tried did not
+answer the EDID request. 1024x768 and 800x600 did not display correctly on the
+VGA monitor tried.
