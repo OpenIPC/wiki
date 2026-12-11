@@ -122,8 +122,7 @@ reboot
 
 Итог: нужен разбор с мультиметром/осциллографом (CLK, CMD, DAT0, питание
 слота) или заводская схема. Для прошивки SD не требуется — образ ставится по
-Wi-Fi/Ethernet через `sysupgrade`. По этому дефекту готовится issue в
-OpenIPC/linux.
+Wi-Fi/Ethernet через `sysupgrade`. Дефект описан в [OpenIPC/linux#436](https://github.com/OpenIPC/linux/issues/436).
 
 ## PTZ и светодиоды
 Пины: IR 23, white 24, IR-cut 14/17, PTZ 74HC595 — CLK 5, DATA 28, LATCH 27.
