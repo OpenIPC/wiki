@@ -273,6 +273,7 @@ In Russian
 
 - [Switcam HS-303](ru/hardware-hs303.md)
 - [Ростелекомовская камера с NAND](ru/hardware-rtk-nand.md)
+- [393-2M-4G (Goke GK7102C)](ru/goke-393-2m-4g.md)
 - [Полезные ссылки](ru/resources.md)
 - [Обзоры камер разных производителей](ru/reviews.md)
 - [Hikvision DS-2CD2345F-IS](ru/hikvision-ds-2cd2345f-is.md)
