@@ -82,19 +82,6 @@ sysupgrade -k -r
 `rtl8188fu` не отдаёт dBm: `wpa_cli signal_poll`, `iwconfig` и
 `/proc/net/wireless` показывают шкалу 0–100.
 
-Два подводных камня этой платы:
-
-- **Невыровненный доступ.** На GK7102C бинари, собранные GCC 13 для armv6,
-  изредка теряют байт при невыровненной записи. В `wpa_supplicant` это
-  ломает PTK, и WPA2 не проходит 4-way handshake — в логе ассоциация есть,
-  дальше `4-Way Handshake failed` / `reason=15`, хотя пароль верный. Лечится
-  флагом `-mno-unaligned-access` (`BR2_TARGET_OPTIMIZATION`); в профиле
-  builder'а он уже стоит. Тот же дефект ломает и `dropbear` (SSH не
-  согласует шифр).
-- **wext не работает.** У этого драйвера `rtw_wx_set_wap` возвращает EPERM,
-  поэтому `wpa_supplicant` нужно запускать с `-D nl80211`; штатный
-  `-D nl80211,wext` подходит.
-
 Сменить сеть:
 ```
 fw_setenv wlandev rtl8188fu-generic
