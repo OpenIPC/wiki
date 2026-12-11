@@ -247,6 +247,7 @@ In Russian
 
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
+- [Установка на Anyka (AK3918AV100)](ru/install-anyka.md)
 - [Настройка.](ru/configuration.md)
 - [Сброс к заводским настройкам и «непринятая» камера](ru/first-boot.md)
 - [Аварийный режим (failsafe) и восстановление камеры](ru/failsafe-recovery.md)
