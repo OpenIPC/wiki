@@ -26,26 +26,49 @@ directly.
 Copy these files to the card root, keeping the names:
 
 ```
-uImage.ak3918av100              the kernel, with the board devicetree appended
-rootfs.squashfs.ak3918av100     the root filesystem
+firmware.bin.ak3918av100        the kernel and the root filesystem, one image
 u-boot-ak3918av100-nor.bin      the OpenIPC bootloader
 env_migrate                     the flash script (one line)
 ppsMmcTool.txt                  tells the vendor U-Boot to run env_migrate
 ```
 
-`uImage`, `rootfs` and `u-boot` come from the release for your camera model —
-the family image is fine for the vendor's reference board, while a camera with
-its own devicetree (the oQo ICF001, for example) needs the image built for that
-board. `env_migrate` and `ppsMmcTool.txt` are two short text files rather than
-binaries; they are published alongside the image for your camera model, ready
-to copy onto the card.
+`firmware.bin` is the release image for your camera model: the uImage with the
+board devicetree appended, padded to 64 KiB, with the squashfs right behind it —
+the kernel finds its root filesystem there. Its `.md5sum` is published with it.
+`env_migrate` and `ppsMmcTool.txt` are two short text files published with the
+kit; their contents are shown here in full, so you can check what they do.
+
+`ppsMmcTool.txt` — one line, CRLF line ending:
+
+```
+style=upgrade,,writeAddr=0,,password=nothing,,writeLen=0,,fileName=env_migrate;env import 81000000;run fcmd,,
+```
+
+`env_migrate` — one line:
+
+```
+fcmd=sf probe;fatload mmc 0 0x82000000 firmware.bin.ak3918av100;sf erase 0x50000 0x7b0000;sf write 0x82000000 0x50000 0x640000;fatload mmc 0 0x83000000 u-boot-ak3918av100-nor.bin;sf erase 0x0 0x3c000;sf write 0x83000000 0x0 0x390f8;sf erase 0x3c000 0x2000;reset
+```
+
+The script erases the firmware area from `0x50000` to the end of the chip,
+writes the image there, then writes the bootloader over `0x0` and clears the old
+environment, so the new loader starts from its defaults and boots what the card
+put in flash. The sizes in `sf write` are the sizes of the two files on the
+card.
+
+The card must be FAT32, with the files in its root; 64 MB or more is enough.
+The vendor U-Boot on the oQo ICF001 (2019.10.0-V4.0.21) honours this card
+layout.
 
 ### 2. Flash
 
 1. Insert the card, with the camera powered off.
-2. **Hold the reset button**, apply power, keep holding for about five seconds.
-3. Wait two to three minutes. The camera writes the kernel, then the root
-   filesystem, then the bootloader, and reboots into OpenIPC.
+2. **Hold the reset button**, apply power and keep holding for about five
+   seconds. The LED is red on power-up; with the prepared card inserted it
+   turns **blue almost at once**.
+3. If the LED is blue, the installation is in progress. Wait for the access
+   point to appear — the camera reboots into OpenIPC by itself. Do not cut the
+   power before that.
 
 The bootloader is written **last** on purpose: if the power goes away before
 that step, the camera still has its original bootloader and the same card can
@@ -93,9 +116,9 @@ bootloader is not touched again.
 - **The camera does not boot at all.** Repeat step 2 with the same card: the
   kit writes the bootloader last, so an interrupted installation still has the
   loader that reads the card. Once the OpenIPC bootloader is in place, it can
-  restore the kernel and the root filesystem itself, from `uImage.<soc>` and
-  `rootfs.squashfs.<soc>` on an SD card or over the network (see
-  [Failsafe mode and recovery](failsafe-recovery.md)).
+  restore the kernel and the root filesystem itself, from `firmware.bin.<soc>`
+  on an SD card or over the network (see [Failsafe mode and
+  recovery](failsafe-recovery.md)).
 - **There is no bootloader left** (power was lost while it was being written).
   The SPI NOR has to be programmed externally — a CH341/CH347 clip and the dump
   of your own camera's flash made *before* the installation (see
