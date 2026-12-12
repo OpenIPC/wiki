@@ -282,7 +282,10 @@ data:
 
 `build: latest` takes the newest build the first camera (the canary) knows of when
 the script starts, and gives that same build to every camera, so a nightly that
-appears halfway through the run does not reach the rest. Every camera needs
+appears halfway through the run does not reach the rest. It is read again on every
+run: when you run the canary alone first, run the others with the build id from the
+"rollout done" notification, not with `latest`, which may by then be a build the
+canary never ran. Every camera needs
 `mqtt.upgrade: true`. A camera already on the build is skipped.
 At the first camera that reports `failed`/`refused`, or is not back on the build
 within `minutes`, the script stops, leaves the rest alone, and posts a notification
@@ -305,8 +308,14 @@ Without a person checking the canary, let time do it. Each night, first give the
 other cameras the build the canary has been running since the night before, then
 move the canary on to the latest one. A bad nightly then stops at the canary, which
 has a day to show it, and the rest only ever get a build that has run on it for a
-day. The fleet's turn is skipped while the canary is offline or its last upgrade
-failed.
+day. The fleet's turn is skipped unless the canary's status shows that the build it
+runs came from an upgrade that worked, at least 20 hours ago, and the canary is
+online and not upgrading. On the first night the canary has nothing to show yet, so
+the fleet waits a night.
+
+This checks only that the canary came back on the build and stayed up. If you rely
+on something else -- its picture in Frigate, a motion sensor that should fire, a
+recording -- add a check for it to the same condition.
 
 ```yaml
 - alias: OpenIPC fleet, the canary's build
@@ -314,11 +323,18 @@ failed.
     - trigger: time
       at: "02:00:00"
   conditions:
+    # Only when the canary's status says its running build came from an upgrade
+    # that worked ("old -> new, <time> (web)"), at least 20 hours ago, and it
+    # is online and not upgrading now.
     - condition: template
       value_template: >-
+        {% set m = states('sensor.porch_firmware_update_status')
+                   | regex_findall('-> (\\S+), (\\S+) \\(') %}
         {{ not is_state('update.porch_firmware', 'unavailable')
-           and not states('sensor.porch_firmware_update_status')
-                   is match('(failed|refused):') }}
+           and not state_attr('update.porch_firmware', 'in_progress')
+           and m | count == 1
+           and m[0][0] == state_attr('update.porch_firmware', 'installed_version')
+           and as_timestamp(now()) - as_timestamp(m[0][1], 0) > 20 * 3600 }}
   actions:
     - action: script.openipc_rollout
       data:
