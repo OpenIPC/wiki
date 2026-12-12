@@ -3404,8 +3404,10 @@ Two things have to be true or nothing is heard:
 
 Lite and Ultimate builds include a SIP client. Point the `sip.*` settings at a
 PBX and the camera can place a call carrying H.264 video and G.711 audio in both
-directions, optionally triggered by a GPIO button (`sip.buttonPin`) — the usual
-doorbell setup.
+directions, optionally triggered by a GPIO button (`doorbell.buttonPin`) — the
+usual doorbell setup. The same button is reported over ONVIF as
+`tns1:Device/Trigger/DigitalInput` (press and release, `LogicalState`), with or
+without SIP, so Home Assistant and Scrypted can ring on it.
 
 A call can also be started and ended from a script, without a button:
 

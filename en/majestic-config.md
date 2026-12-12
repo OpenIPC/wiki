@@ -842,6 +842,12 @@ cloud:
   #port: 0
 
 # (build-dependent: Lite and Ultimate)
+#doorbell:
+  #buttonPin: 0                 # GPIO wired to the doorbell button; each press
+                                # and release is an ONVIF DigitalInput event,
+                                # and a press dials sip.callTarget
+  #buttonActiveLow: true
+
 #sip:
   #enabled: false
   #server: pbx.example.com
@@ -854,8 +860,6 @@ cloud:
   #localPort: 5060
   #doRegister: true
   #registerExpires: 3600        # seconds, 60-86400; refreshed at expires-60
-  #buttonPin: 0                 # GPIO wired to the doorbell button
-  #buttonActiveLow: true
   #rtpPortHint: 5004            # start of the local RTP port scan
   #ringMode: sequential         # several targets: sequential | parallel
   #ringSeconds: 10              # 1-300
