@@ -97,7 +97,7 @@ this board stops after `Starting kernel ...`.
 Build both on Debian or Ubuntu. U-Boot needs an ARM cross-compiler
 (`gcc-arm-linux-gnueabi`):
 
-```
+```sh
 git clone -b openipc-xm https://github.com/OpenIPC/u-boot.git
 cd u-boot
 ./build.sh xm8536d
@@ -120,7 +120,7 @@ Then put them into one 8 MB image:
 | `rootfs.squashfs`                    | 0x250000 | 5120K        |
 | settings (`rootfs_data`), left erased| 0x750000 | 704K         |
 
-```
+```sh
 head -c 8388608 /dev/zero | tr '\0' '\377' > nor.bin
 dd if=u-boot/output/u-boot-xm8536d-nor.bin of=nor.bin conv=notrunc
 dd if=firmware/output/images/uImage of=nor.bin bs=64K seek=5 conv=notrunc
@@ -139,7 +139,7 @@ of it.
 With the board powered off, clip an SPI programmer (for example a CH341A) to
 the NOR chip and write the image:
 
-```
+```sh
 flashrom -p ch341a_spi -w nor.bin
 ```
 
@@ -166,7 +166,7 @@ mount, until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/31
 is merged. Turning off the newer features works. This **erases** the partition,
 so check its name first:
 
-```
+```sh
 mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /dev/sda1
 ```
 
@@ -181,12 +181,12 @@ As of December 2026, tested on one board:
 | USB | with a fix | [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119), not merged yet |
 | SATA disk | with a fix | [linux#426](https://github.com/OpenIPC/linux/pull/426), not merged yet |
 | HDMI and VGA output, 1080p | yes | - |
-| HDMI at 1440x900 and 1280x1024 | with a fix | [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124), not merged yet |
+| HDMI at 1440x900, 1280x1024, 1024x768 and 800x600; VGA at 1024x768 and 800x600 | with a fix | [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124), not merged yet |
 | Sound, line output | yes | - |
 | Sound, HDMI | with a fix | [openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123), not merged yet |
 | Microphone input | partly | it can lock up when something is plugged in |
 | Recording cameras with [vigil](https://github.com/OpenIPC/vigil) | in a test build | the firmware does not offer vigil for this board yet |
-| vigil's menus on the screen | in a test build | [vigil#68](https://github.com/OpenIPC/vigil/pull/68), not merged yet |
+| vigil's menus on the screen | in a test build | [vigil#68](https://github.com/OpenIPC/vigil/pull/68) (merged); the firmware does not offer vigil for this board yet |
 | Showing cameras on the screen | in a test build | a decoder program that is not published yet |
 
 Choosing the resolution automatically does not work: the one TV tried did not
