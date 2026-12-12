@@ -36,6 +36,7 @@ OpenIPC Wiki
 ### Installation
 
 - [Detailed installation guide](en/installation.md)
+- [Installation on Anyka (AK3918AV100)](en/install-anyka.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
 - [Installation on HiSilicon](https://openipc.org/cameras/vendors/hisilicon?ref=readme)
@@ -246,6 +247,7 @@ In Russian
 
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
+- [Установка на Anyka (AK3918AV100)](ru/install-anyka.md)
 - [Настройка.](ru/configuration.md)
 - [Сброс к заводским настройкам и «непринятая» камера](ru/first-boot.md)
 - [Аварийный режим (failsafe) и восстановление камеры](ru/failsafe-recovery.md)
