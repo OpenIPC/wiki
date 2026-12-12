@@ -61,6 +61,7 @@ OpenIPC Wiki
 - [Majestic video output: HDMI, CVBS, BT.1120](en/majestic-display.md)
 - [Majestic cinema capture: log footage, metadata, timecode, ACES](en/majestic-cinema.md)
 - [Majestic utility meters: water, gas and electricity readings from the picture](en/majestic-meters.md)
+- [Majestic licence plate reading: plates of nine countries on the camera's NPU](en/majestic-lpr.md)
 - [Majestic image stabilisation (`isp.dis`)](en/majestic-stabilisation.md)
 - [Majestic AI noise reduction (`isp.aibnr`)](en/majestic-ai-noise-reduction.md)
 - [Majestic usage research](en/majestic-research.md)
@@ -259,7 +260,7 @@ In Russian
 
 - [Для FPV](ru/fpv.md)
 - [Экшн-камера](ru/action-camera.md)
-- [Распознавание автомобильных номеров в Majestic (SigmaStar, HiSilicon CV6xx, Goke V5x0, Novatek, Xiongmai)](ru/majestic-lpr.md)
+- [Распознавание автомобильных номеров в Majestic (SigmaStar, HiSilicon CV6xx, Goke V5x0, Novatek, Rockchip, Xiongmai)](ru/majestic-lpr.md)
 - [Детектирование и подсчёт объектов с камер на OpenIPC](https://github.com/sw3nlab/webyolofox)
 - Астрокамера
 - Видеорегистратор
