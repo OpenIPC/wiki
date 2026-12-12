@@ -180,7 +180,9 @@ openipc_rollout:
   mode: single
   fields:
     build:
-      description: Build to install, e.g. nightly-20261208-75fa278
+      description: >-
+        Build to install, e.g. nightly-20261208-75fa278, or latest for the
+        newest build the canary sees
       required: true
       selector:
         text:
@@ -199,6 +201,22 @@ openipc_rollout:
           min: 5
           max: 60
   sequence:
+    # "latest" is read once, from the canary, and that one build goes to every
+    # camera: a nightly published halfway through cannot reach the rest untried.
+    - variables:
+        target: >-
+          {{ (state_attr(cameras[0], 'latest_version') or '')
+             if build == 'latest' else build }}
+    - if: "{{ target == '' }}"
+      then:
+        - action: persistent_notification.create
+          data:
+            title: OpenIPC rollout not started
+            message: >-
+              {{ cameras[0] }} does not know its latest build yet. Nothing
+              was touched.
+        - stop: "the latest build is not known"
+          error: true
     - repeat:
         for_each: "{{ cameras }}"
         sequence:
@@ -212,16 +230,16 @@ openipc_rollout:
                 {{ device_entities(device_id(cam))
                    | select('match', 'sensor\..*firmware_update_status$')
                    | first | default('') }}
-          - if: "{{ state_attr(cam, 'installed_version') != build }}"
+          - if: "{{ state_attr(cam, 'installed_version') != target }}"
             then:
               - variables:
                   asked: "{{ now().timestamp() }}"
               - action: mqtt.publish
                 data:
                   topic: "{{ id | replace('openipc_', 'openipc/', 1) }}/firmware/set"
-                  payload: '{"build":"{{ build }}"}'
+                  payload: '{"build":"{{ target }}"}'
               - wait_template: >-
-                  {{ (state_attr(cam, 'installed_version') == build
+                  {{ (state_attr(cam, 'installed_version') == target
                       and not is_state(cam, 'unavailable'))
                      or (status != '' and states(status) is match('(failed|refused):')
                          and as_timestamp(states[status].last_changed) > asked) }}
@@ -229,23 +247,23 @@ openipc_rollout:
                   minutes: "{{ minutes | int(15) }}"
                 continue_on_timeout: true
               - if: >-
-                  {{ state_attr(cam, 'installed_version') != build
+                  {{ state_attr(cam, 'installed_version') != target
                      or is_state(cam, 'unavailable') }}
                 then:
                   - action: persistent_notification.create
                     data:
                       title: OpenIPC rollout stopped
                       message: >-
-                        {{ cam }} did not come back on {{ build }}
+                        {{ cam }} did not come back on {{ target }}
                         ({{ states(status) if status else 'no status' }},
                         {{ states(cam) }}). The remaining cameras were not
                         touched.
-                  - stop: "{{ cam }} did not come back on {{ build }}"
+                  - stop: "{{ cam }} did not come back on {{ target }}"
                     error: true
     - action: persistent_notification.create
       data:
         title: OpenIPC rollout done
-        message: "{{ cameras | length }} camera(s) on {{ build }}."
+        message: "{{ cameras | length }} camera(s) on {{ target }}."
 ```
 
 Run it from **Developer tools → Actions** (or from a dashboard button) with the
@@ -262,7 +280,10 @@ data:
   minutes: 15
 ```
 
-Every camera needs `mqtt.upgrade: true`. A camera already on the build is skipped.
+`build: latest` takes the newest build the first camera (the canary) knows of when
+the script starts, and gives that same build to every camera, so a nightly that
+appears halfway through the run does not reach the rest. Every camera needs
+`mqtt.upgrade: true`. A camera already on the build is skipped.
 At the first camera that reports `failed`/`refused`, or is not back on the build
 within `minutes`, the script stops, leaves the rest alone, and posts a notification
 saying why.
@@ -277,6 +298,52 @@ A build older than 9 December 2026 has no Firmware entity, so the script cannot 
 a camera come back on it: it waits out `minutes` and stops at the first camera,
 which is on the older build but reported as not confirmed. Roll back to such a
 build with `sysupgrade --build=BUILD` on each camera instead.
+
+#### On a schedule
+
+Without a person checking the canary, let time do it. Each night, first give the
+other cameras the build the canary has been running since the night before, then
+move the canary on to the latest one. A bad nightly then stops at the canary, which
+has a day to show it, and the rest only ever get a build that has run on it for a
+day. The fleet's turn is skipped while the canary is offline or its last upgrade
+failed.
+
+```yaml
+- alias: OpenIPC fleet, the canary's build
+  triggers:
+    - trigger: time
+      at: "02:00:00"
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ not is_state('update.porch_firmware', 'unavailable')
+           and not states('sensor.porch_firmware_update_status')
+                   is match('(failed|refused):') }}
+  actions:
+    - action: script.openipc_rollout
+      data:
+        build: "{{ state_attr('update.porch_firmware', 'installed_version') }}"
+        cameras:
+          - update.garage_firmware
+          - update.yard_firmware
+        minutes: 20
+- alias: OpenIPC canary, latest
+  triggers:
+    - trigger: time
+      at: "04:00:00"
+  actions:
+    - action: script.openipc_rollout
+      data:
+        build: latest
+        cameras:
+          - update.porch_firmware        # the canary
+        minutes: 20
+```
+
+Add both to `automations.yaml` (or each through **Settings → Automations & scenes →
+Create automation → Edit in YAML**, without the leading `- `), with your own entity
+ids. The script runs one rollout at a time, so leave the fleet's run room to finish
+before the canary's starts: about `minutes` per camera.
 
 The script finds each camera's status sensor by its entity id ending in
 `firmware_update_status`. If you rename that entity, keep the ending, or the script
