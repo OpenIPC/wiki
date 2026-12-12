@@ -120,6 +120,16 @@ it runs, the entity shows the upgrade in progress and the download's percentage,
 unavailable while it writes the flash and reboots, then comes back on the new build
 a few minutes later.
 
+![The Firmware entity's dialog in Home Assistant while an update downloads: Installing (29%), with the installed and the latest build](../images/majestic-mqtt-firmware-dialog.png)
+
+The same update on the camera's device page: the Firmware entity under
+Configuration, and **Firmware update status** under Diagnostic, whose changes
+make up the Activity list on the right.
+
+![A camera's device page in Home Assistant during an update: Firmware shows Installing (87%), Firmware update status 87.1%, and Activity lists its earlier steps](../images/majestic-mqtt-firmware-device.png)
+
+*Screenshots: [darrylb123](https://github.com/darrylb123).*
+
 To install one particular build instead, a rollback for example, publish its id
 on the camera's command topic:
 
@@ -244,7 +254,9 @@ openipc_rollout:
                      or (status != '' and states(status) is match('(failed|refused):')
                          and as_timestamp(states[status].last_changed) > asked) }}
                 timeout:
-                  minutes: "{{ minutes | int(15) }}"
+                  # A field's default fills the form only: called as an action
+                  # without minutes, the variable is not there at all.
+                  minutes: "{{ minutes | default(15) | int(15) }}"
                 continue_on_timeout: true
               - if: >-
                   {{ state_attr(cam, 'installed_version') != target
