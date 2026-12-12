@@ -196,10 +196,17 @@ sip:
   localPort: 5060
   rtpPortHint: 5004        # RTP/RTCP starts here, allocates pairs
 
-  # --- the doorbell button ---
+doorbell:
   buttonPin: 12            # the GPIO you wired the button to
   buttonActiveLow: true    # `true` = button pulls the pin to ground when pressed
 ```
+
+The button has a block of its own, `doorbell`, rather than living under
+`sip`. A press dials `sip.callTarget` while SIP is on. The button is
+watched either way, and it is also reported over ONVIF (see "The button over
+ONVIF" below). Older builds called these keys `sip.buttonPin` and
+`sip.buttonActiveLow`. Move them when you update, because the old names are
+no longer read.
 
 > **`audio.codec` and `audio.srate` are not SIP settings.** A call
 > negotiates its own codec on the wire: majestic offers Opus and
@@ -358,6 +365,31 @@ curl -X POST http://127.0.0.1/api/v1/sip/call
 **Set a password.** A camera that will place a phone call to any address it is
 handed is worth rather more to a stranger than one that only shows pictures,
 and an unconfigured camera refuses the web interface rather than opening it.
+
+## The button over ONVIF (Home Assistant, Scrypted)
+
+An NVR or home-automation hub that already watches the camera over ONVIF
+can ring on the button too, with nothing else running on the camera. Each
+press and each release is an ONVIF event on the standard digital-input
+topic:
+
+| | |
+|---|---|
+| topic | `tns1:Device/Trigger/DigitalInput` |
+| source item | `InputToken` = `DigitalInput_1` |
+| data item | `LogicalState`: `true` while the button is held |
+
+It goes out through the PullPoint subscription like the motion topics, and
+the camera advertises it only when `doorbell.buttonPin` is set. SIP does
+not have to be on.
+
+- **Home Assistant** (ONVIF integration): a *Digital Input* binary sensor
+  appears and turns on while the button is held. An automation on it
+  rings whatever you like. The integration authenticates with a password
+  digest, which needs `onvif.password` set on the camera.
+- **Scrypted** (ONVIF plugin, doorbell option on): by default it listens for
+  a topic containing `Visitor`, which is Reolink's own. Set the plugin's
+  doorbell topic to `DigitalInput`.
 
 ## Going remote — making it work over 4G/LTE
 
