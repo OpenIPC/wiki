@@ -331,11 +331,11 @@ jpeg:
 # camera alongside the built-in sensor.
 #
 # It publishes ONE stream, and which one depends on `codec` below: MJPEG mode
-# is /stream=5, and h264 or transcode is /stream=3. There is no sub stream --
-# a webcam is one camera sending one thing. The id is 3 * cameraId + subtype,
-# with subtype 0 for main and 2 for MJPEG, so a different cameraId moves it.
-# Ask /api/v1/sources rather than working it out; see "A second camera" in
-# Majestic streamer.
+# is its JPEG stream (/mjpeg?camera=1), h264 or transcode its main stream
+# (rtsp://.../stream=0?camera=1). There is no sub stream -- a webcam is one
+# camera sending one thing. `cameraId` is the camera it is, so a different
+# one moves it. Ask /api/v1/sources rather than working it out; see "A second
+# camera" in Majestic streamer.
 #
 # The port does one job at a time: usbcam consumes a webcam, uvcgadget below
 # makes this camera BE one. Turning both on is refused.
@@ -663,6 +663,10 @@ records:
                                 # next keyframe after the split falls due, so it
                                 # can run up to one gopSize long
   #substream: false             # record video1 instead of video0
+  #allCameras: false            # also record every other camera (a second
+                                # sensor, a USB webcam), to files named -camN
+                                # beside camera 0's. See "Cameras with more than
+                                # one sensor" in en/majestic-streamer.md
   #notime: false                # ignore filename, number files 00000.mp4 upward
   #metadata: false              # write the detections into each clip as a timed
                                 # metadata track, for a player or an analysis
@@ -827,10 +831,15 @@ ipeye:
   enabled: false
   #model: ""
 
+# XMeye-compatible recorders and apps. Nobody can log in until both `user` and
+# `password` are set. `password` is NOT the password itself: it is the short
+# hash of it that XMeye clients send (8 characters), as their tools compute it.
+# On a camera with more than one sensor each camera is a channel of its own;
+# see "Cameras with more than one sensor" in Majestic streamer.
 netip:
   enabled: false
   #user: admin
-  #password: 6V0Y4HLF
+  #password: 6V0Y4HLF          # the hash of the password, not the password
   #port: 34567
   #snapshots: true
   #ignoreSetTime: false
