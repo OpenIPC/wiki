@@ -242,11 +242,11 @@ audio:
   speakerPin: 51
   speakerPinInvert: true
 nightMode:
+  lightMonitor: true
   lightSensorPin: 62
   lightSensorInvert: true
   irCutPin1: 64
   backlightPin: 63
-  dncDelay: 30
-  nightAPI: true
+  monitorDelay: 30
   irCutSingleInvert: false
 ```

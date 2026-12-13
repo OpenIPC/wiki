@@ -11,6 +11,10 @@ one — RTSP, ONVIF and every page but the setup screen are refused. So the firs
 thing it does is ask you to choose a password. That password belongs to _root_,
 and it is the one the web interface, SSH and RTSP all check.
 
+On an image that ships the Majestic EULA, the same setup screen is where you
+read it (English, Russian or Chinese) and accept it: claiming the camera is the
+owner's acceptance, and the camera is not claimed without it.
+
 ONVIF accepts it too from clients that send HTTP Basic or WSSE PasswordText.
 Clients that authenticate with a **digest** — WSSE PasswordDigest, which is what
 most ONVIF clients try first, or HTTP Digest — cannot use it: a digest is computed

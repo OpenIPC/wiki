@@ -59,9 +59,10 @@ Notes:
 
 - `onvif.password` must be a **cleartext** value (that is the whole point — see
   above), and you enter the same value in tinyCam.
-- **Choose a strong password.** OpenIPC's published default web login is
-  `root` / `123456`; do not leave a trivial password like that on a camera that
-  is reachable from anywhere untrusted.
+- **Choose a strong password.** A camera has no default password: its owner
+  sets one when [claiming it on first boot](first-boot.md), and nothing streams
+  until then. Do not pick a trivial one on a camera that is reachable from
+  anywhere untrusted.
 - From a shell on the camera, `cli -s .onvif.password …` does the same thing —
   it applies the change itself, with no `killall` needed. See
   [changing parameters](majestic-streamer.md#changing-parameters-via-the-http-api).

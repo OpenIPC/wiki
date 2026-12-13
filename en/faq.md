@@ -20,14 +20,12 @@ and then look it up in the [FCC ID database](https://fccid.io/).
 
 ### Differences between Lite and Ultimate
 
-- Amazon server support
 - QR code recognition support (basic), integrated into Lite in Builder firmware
 - iptables support (firewall)
 - ZeroTier tunnel support
 - the Mosquitto command-line client, on most Ultimate images and some Lite ones. Majestic's own [Home Assistant support over MQTT](majestic-mqtt.md) is in both and does not need it
 - WiFi support (there are no drivers for network cards), integrated into Lite in Builder firmware
 - lame (mp3) and libwebsockets support
-- experimental WebRTC support (only recent Hisi/Goke)
 - the full Mozilla set of root certificates (Lite keeps the CAs most sites use, see below)
 
 $\color{red}{\text{We always recommend using only Lite firmware with 8M}}$
@@ -292,7 +290,10 @@ In this example, this is firmware from the SD card, but no one forbids modifying
 
 #### How to get a memory dump for debugging?
 
-Enable and configure Core Dump in the menu **Majestic** > **Majestic Debugging**.
+Nothing needs enabling. When Majestic crashes it saves a dump of its own in `/etc/crash`
+(keeping the one before it too), and the web interface then shows a banner leading to
+the crash report, where **Send to OpenIPC** passes the dumps on for analysis and
+a **download** link beside each gives you the file.
 
 #### Camera image has a pink tint
 
