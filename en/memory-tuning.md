@@ -332,6 +332,64 @@ Old bootargs with `mmz_allocator=cma mmz=anonymous,...` still work on 6.6 —
 they are silently ignored. There is no need to change U-Boot before upgrading,
 but you will benefit from updating `mem=` to `128M` afterwards.
 
+#### FH8626V100: moving to the 4.19 kernel
+
+Since 2026-11-11 (OpenIPC/firmware#2803) the FH8626V100 image runs a 4.19
+kernel. Its device tree reserves the media (CMA) and ARC memory itself, at the
+top of the 64 MB, so the kernel has to be given all of it: `mem=64M`. OpenIPC's
+U-Boot passes `mem=${osmem}`.
+
+**The trap.** OpenIPC U-Boot for FH8626V100 built between 2026-10-26 and
+2026-11-08 has `osmem=29M` as its default, and so does any environment saved
+under it. With `mem=29M` the 4.19 kernel panics before userspace starts, at
+every boot:
+
+```
+Kernel command line: mem=29M console=ttyS0,115200 panic=20 ...
+Unable to handle kernel paging request at virtual address c1d01000
+PC is at cma_init_reserved_areas+0xb0/0x1c8
+Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b
+```
+
+U-Boot's failsafe boot doesn't help, because it passes the same `mem=`.
+sysupgrade does not replace U-Boot, so upgrading to the 4.19 image is what
+puts such a camera into the loop (OpenIPC/firmware#3121).
+
+**Before you upgrade**, on the camera:
+
+```
+strings /dev/mtd0 | grep -m1 'U-Boot 20'   # U-Boot's build date
+fw_printenv osmem
+```
+
+1. If U-Boot is older than 2026-11-08, update it to the current
+   `u-boot-fh8626v100-nor.bin` from the
+   [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest).
+   That changes the built-in default to `64M`. Only do this with a serial
+   console connected: a bad bootloader write is recovered only with a
+   programmer.
+2. A new U-Boot does not change an environment that was already saved. If
+   `fw_printenv osmem` prints anything other than `64M`, set it:
+
+   ```
+   fw_setenv osmem 64M
+   ```
+
+   If it prints nothing (no environment was ever saved), step 1 is enough.
+
+**If the camera is already looping**, it needs the serial console. Press Ctrl-C
+at `Hit Ctrl-C to stop autoboot` (the delay is one second), then at the
+`OpenIPC #` prompt:
+
+```
+setenv osmem 64M
+saveenv
+reset
+```
+
+The next boot gets `mem=64M` and comes up normally. Update U-Boot afterwards as
+in step 1.
+
 #### Hybrid allocator (hi3516cv6xx)
 
 The carve-out and CMA each give something up on a 64 MB camera.
