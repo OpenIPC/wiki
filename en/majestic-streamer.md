@@ -36,7 +36,7 @@ Lite HiSilicon (hi3516ev200), 1.0.0, 2026-08-27 09:14
 ```
 
 The first word is the flavour. It also appears in the first line of the log at
-every start, and on the built-in player page at `/hls`.
+every start.
 
 #### In every build
 
@@ -56,7 +56,7 @@ the web interface, the HTTP API and HTTPS.
 | Microphone, speaker, `/audio.*` endpoints | — | ✅ | ✅ |
 | Opus, AAC, G.711 A-law / µ-law, raw PCM | — | ✅ | ✅ |
 | [MP3][mp3] audio (`/audio.mp3`, `audio.codec: mp3`) | — | — | ✅ |
-| [Microphone processing](#microphone-processing-vqe) — noise reduction, AGC, high-pass (`audio.vqe`) | — | — | ✅¹ |
+| [Microphone processing](#microphone-processing-vqe) — noise reduction, AGC, high-pass (`audio.vqe`) | — | —² | ✅¹ |
 | [WebP][webp] snapshots (`/image.webp`) | — | — | ✅ |
 | Crop and greyscale snapshots on any SoC, without `jpeg.tuned` ([`/image.jpg?crop=`](#crop-and-gray-on-ultimate)) | — | — | ✅ |
 | [Progressive][prog] snapshots (`jpeg.toProgressive`) | — | — | ✅ |
@@ -64,12 +64,14 @@ the web interface, the HTTP API and HTTPS.
 | Play a clip on the speaker (`/play_audio`) | — | ✅ | ✅ |
 | RTSP back-channel (ONVIF Profile T talkback) | — | ✅ | ✅ |
 | WebRTC — browser preview, adaptive bitrate, talkback | — | ✅ | ✅ |
-| Cloud signalling (`cloud.enabled`) | — | ✅ | ✅ |
 | SIP client (the doorbell use case) | — | ✅ | ✅ |
 | RTMP and RTMPS push (YouTube, Telegram, VK…) | — | ✅ | ✅ |
 
 ¹ Not on every Ultimate camera — the SoC has to have the engines this is
 written against. See [Microphone processing (VQE)](#microphone-processing-vqe).
+
+² Except Anyka AK3918EV200/EV300, where Majestic does the processing itself in
+every build.
 
 The one thing FPV gains in exchange is room. Measured on a Goke GK7205V200,
 same commit, same toolchain, stripped:
@@ -84,9 +86,13 @@ On a camera with 8 MB of flash that difference is the feature.
 
 #### Which cameras get which
 
-Lite is built for every supported SoC. Ultimate is published for GK7205V200,
-GK7205V500, Hi3516CV200, Hi3516CV300, Hi3516EV200, the Hi3516CV610 family and
-SigmaStar SSC378DE. FPV is published for
+Lite is built for nearly every supported SoC. Ultimate is published for
+GK7205V200, GK7205V500, Hi3516CV200, Hi3516CV300, Hi3516EV200, the Hi3516CV610
+family, SigmaStar infinity6c (SSC378DE and its siblings) and infinity6e,
+Novatek NT9856x and the 16 MB Anyka AK3918EV200/EV300 boards. Four families are
+Ultimate only, with no Lite build at all, because every board built on them has
+the flash for it: Hi3516CV500 (with AV300 and DV300), Hi3519DV500, Rockchip
+RV1103/RV1106 and Rockchip RV1126/RV1109. FPV is published for
 GK7205V200 and Hi3516EV200 — the two chips the flying builds are actually
 flown on.
 
@@ -108,9 +114,11 @@ sockets, firmware upgrade, everything.
 and the MJPEG stream, watch over WebSocket video, read what the detectors are
 seeing, and work the night-mode switches, but it cannot log in to the interface
 or touch the rest of the API. Concretely, the paths it is allowed are
-`/image*`, `/mjpeg*`, `/night/*`, `/ws/video`, `/cgi-bin/v*` and
-`/api/v1/analytics*` — the last because boxes drawn over a picture the account
-may already watch reveal nothing further. It also authenticates for RTSP and
+`/image*`, `/mjpeg*`, `/night/*`, `/ws/video`, `/ws/webrtc`, `/ws/analytics`
+and `/api/v1/analytics` — the last two because boxes drawn over a picture the
+account may already watch reveal nothing further. `/api/v1/analytics` is that
+exact path: the per-day movement index under it (`/api/v1/analytics/day`)
+describes the premises and stays root-only. It also authenticates for RTSP and
 for ONVIF.
 
 The conventional name for such an account is `viewer`, and creating one takes a
@@ -122,6 +130,13 @@ adduser viewer -s /bin/false -D -H ; echo viewer:123456 | chpasswd
 
 A "remember me" session cookie is only ever issued to root, so a media account
 has to present its credentials on each request.
+
+A camera whose root password is still empty has not been claimed, and
+streams nothing at all: RTSP answers every DESCRIBE with `401`, ONVIF refuses
+every request, and HTTP answers `401` everywhere except the claim page
+(`/setup.html`, `POST /setup`) and the EULA texts. Discovery (WS-Discovery and
+mDNS) keeps answering, so the camera can still be found and claimed. See
+[First boot](first-boot.md).
 
 Authentication can be turned off entirely with `system.unsafe: true`. That
 opens every endpoint on the camera to anyone who can reach the port — use it on
@@ -347,6 +362,8 @@ name says so. Before copying a number from one platform to another:
 | --- | --- | --- | --- | --- |
 | HiSilicon / Goke | the **longest** auto-exposure may use | **milliseconds** | 0–1000 | yes, unless `isp.aeMode: manual` |
 | SigmaStar | the **longest** auto-exposure may use | **milliseconds** | 0–200 | yes |
+| Anyka, Novatek, Xiongmai, XMedia | the **longest** auto-exposure may use | **milliseconds** | up to the SoC's own limit, shown in the web interface | yes, unless `isp.aeMode: manual` |
+| Fullhan | the **longest** auto-exposure may use | **milliseconds** | up to the SoC's own limit | yes |
 | Ingenic (T31) | **the exposure itself** | **microseconds** | 0–65535 | **no** — setting it stops the metering |
 
 So `isp.exposure: 20` asks for a 20 millisecond limit on a HiSilicon camera and
@@ -535,7 +552,8 @@ exposure, and auto-exposure was already pressed against its slow-shutter
 ceiling, so nothing moved. Metering something bright is where it pays.
 
 **Where it works:** hi3516cv500, hi3516av300, hi3516dv300, hi3516ev200,
-hi3516ev300, gk7205v200, gk7205v300 and gk7205v500. A camera that cannot do it
+hi3516ev300, gk7205v200, gk7205v300 and gk7205v500, and on Anyka, Fullhan and
+Novatek cameras. A camera that cannot do it
 does not offer the key at all, so `GET /api/v1/get?key=isp.meterRect` answering
 404 is the check.
 
@@ -554,7 +572,7 @@ does not offer the key at all, so `GET /api/v1/get?key=isp.meterRect` answering
 sensor's tuning chose, which is not necessarily either of the other two.
 
 Available on most HiSilicon and Goke cameras — not the oldest hi3518 parts, and
-not hi3516cv6xx. As above, the key is absent where it would do nothing.
+not hi3516cv6xx — and on Fullhan, Novatek and Xiongmai. As above, the key is absent where it would do nothing.
 
 #### Anti-flicker: matching the shutter to mains lighting
 
@@ -619,7 +637,7 @@ to. On hi3516ev200-family cameras with an SP2305 sensor, firmware built before
 2026-10-09 ran the sensor slightly fast, and the bands kept rolling whatever
 this was set to; firmware from 2026-10-09 corrects it.
 
-Honoured on HiSilicon/Goke, SigmaStar and Ingenic cameras. Rockchip ignores it.
+Honoured on HiSilicon/Goke, SigmaStar, Ingenic, Xiongmai and XMedia cameras. Rockchip ignores it.
 
 #### Reading back what the camera actually did
 
@@ -652,116 +670,46 @@ one frame. On builds **before 2026-09-17** that tag was read a moment after the
 frame rather than beside it, so on those it can be up to a second out of date —
 which matters only if something was moving in that second, but that is exactly
 the case when you are sweeping a setting and capturing as you go. It describes
-the frame it is in on current firmware. SigmaStar and Ingenic cameras have no
-such endpoint and answer 404 — `/metrics` above is the readback for them.
+the frame it is in on current firmware. SigmaStar and Ingenic T31/T23 cameras
+serve `/image.dng` too; on SoCs that have no such endpoint it answers 404, and
+`/metrics` above is the readback.
 
 Two cautions if you are measuring from the raw data: subtract the file's
 `BlackLevel` first, because the pedestal is a large share of a dark frame; and
 do not use the ISO tag to normalise, because it includes the ISP digital gain,
 which is not in the raw pixels at all.
 
-### Dehaze, sharpening and noise reduction
+### Dehaze
 
-Three parts of the picture the camera used to configure at every start with no
-way to say otherwise. They are settings now, and **every default is exactly what
-the camera did before**, so nothing changes on a camera you do not touch.
+`isp.dehaze` is a contrast stretch, and the camera's own setting for it:
 
-**Only one of the three is an off switch, and it is worth being clear about
-which.**
+| value | what it does |
+| --- | --- |
+| `125` | the default — the strength the camera has always used |
+| `0` | switches dehazing off |
+| `1`–`255` | a fixed strength |
+| `-1` | hands dehaze to the sensor's image profile, which can vary it with the light — the only way a profile's own dehaze curve runs at all |
 
-| key | default | what the other value does |
-| --- | --- | --- |
-| `isp.dehaze` | `125` | `0` switches dehazing off |
-| `isp.sharpen` | `true` | `false` stops the camera applying its own sharpening — it does **not** guarantee an unsharpened picture, because the sensor's tuning may sharpen on its own |
-| `isp.nr` | `true` | `false` likewise leaves whatever noise reduction the sensor's tuning asked for, instead of replacing it |
+It earns its keep in haze — and in overcast daylight, which is the case people
+forget: on an hi3516ev300 with a 5 MP IMX335 on an overcast outdoor scene,
+turning it off cost **13.5 DN of contrast, about 8%** (p95 − p5 over six fixed
+patches of `/image.jpg`, 18 capture pairs), for no measurable change in noise
+or edge sharpness. A night scene is the other story, and is where the objection
+to it comes from: it never asked for the stretch, and pays for it in shadow
+detail. Which is why it is a setting and not a default anyone should feel
+obliged to change.
 
-So `isp.sharpen: false` is "stop overriding the sensor's tuning", not "no
-sharpening". If a picture is still over-sharpened afterwards, that is where it
-is coming from, and it is a property of the sensor profile the firmware ships.
+It is applied live, so it can be tried at several values without a break in
+the video.
 
-`isp.dehaze` is a contrast stretch. It earns its keep in haze — and in overcast
-daylight, which is the case people forget: on the same camera and in the same
-run as the table under `isp.sharpen` below, turning it off cost **13.5 DN of
-contrast, about 8%**,
-for no change in noise and none in edge rise. A night scene is the other story,
-and is where the objection to it comes from: it never asked for the stretch, and
-pays for it in shadow detail. Which is why it is a setting and not a default
-anyone should feel obliged to change.
+**Where it works:** hi3516ev200, hi3516ev300, gk7205v200, gk7205v300 and
+gk7205v500. Other cameras do not offer the key.
 
-`isp.sharpen` is the one where the obvious reading and the measurement point
-opposite ways, so it is worth a paragraph.
-
-Sharpening of the usual kind does not help a small subject: overshoot around a
-character a few pixels tall is indistinguishable from the character, and scored
-against ground truth on 78-pixel-wide number plates, adding it cost about two
-points of recognition accuracy rather than buying any.
-
-But `false` does not remove sharpening, and on the one camera this has been
-measured on it made the picture **worse**:
-
-| | edge rise | noise | contrast |
-| --- | --- | --- | --- |
-| default (`true`) | 1.98 ±0.02 px | 10.2 ±0.8 DN | 174.1 ±1.2 |
-| `false` | 2.35 ±0.03 px (**+19%**) | 13.3 ±1.2 DN (+30%) | 148.9 ±1.6 (**−14%**) |
-| `isp.nr: false` | 2.08 ±0.02 px (+5%) | 11.5 ±0.6 DN | 171.6 ±0.9 |
-| `isp.dehaze: 0` | 2.08 ±0.02 px (+5%) | 9.8 ±0.7 DN | 160.6 ±1.6 (**−8%**) |
-
-Softer, noisier and flatter on every measure. That is what "stop overriding the
-sensor's tuning" bought on that sensor: its own profile was worse than what the
-camera had been putting over the top of it.
-
-#### How those were measured
-
-So you can repeat it on your own camera rather than take the numbers on trust.
-
-An hi3516ev300 with a 5 MP IMX335 on a daylit outdoor scene under overcast, the
-camera left on automatic exposure throughout (it sat at about 3.7 ms and 1×
-analog gain). Everything is read off `/image.jpg` at the sensor's full
-2592 × 1944, because these three blocks act on the processed path and not on a
-[raw frame](#raw-sensor-data-as-adobe-dng).
-
-Six 96 × 96 px patches, chosen **once** from a reference frame by gradient
-energy and then held for the whole run, so every setting is measured on the same
-pixels. Per capture:
-
-- **edge rise** — the 10–90% transition width, in pixels, across the strongest
-  edges in each patch, taken as a median. Smaller is sharper.
-- **noise** — two frames captured back to back and subtracted, with the spread
-  of the difference taken as a median absolute deviation (×1.4826, ÷√2 because
-  both frames carry it). Differencing is what keeps the scene's own texture out
-  of it; a single-frame high-frequency measure reports the tarmac, not the
-  sensor.
-- **contrast** — p95 − p5 over the same patches.
-
-Four settings, 3 interleaved rounds, 6 capture-pairs each, so 18 per setting and
-no setting sitting alone in a particular few minutes of light. 15 s after each
-change before measuring: `isp.sharpen` and `isp.nr` restart the video, and
-`isp.dehaze`, which does not, still wants the exposure left to settle.
-
-The `±` figures are standard errors. The bold changes are 3.5σ to 12σ; the
-unbolded ones are 1–2σ and should be read as "no measurable difference", not as
-small ones.
-
-Both results stand. If you are chasing a small subject, do not add sharpening on
-top. But do not expect `isp.sharpen: false` to be how you avoid it — try it,
-measure your own camera, and keep whichever picture is better.
-
-`isp.nr` matters less for how the picture looks than for whose tuning is in
-effect: left at `true`, the noise reduction the sensor was tuned with is replaced
-at every start. On the camera measured for the table above the two were nearly
-the same picture — switching it off moved edge rise by 0.10 px and left noise and
-contrast inside the measurement error — so on that sensor this is the one of the
-three with almost nothing riding on it. That is a statement about one sensor's
-profile, not about the key.
-
-`isp.dehaze` **is** applied live: it is pushed at the running stream, so it can
-be tried at several values without a break. The other two are not — changing
-`isp.sharpen` or `isp.nr` restarts the video, so expect a gap rather than a
-setting that slides.
-
-**Where they work:** hi3516ev200, hi3516ev300, gk7205v200, gk7205v300 and
-gk7205v500. Other cameras do not offer the keys, and have nothing there to turn
-off.
+Sharpening and noise reduction have no switches of their own: they come from
+the sensor's image profile that the firmware ships. Older builds had
+`isp.sharpen` and `isp.nr`; they are gone, and a `majestic.yaml` that still
+carries them loads as before with those two lines ignored. To change either,
+change the profile — see [Image quality tuning](image-quality-tuning.md).
 
 ### Auto day/night detection
 
@@ -776,8 +724,8 @@ nightMode:
   lightMonitor: true
 ```
 
-and nothing else configured, majestic on HiSilicon, Ingenic and SigmaStar
-switches day/night from the image sensor's own exposure state: night when the
+and nothing else configured, majestic on HiSilicon, Ingenic, SigmaStar,
+Ambarella, Anyka, Fullhan, Novatek, Xiongmai and XMedia switches day/night from the image sensor's own exposure state: night when the
 auto-exposure runs out of shutter and gain — a statement that means the same
 thing on every camera, so there is nothing to calibrate — and back to day when
 the gain settles at daylight levels. Built-in hysteresis and switching delays
@@ -985,9 +933,10 @@ nightMode:
   #adcInvert: false             # true when the reading RISES with light
 ```
 
-The ADC keys appear only on cameras that have one: Ingenic, GrainMedia, and
-**since October 2026 Hi3516CV100 / Hi3518CV100 / Hi3518EV100** (readings 0-1023,
-with a firmware recent enough to ship the ADC driver for that family). A light
+The ADC keys appear only on cameras that have one: Ingenic, GrainMedia,
+Ambarella, Anyka, Fullhan, Novatek, Hi3516EV200 / EV300 / Hi3518EV300 /
+GK7205V200 / V300, and Hi3516CV100 / Hi3518CV100 / Hi3518EV100 (readings
+0-1023, with a firmware recent enough to ship the ADC driver for that family). A light
 sensor pin, if one is set, still outranks the photocell. `night_mode_source`
 reads `3` while the photocell has the wheel, and `night_adc_raw` shows the
 reading, so pick the thresholds from what it says in your own daylight and
@@ -1055,7 +1004,7 @@ nothing in those settings says the two pads belong together, so prefer
 
 ### PWM backlight: a dimmable lamp
 
-On most HiSilicon, Goke and SigmaStar cameras, a lamp wired to a PWM pad can be a dimmer
+On most HiSilicon, Goke and SigmaStar cameras, and on Novatek and Rockchip, a lamp wired to a PWM pad can be a dimmer
 instead of a switch — the in-camera version of the `devmem` backlight scripts
 from
 [the sandbox](https://github.com/OpenIPC/sandbox/tree/main/scripts/backlight-control):
@@ -1352,8 +1301,8 @@ its lamp configured never sees this.
 
 Turning both video streams off stops the *encoders*, but the sensor and the
 image pipeline behind them keep running, and that is where most of the power
-goes. On HiSilicon and Goke the camera can stop the sensor and its image
-pipeline as well, and not just the encoders:
+goes. On HiSilicon, Goke and Ingenic the camera can stop the sensor and its
+image pipeline as well, and not just the encoders:
 
 ```yaml
 isp:
@@ -1464,6 +1413,8 @@ osd:
 | `%{ms}` | the clock's milliseconds, `042`; the line then redraws every frame | — |
 | `%{exposure}` | the shutter auto-exposure is holding, `33.3ms` (HiSilicon/Goke, from the Hi3516CV200 generation on) | `--.-ms` |
 | `%{zoom}` | the lens magnification, `x3.2` (cameras with a motorised zoom lens) | `x?` |
+| `%{plate}`, `%{plate:N}` | the latest licence plate read and its time, `12:31:05 A123BC77`; `N` counts back, 2 is the one before — see [Licence plates](majestic-lpr.md) | `--:--:-- ---------` |
+| `%{plates}`, `%{plates:N}` | at the start of a line: the last 8 (or `N`, up to 16) reads drawn as a board | the latest read |
 | `%{hostname}` | the camera's host name | — |
 | `%{ip}` | the address the camera reaches the internet from | `-.-.-.-` |
 | `%{uptime}` | time since boot, `3d 04:12`, or `04:12` under a day | — |
@@ -1622,7 +1573,8 @@ hide part of the scene, and turning a clock off never uncovers anything.
 | SigmaStar | 8 | — | yes | cut off: sized once |
 | Xiongmai | 7 on XM530, 8 on XM550 | yes | yes | the overlay is rebuilt |
 | Rockchip | 8 | — | — | cut off: sized once |
-| Fullhan, Novatek, GrainMedia, Allwinner | no OSD | — | — | — |
+| Fullhan, Ambarella, XMedia | yes | — | — | — |
+| Novatek, GrainMedia, Allwinner | no OSD | — | — | — |
 
 "Text lines" counts the clock line and the extra `osd.overlays` lines
 together. Where there are masks, they behave the same on every family. Where
@@ -1636,7 +1588,8 @@ before.
 
 ### Motion detection
 
-Motion detect is supported for HiSilicon/Goke, Ingenic and Sigmastar.
+Motion detect is supported for HiSilicon/Goke, Ingenic, SigmaStar, Xiongmai,
+Fullhan, Ambarella, XMedia and Novatek.
 When movement starts, `majestic` runs `/usr/sbin/motion.sh` with the bounding
 box of everything that moved, in main-stream pixels, as four arguments:
 
@@ -1923,10 +1876,10 @@ There are two ways a camera comes to have a second source. A few boards carry a
 builds with the USB dual-role package, a **USB (UVC) webcam** plugged into the
 camera's USB port is published as another camera beside the built-in one.
 
-> The USB webcam path is new, and the **Goke gk7205v200/v500** OTG builds are the
-> first to carry it. It is deliberately being rolled out one platform at a time,
-> after testing on real hardware, so other SoCs will follow rather than having it
-> already. If your camera's web interface has no **USB** page and no `usbcam`
+> The USB webcam path is new: the **Goke gk7205v200/v500** OTG builds and the
+> **Hi3516EV200** family builds carry it. It is deliberately being rolled out one
+> platform at a time, after testing on real hardware, so other SoCs will follow
+> rather than having it already. If your camera's web interface has no **USB** page and no `usbcam`
 > keys in its configuration, its build does not have the feature.
 
 #### Which sources a camera has
@@ -2017,9 +1970,8 @@ Two things follow from the source you pick, and they are not faults:
   `usbcam.codec` to `h264` or `transcode` and the same webcam moves to stream 3
   as H.264, at which point both transports work on it.
 
-WebRTC serves the built-in camera only. A second camera plays over MSE
-(`/ws/video`) when it has an H.264 or H.265 stream, and over HTTP MJPEG when it
-does not.
+WebRTC and MSE (`/ws/video`) both take `camera=N` and play any camera with an
+H.264 or H.265 stream; one with only MJPEG plays over plain HTTP.
 
 #### Recordings
 
@@ -2051,7 +2003,7 @@ watching it — RTSP, the image endpoints, `/ws/video`, WebRTC, NETIP, ONVIF and
 recording — counts them the same way:
 
 - **Camera 0** is the board's own picture. Where the board makes one of both
-  lenses together (the two-lens Xiongmai XM530V200 boards below: a split, one
+  lenses together (the two-lens Xiongmai V200 boards below: a split, one
   lens above the other), it is that. Where it does not, it is the first sensor.
 - **Camera 1, 2, …** are the sensors one by one. On a board that makes no
   combined picture, camera 1 is camera 0 again — the same stream, not encoded
@@ -2081,7 +2033,7 @@ lens is one event: over ONVIF it names no video source, so a recorder that
 added three channels shows it on all three; over NETIP it is reported on
 channel 0.
 
-##### Two-lens Xiongmai XM530V200 boards
+##### Two-lens Xiongmai V200 boards
 
 `isp.layout` says how the board's sensors are wired and what streams are made
 of them. `auto` (the default) works it out from the sensors it finds, and a
@@ -2089,9 +2041,9 @@ board's name picks its layout outright where `auto` gets it wrong:
 
 | Board | `isp.layout` | Cameras |
 |---|---|---|
-| X2-WQ2 (two SC2336, one on MIPI and one on DVP) | `auto`, `x2-wq2-pair`, `x2-wq2-dual` | three |
-| X6C-WEQ (two SC2336 on MIPI) | `auto`, `x6c-weq` | three |
-| IPG-X6C-WEQ (SC2336P on MIPI, SC2336P on DVP, mounted turned) | `auto`, `x6c-weq-dvp` | three; both lenses upright with `image.mirror` and `image.flip` off |
+| X2-WQ2 (XM550V200, two SC2336, one on MIPI and one on DVP) | `auto`, `x2-wq2-pair`, `x2-wq2-dual` | three |
+| X6C-WEQ (XM530V200, two SC2336 on MIPI) | `auto`, `x6c-weq` | three |
+| IPG-X6C-WEQ (XM530V200, SC2336P on MIPI, SC2336P on DVP, mounted turned) | `auto`, `x6c-weq-dvp` | three; both lenses upright with `image.mirror` and `image.flip` off |
 
 Three cameras, all encoded at once, at the 12.5 fps the two sensors run at
 together:
@@ -2355,8 +2307,9 @@ already has.
 
 ### Live HLS
 
-`hls.enabled` turns on an HLS stream at `/master.m3u8`, with a player page at
-`/hls`. It applies immediately — no restart, and recording is not interrupted
+`hls.enabled` turns on an HLS stream at `/master.m3u8`. The camera serves the
+playlists and segments only, no player page of its own: open the playlist in
+Safari, VLC or any HLS.js player. It applies immediately — no restart, and recording is not interrupted
 while you switch it on or off.
 
 ```yaml
@@ -3169,21 +3122,22 @@ the transition, or if something other than Majestic drives the speaker.
 Expect roughly the first tenth of a second of sound after a silence to be lost
 while the amplifier comes up; the exact figure is a property of the board.
 
-Speaker output is available on HiSilicon/Goke, Ingenic, Sigmastar, Allwinner,
-Rockchip and Xiongmai. `audio.srate` is shared by input and output; there is no
+Speaker output is available on HiSilicon/Goke, Ingenic, SigmaStar, Allwinner,
+Rockchip, Xiongmai, Novatek, Fullhan V200, Anyka and XMedia. `audio.srate` is shared by input and output; there is no
 separate output rate.
 
-On HiSilicon/Goke and Ingenic, `audio.volume` and `audio.outputVolume` take
-effect as soon as they are saved, without restarting the video pipeline — so you
-can find a level by ear without interrupting anyone watching the stream. On the
-other SoCs a volume change still rebuilds the pipeline, which drops every
-stream for a moment.
+On HiSilicon/Goke, Ingenic, Anyka, Fullhan, Novatek and XMedia,
+`audio.volume` and `audio.outputVolume` take effect as soon as they are saved,
+without restarting the video pipeline — so you can find a level by ear without
+interrupting anyone watching the stream. Xiongmai applies `audio.outputVolume`
+live too. On the other SoCs a volume change still rebuilds the pipeline, which
+drops every stream for a moment.
 
 To find one without walking over to the camera, the web interface has a
 [soundcheck](audio-soundcheck.md) under **Camera → Settings**, in the **Audio**
 section: it plays a test sound through the speaker, measures what the microphone
 sends back, and settles on a level from the difference. It needs a camera that
-applies a level live, which is the same two families.
+applies a level live, which is the same list.
 
 ### How to create an audio file to play on camera's speaker over network
 
@@ -3256,9 +3210,12 @@ ffmpeg -i https://example.org/stream.mp3 -f s16le -ac 1 -ar 44100 - | \
 
 ### Microphone processing (VQE)
 
-*Ultimate, and only on some SoCs.* HiSilicon and Goke parts carry a voice
-quality enhancement block on the audio input channel — noise reduction (ANR),
-automatic gain control (AGC) and a high-pass filter. Majestic can switch it on:
+*Only on some SoCs.* HiSilicon and Goke parts carry a voice quality
+enhancement block on the audio input channel — noise reduction (ANR),
+automatic gain control (AGC) and a high-pass filter — and Majestic can switch
+it on in Ultimate builds. Anyka AK3918EV200/EV300 cameras have no such block,
+and there Majestic does the same three stages itself, in every build, Lite
+included. Either way the switch is the same:
 
 ```
 audio:
@@ -3276,8 +3233,8 @@ upgrade should not move that under a camera someone has already tuned by ear.
 The shipped values are the ones a vendor firmware uses on this class of SoC, so
 turning it on lands somewhere known to work.
 
-Which stages you get depends on `audio.srate`, because the SoC has two engines
-and they are not interchangeable:
+On HiSilicon and Goke, which stages you get depends on `audio.srate`, because
+the SoC has two engines and they are not interchangeable:
 
 | `audio.srate` | engine | ANR | AGC | high-pass |
 |---|---|:---:|:---:|:---:|
@@ -3289,43 +3246,35 @@ At 32 kHz there is no engine at all; majestic logs that and carries on rather
 than pretending. The tuning keys are listed in
 [Majestic example config](majestic-config.md).
 
+On Anyka the stages are Majestic's own and work at any sample rate: a
+high-pass that also removes the microphone's DC offset, a noise reduction that
+lowers the hiss between words rather than the noise under them, and an AGC.
+There is no echo cancellation.
+
 #### Which cameras actually have it
 
-Two conditions, and both have to hold. The build must be Ultimate, **and** the
-SoC must be one of the three generations these SDK calls belong to. Of the
-chips Ultimate is published for:
-
-| chip | SoC code | VQE |
+| chip | build | VQE |
 |---|---|:---:|
-| Hi3516EV200 | 3516E200 | ✅ |
-| GK7205V200 | 7205200 | ✅ |
-| GK7205V500 | 7205500 | — |
-| Hi3516CV200 | 3518E200 | — |
-| Hi3516CV300 | 3516C300 | — |
+| Hi3516EV200 | Ultimate | ✅ |
+| GK7205V200 | Ultimate | ✅ |
+| Hi3516CV500 / AV300 / DV300 | Ultimate (the only build) | ✅ |
+| Anyka AK3918EV200 / EV300 | Lite and Ultimate | ✅ (Majestic's own stages) |
+| GK7205V500 | Ultimate | — |
+| Hi3516CV200 | Ultimate | — |
+| Hi3516CV300 | Ultimate | — |
 
-The older parts have a differently shaped SDK call and are not wired up. If
-your camera is not on the ✅ list the keys simply will not exist, and
+The older HiSilicon parts drive their engine differently and are not wired up.
+If your camera is not on the ✅ list the keys simply will not exist, and
 `curl http://localhost/api/v1/config.json` will not list them.
-
-Majestic also builds this for SoC code 3516C500 — the Hi3516CV500 / AV300 /
-DV300 family — but no Ultimate image is published for those chips today, so
-in practice the two above are the whole list.
 
 #### If the keys are there but nothing changes
 
-The DSP stages are separate shared libraries that the SDK loads at the moment
-VQE is switched on, and firmware images built before this feature existed do
-not carry them. Then the log says:
-
-```
-the SoC would not start the talk VQE engine (0xa0158041) — audio continues
-unprocessed. The stages are loaded by dlopen at this point, so the usual cause
-is a firmware image built without the VQE engine libraries
-```
-
-and the console shows `dlopen ... libhive_HPF.so failed`. Audio keeps flowing
-normally; only the processing is missing. The fix is a firmware image that
-installs those libraries — update the firmware, don't change majestic.
+On HiSilicon and Goke the processing stages are separate libraries that ship
+with the firmware image, and images built before this feature existed do not
+carry them. Then the log says the VQE engine could not be started and that
+audio continues unprocessed. Audio keeps flowing normally; only the processing
+is missing. The fix is a firmware image that installs those libraries —
+update the firmware, don't change majestic.
 
 ### Who may call the camera
 
