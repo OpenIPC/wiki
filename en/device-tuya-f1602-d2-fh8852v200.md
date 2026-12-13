@@ -1,4 +1,4 @@
-# OpenIPC Wiki
+# Tuya F1602-D2 pan/tilt (FH8852V200 + MIS4001)
 [Table of Content](../README.md)
 
 For the Tuya / Smart Life indoor pan-tilt camera on board **F1602-D2** (sold unbranded or under various brand names).
