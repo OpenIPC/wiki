@@ -101,6 +101,28 @@ run uk && run ur && reset
 
 Or run `sysupgrade` on a running camera.
 
+**On Xiongmai's own U-Boot, check the script's version first.** This applies if
+`fw_printenv -n bootcmd` reads `sf probe 0;sf read 0x03100000 0x40000 0x200000;nvt_boot`
+rather than OpenIPC's. Run:
+
+```
+grep -m1 scr_version /usr/sbin/sysupgrade
+```
+
+If it says `1.0.90` or lower, an image built before 5 December 2026, do not update
+from the WebUI or with `--archive`. That script does not fetch a newer copy of
+itself, so it writes the whole `firmware.bin` at 0x40000, and the next boot
+stops with `VFS: Unable to mount root fs`. Fetch the current script and run that
+copy instead. It writes the kernel and rootfs into the slots that U-Boot reads,
+and keeps your settings:
+
+```
+curl -fo /tmp/sysupgrade https://raw.githubusercontent.com/OpenIPC/firmware/master/general/overlay/usr/sbin/sysupgrade
+sh /tmp/sysupgrade -k -r -z
+```
+
+From 1.0.91 on, the WebUI update fetches the current script by itself.
+
 ### SPI NAND boards (NT98566)
 
 This section has been verified on the
