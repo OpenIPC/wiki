@@ -117,7 +117,12 @@ depends on the image:
   whether or not the camera has joined a network.
 
 Once the camera is on your network, take its address from the DHCP lease
-table of your router. Images that ship mDNS also answer to a `.local` name.
+table of your router. Images that ship mDNS also answer to the camera's
+`.local` name, and the name follows the OpenIPC naming: `S31hostname` sets
+it to `<soc>-<sensor>` once both are in the U-Boot env (for the oQo ICF001,
+`ak3918av100-mis4001` when `sensor` is there), and to the build default
+`openipc-ak3918av100` before that. The current name is always in
+`/etc/hostname`.
 
 ### 4. Updates
 
