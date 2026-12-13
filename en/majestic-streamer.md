@@ -166,7 +166,7 @@ than the one `jpeg.*` sets for everybody:
 | `width`, `height` | Size of this snapshot. |
 | `qfactor` | JPEG quality, 1–100. |
 
-On a camera with more than one source, `?channel=N` picks which one the
+On a camera with more than one source, `?camera=N` picks which one the
 snapshot comes from — see [A second camera](#a-second-camera).
 
 They fall into two groups, and which group a parameter is in decides what the
@@ -177,7 +177,7 @@ On a camera whose main stream is in its
 boards, with the sub stream on), snapshots of the built-in camera are made from
 the sub stream instead. Sizes are then fitted to the sub stream's picture, and a
 plain `/image.jpg` comes at the sub stream's size. A source chosen with
-`?channel=` is not affected.
+`?camera=` is not affected.
 
 #### `crop` and `gray`, on Ultimate
 
@@ -1918,9 +1918,10 @@ addresses them the same way.
 > [Two cameras, one scene](two-cameras-one-scene.md).
 
 There are two ways a camera comes to have a second source. A few boards carry a
-**second sensor** of their own. And on builds with the USB dual-role package, a
-**USB (UVC) webcam** plugged into the camera's USB port is published as a second
-camera beside the built-in one.
+**second sensor** of their own — see
+[Cameras with more than one sensor](#cameras-with-more-than-one-sensor). And on
+builds with the USB dual-role package, a **USB (UVC) webcam** plugged into the
+camera's USB port is published as another camera beside the built-in one.
 
 > The USB webcam path is new, and the **Goke gk7205v200/v500** OTG builds are the
 > first to carry it. It is deliberately being rolled out one platform at a time,
@@ -1953,9 +1954,9 @@ whether to offer a choice at all.
 
 | field | meaning |
 |---|---|
-| `camera` | 0 is the built-in sensor. Anything else is a second source. |
+| `camera` | 0 is the camera's own picture. On a board with more than one sensor, 1 and up are the sensors one by one; a USB webcam comes after them. |
 | `kind` | `sensor` for a built-in one, `external` for a USB webcam. The camera does not name it in words — the web interface does that, so it can be translated. |
-| `id` | The stream id, used in URLs. See the arithmetic below. |
+| `id` | The stream's number on this camera, `3 * camera + subtype`. URLs do not take it; they take the camera and the subtype, below. |
 | `subtype` | `main`, `sub` or `mjpeg`. |
 | `codec` | What this stream carries. Absent when nothing is behind the id. |
 | `configured` | The configuration asks for this stream. |
@@ -1967,46 +1968,38 @@ whether to offer a choice at all.
 that did not come up reads `configured: true, present: false`, which is the
 answer that tells you something is wrong rather than that nothing was asked for.
 
-#### Stream ids
+#### Addressing a camera
 
-A stream id is `3 * camera + subtype`, where subtype is 0 for the main stream,
-1 for the sub stream and 2 for MJPEG. So:
-
-| | main | sub | MJPEG |
-|---|---|---|---|
-| **camera 0** (built-in) | 0 | 1 | 2 |
-| **camera 1** (second) | 3 | 4 | 5 |
-
-That is how the numbers are formed, not a promise that a camera has all six.
-Which ids actually exist is what `/api/v1/sources` answers, and it is worth
-asking rather than assuming: a **USB webcam publishes exactly one stream** — id
-5 when it sends MJPEG, id 3 when `usbcam.codec` is `h264` or `transcode` — and
-never a sub stream. Asking for one it does not publish gets you nothing, which
-looks like a broken camera and is not.
-
-The stream id is what goes in a URL:
+Every URL names the camera with `camera=N` and, where there is a choice, the
+stream with `stream=K`: 0 for the main stream, 1 for the sub stream, 2 for
+JPEG. Without `camera=` it is camera 0, the built-in one.
 
 ```
-rtsp://<camera-address>/stream=3            second camera, H.264
-ws://<camera-address>/ws/video?stream=3     the same, low latency (fMP4/MSE)
+rtsp://<camera-address>/stream=0?camera=1          camera 1, main stream
+rtsp://<camera-address>/stream=0/camera=1          the same, as a path
+ws://<camera-address>/ws/video?camera=1&stream=0   the same, low latency (fMP4/MSE)
+http://<camera-address>/mjpeg?camera=1             camera 1, MJPEG
+http://<camera-address>/image.jpg?camera=1         camera 1, snapshot
 ```
 
-Both of those want a stream the transport can carry, so they are the H.264 case
-— a webcam left on MJPEG is reached through the image endpoints below instead.
-`/ws/video` refuses an MJPEG stream id outright rather than holding a socket
-open that will never carry a frame.
+`stream=` takes 0, 1 or 2 and nothing else: the older form that put the camera
+into the stream number (`stream=3` for the second camera's main stream) is
+refused. So is a camera the device does not have — RTSP answers 404 and HTTP
+400 — rather than being answered with camera 0's picture. Older firmware took
+`?channel=N` on the image endpoints; current firmware does not read it, and a
+URL that still says `channel` gets camera 0.
 
-The two HTTP image endpoints take a **camera** rather than a stream, because
-there is one MJPEG stream per camera:
+A camera does not have every stream just because it has a number. Which ones
+exist is what `/api/v1/sources` answers, and it is worth asking rather than
+assuming: a **USB webcam publishes exactly one stream** — MJPEG (`stream=2`)
+by default, or H.264 as its main stream (`stream=0`) when `usbcam.codec` is
+`h264` or `transcode` — and never a sub stream. Asking for one it does not
+publish gets you nothing, which looks like a broken camera and is not.
 
-```
-http://<camera-address>/mjpeg?channel=1       second camera, MJPEG
-http://<camera-address>/image.jpg?channel=1   second camera, snapshot
-```
-
-Without `?channel=`, both mean the built-in camera. A camera that has no such
-source answers 404 rather than quietly handing back the built-in camera's
-picture.
+RTSP and `/ws/video` want a stream they can carry, so they are the H.264 and
+H.265 case — a webcam left on MJPEG is reached through the image endpoints
+instead. `/ws/video` refuses an MJPEG stream outright rather than holding a
+socket open that will never carry a frame.
 
 #### Watching it in the web interface
 
@@ -2030,8 +2023,9 @@ does not.
 
 #### Recordings
 
-Each camera records to its own files. A second camera's clips carry a `-cam1`
-suffix before the extension, so one directory holds both:
+Recording takes camera 0 only, unless `records.allCameras` is `true` (off by
+default). With it on, each camera records to its own files, and a camera's clips carry a
+`-camN` suffix before the extension, so one directory holds them all:
 
 ```
 12-04.mp4
@@ -2049,6 +2043,81 @@ USB controller. The **USB** page in the web interface switches between them and
 saves the settings that go with the choice. Doing it by hand means changing the
 port's role and the `usbcam`/`uvcgadget` keys together, in that order; the page
 exists so that ordering is not yours to get right.
+
+#### Cameras with more than one sensor
+
+A board with two lenses shows them as cameras of their own, and every way of
+watching it — RTSP, the image endpoints, `/ws/video`, WebRTC, NETIP, ONVIF and
+recording — counts them the same way:
+
+- **Camera 0** is the board's own picture. Where the board makes one of both
+  lenses together (the two-lens Xiongmai XM530V200 boards below: a split, one
+  lens above the other), it is that. Where it does not, it is the first sensor.
+- **Camera 1, 2, …** are the sensors one by one. On a board that makes no
+  combined picture, camera 1 is camera 0 again — the same stream, not encoded
+  twice.
+- A USB webcam, if there is one, takes the number after the sensors.
+
+**Settings are shared.** `video0`, `video1` and `jpeg` are per kind of stream,
+not per camera: every camera's main stream follows `video0`. An NVR that
+changes the encoder settings of one lens's channel changes them for all of
+them.
+
+**On an NVR.**
+- **NETIP** (XMeye-compatible recorders): one login on the usual port, and the
+  device reports as many channels as it has cameras. Channel 0 is camera 0,
+  channel 1 the first lens, and so on; main and sub are chosen as on any
+  channel. NETIP is off by default and needs `netip.user` and `netip.password`
+  set first; see the `netip` keys in [Majestic configuration](majestic-config.md).
+- **ONVIF**: each camera is a video source of its own, with its two profiles —
+  camera N's are `PROFILE_<2N>` and `PROFILE_<2N+1>` on source `V_SRC_<N>`, all
+  on the same port. A recorder that logs in with a digest needs
+  `onvif.password`; see [ONVIF](#onvif).
+- Whether a recorder adds all the channels at once or needs each one added in
+  turn depends on the recorder.
+
+**Motion is reported for the device, not per camera.** Movement seen by either
+lens is one event: over ONVIF it names no video source, so a recorder that
+added three channels shows it on all three; over NETIP it is reported on
+channel 0.
+
+##### Two-lens Xiongmai XM530V200 boards
+
+`isp.layout` says how the board's sensors are wired and what streams are made
+of them. `auto` (the default) works it out from the sensors it finds, and a
+board's name picks its layout outright where `auto` gets it wrong:
+
+| Board | `isp.layout` | Cameras |
+|---|---|---|
+| X2-WQ2 (two SC2336, one on MIPI and one on DVP) | `auto`, `x2-wq2-pair`, `x2-wq2-dual` | three |
+| X6C-WEQ (two SC2336 on MIPI) | `auto`, `x6c-weq` | three |
+| IPG-X6C-WEQ (SC2336P on MIPI, SC2336P on DVP, mounted turned) | `auto`, `x6c-weq-dvp` | three; both lenses upright with `image.mirror` and `image.flip` off |
+
+Three cameras, all encoded at once, at the 12.5 fps the two sensors run at
+together:
+
+| Camera | Main stream | Sub stream |
+|---|---|---|
+| 0, the split (wide lens above, zoom below) | 960x1072 | the same stream as its main |
+| 1, the first lens | 1920x1080 | 640x360 |
+| 2, the second lens | 1920x1080 | 640x360 |
+
+Why these sizes:
+- **The encoder's budget.** With several streams at once the chip's H.265
+  encoder holds about 72 million pixels a second in total. The table above is
+  about 71. Past the budget the streams do not all slow down together: one of
+  them falls to 2–4 fps. So the lenses' main streams are made smaller, in their
+  own proportions, until everything fits — the X6C-WEQ's 2304x1296 lenses come
+  out at 1920x1080.
+- **Three outputs per lens.** The chip's scaler makes three pictures of each
+  lens: its main stream, its sub stream and its half of the split. There is no
+  fourth, so the split has no sub stream of its own, and asking for camera 0's
+  sub stream gets the split's main.
+
+A layout written out in full, rather than as a board's name, is taken exactly
+as written — for example one full-size split as the only camera, if that is
+what you want. Older firmware gave the X6C-WEQ and `x2-wq2-dual` layouts that
+single split and no lens cameras.
 
 ### How many people can watch at once
 
