@@ -27,7 +27,8 @@ Three things, and all three have to be there:
    standard Pelco-D. A lens on GPIO stepper pins can be zoomed and focused from
    the pad but cannot autofocus — the engine needs to own the serial port.
 2. **An ISP that reports a focus measurement.** Today that is the HiSilicon and
-   Goke family — the hi3516ev300 in the screenshots and its relatives. The
+   Goke family — the hi3516ev300 in the screenshots and its relatives — plus
+   SigmaStar infinity6e (SSC30KQ, SSC338Q) and Novatek NT9856x. The
    quickest check is the **Dashboard**: the *ISP — what this SoC reports* card
    has a **Focus metric** row on a camera that has the statistic, with a number
    that moves when the lens does.
@@ -413,8 +414,8 @@ old names, so set the new ones after upgrading.
 | Setting | Key | What it does |
 |---|---|---|
 | Motorized lens | `ptz.enabled` | Loads the motor driver and the engine. |
-| Motor protocol | `ptz.actuator` | `pelco-xm` (XiongMai zoom blocks, the default), `pelco-d`, `ms41908` (SPI lens stepper), `gpiostep` (GPIO pan/tilt head) or `visca` (a Sony VISCA zoom block's lens MCU, the XiongMai N51813L). |
-| Pan/tilt head | `ptz.head`, `ptz.headPort`, `ptz.headBaud` | A Pelco-D base beside the lens, on its own wire or over the network. See [A pan/tilt head beside the lens](ptz-head.md). |
+| Motor protocol | `ptz.actuator` | `pelco-xm` (XiongMai zoom blocks, the default), `pelco-d`, `ms41908` (SPI lens stepper), `gpiostep` (GPIO pan/tilt head), `kmotor` (a Xiongmai V200 camera's pan/tilt head), `ms32006` (an I2C pan/tilt stepper that also moves the IR-cut filter), `anjoy` (the Anjoy MC800S lens board) or `visca` (a Sony VISCA zoom block's lens MCU, the XiongMai N51813L). |
+| Pan/tilt head | `ptz.head`, `ptz.headPort`, `ptz.headBaud` | A pan/tilt base beside the lens, on its own wire or over the network. See [A pan/tilt head beside the lens](ptz-head.md). |
 | Motor serial port | `ptz.port` | The UART the lens is on, `/dev/ttyAMA0` on the 85H50AI. |
 | Motor port baud rate | `ptz.baud` | 115200 on the 85H50AI; 9600 is common for Pelco-D. |
 | Pelco device address | `ptz.address` | 0–255, default 1. The receiver address set on a Pelco-D head's DIP switches; the XiongMai lens board ignores it. |
@@ -428,12 +429,15 @@ decide what to draw:
 
 | Variable | Values |
 |---|---|
-| `ptz_control` | `pelco-xm`, `pelco-d`, `ms41908`, `gpiostep`, `visca` (web interface from November 2026), `gpio`, `motor`. Unset means no lens. Autofocus needs one of the two Pelco variants or `ms41908`; a `visca` block focuses itself. |
+| `ptz_control` | `pelco-xm`, `pelco-d`, `ms41908`, `gpiostep`, `kmotor`, `visca` (web interface from November 2026), `gpio`, `motor`. Unset means no lens. Autofocus needs one of the two Pelco variants or `ms41908`; a `visca` block focuses itself. |
 | `ptz_caps` | Any of `pan tilt zoom focus`. Unset means all four, or, where majestic drives the lens, the axes it lists in `GET /ptz` (web interface from November 2026). |
 
-The serial port and its baud rate are majestic's settings, above — the older
-`ptz_port` and `ptz_speed` variables belonged to scripts that no longer ship
-and are not read by anything now.
+The serial port and its baud rate are majestic's settings, above. Majestic
+does read `ptz_control`, `ptz_port` and `ptz_speed` as their defaults: a
+`ptz_control` of `pelco-xm`, `pelco-d` or `kmotor` turns `ptz.enabled` on with
+that actuator, `ptz_port` becomes `ptz.port` and `ptz_speed` becomes `ptz.baud`.
+That is how a motorized board's device profile ships knowing its lens; anything
+set in `majestic.yaml` wins over it.
 
 Everything the pad does goes through the camera's own endpoints, so a script
 can do the same: `POST /ptz?move=near&ms=200` (verbs `near`, `far`, `wide`,

@@ -723,8 +723,8 @@ the video platforms built for Chinese public-security standards.
 | `refPred` | bool | See above. |
 | `intraLine` | int | Cyclic intra refresh: how many macroblock rows are re-encoded as intra each frame. Spreads keyframe cost across the GOP instead of spending it in one burst. |
 | `intraQp` | bool | Ask the encoder for an I-frame QP on refreshed rows. |
-| `roiRect` | list | Up to 8 regions of interest as `XxYxWxH` strings. Coordinates are rounded to multiples of 32 and clamped to the frame. |
-| `roiQp` | string | Comma-separated QP delta per region, in the same order as `roiRect`, each clamped to -30..30. Negative means better quality. At most 16 values are read; the rest are ignored. |
+| `roiRect` | list | Regions of interest as `XxYxWxH` strings, in the stream's own pixels, clamped to the frame. Each encoder rounds them to its own grid: 16 pixels on HiSilicon and Novatek, 32 on SigmaStar. HiSilicon has 8 regions, Novatek 10, SigmaStar 16 (8 on infinity6). |
+| `roiQp` | string | Comma-separated QP delta per region, in the same order as `roiRect`. Negative means better quality. The setting accepts -51..51 and each encoder clamps to what it can do: -32..31 on Novatek, -30..30 on SigmaStar (-7..7 on infinity6). |
 | `bypass` | int | ISP IQ API index whose bypass state is **toggled** when applied. Diagnostic. |
 
 Every integer above is skipped when negative, which is also what an absent key
@@ -759,10 +759,15 @@ in the config as a number the encoder was never going to use.
 | `adaptiveQp` | Hi3516CV500, AV300, DV300; Hi3516EV200, EV300, DV200, Hi3518EV300; Goke GK7205V200, V210, V300, GK7605V100 — per channel | — |
 | `ipQpDelta` | the chips above, and Hi3516CV610 — per channel | — |
 | `storageSaver` | the chips listed for `adaptiveQp` — per channel | — |
-| `noiseLevel`, `intraLine`, `intraQp`, `roiRect`, `roiQp`, `bypass` | — | `video0` only |
+| `noiseLevel`, `intraLine`, `intraQp`, `bypass` | — | `video0` only |
+| `roiRect`, `roiQp` | where the chip's encoder has ROI — per channel | per channel |
 
 \* Hi3516CV100, Hi3518AV100, Hi3518CV100 and Hi3518EV100. Every other HiSilicon
 and Goke chip has these keys.
+
+`roiRect` and `roiQp` are also on Novatek NT9856x, per channel. They are not
+part of the FPV set: on every platform they apply live, without restarting the
+stream, and are offered only where the encoder can program them.
 
 On HiSilicon each encoder reads its own channel, so `video0` and `video1` can
 carry different reference structures. On SigmaStar only the main stream applies
