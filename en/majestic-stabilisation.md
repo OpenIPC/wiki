@@ -86,7 +86,9 @@ without it. On the SSC377:
 
 - **Too many outputs at once.** With the main stream, sub stream, JPEG
   snapshots and motion detection all enabled, it cannot start. Turn off any
-  one of them.
+  one of them. Motion detection takes no output of its own while it reads
+  object detection's frames, which it does when outputs are short and both
+  are on, so that combination does not always block it.
 - **A crop is set.** It does not start while `video0.crop` or `video1.crop` is
   set. A crop changed while stabilisation runs takes effect once `isp.dis` is
   off again and Majestic restarted.
@@ -110,10 +112,15 @@ without it. On the SSC377:
 
 ### Status on the SSC338Q and SSC30KQ
 
-The figures above were measured on an SSC377. Stabilisation on the SSC338Q
-and SSC30KQ works the same way but has not yet been run on one of those
-cameras. If it fails there, Majestic logs why and keeps streaming without
-it. Reports from SSC338Q and SSC30KQ owners are very welcome, ideally from
+The figures above were measured on an SSC377. On an SSC30KQ it has been run
+on a still test picture fed into the chip in place of a sensor, with the
+shake applied to the picture's crop. There the correction lands **one
+frame** late rather than two, but at that rig's 15 fps the delay in time is
+close to the SSC377's, so the useful band is the same: 1 Hz sway cut to about
+a sixth, shake above about 3 Hz made worse. One measurement took 0.7 ms.
+
+What that rig cannot show is a real sensor's timing, so reports from SSC338Q
+and SSC30KQ owners with a working camera are still very welcome, ideally from
 a moving vehicle. Please include the startup log and the `dis_*` metrics.
 
 ### See also

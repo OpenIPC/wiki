@@ -300,11 +300,9 @@ but only where there is blur headroom to spend it on. At +1.6 px neither column
 reads anything, and a plate with no headroom wants the lens seen to, not a
 longer burst.
 
-Sharpening makes it worse, not better, on a subject this small. `isp.sharpen:
-false` stops the camera adding its own — though not any the sensor's tuning
-applies, which is the distinction
-[dehaze, sharpening and noise reduction](majestic-streamer.md#dehaze-sharpening-and-noise-reduction)
-draws.
+Sharpening makes it worse, not better, on a subject this small. The camera's
+sharpening comes from the sensor's image profile, so that is where to turn it
+down — see [Dehaze](majestic-streamer.md#dehaze).
 
 ### Focus
 

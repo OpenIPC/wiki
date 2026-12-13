@@ -20,14 +20,16 @@ It needs [majestic-af](https://github.com/OpenIPC/majestic-af), the motor plugin
 | XiongMai HI3516D_N81820 speed dome | MS41908M stepper on SPI (`ms41908`) | Pelco-D on UART1, CN2 pins 3/4 |
 | XiongMai JZC-N51813L zoom block (Hi3518CV100) | Sony VISCA on its own MCU on UART0 (`visca`) | none built in; a Pelco-D base on UART1, or one on the network |
 
-Today the head is always Pelco-D: `ptz.head: pelco-d`.
+The head is a Pelco-D base (`ptz.head: pelco-d`), an MS32006 stepper on I2C
+(`ms32006`, which also moves the IR-cut filter), or a Xiongmai V200 camera's own
+pan/tilt motor driver (`kmotor`).
 
 ### The keys
 
 | Key | Meaning |
 |---|---|
 | `ptz.actuator` | The lens: `ms41908`, `visca`, … |
-| `ptz.head` | The head's protocol: `pelco-d`, or `none` (the default: one motor, driven exactly as before). |
+| `ptz.head` | The head's protocol: `pelco-d`, `ms32006`, `kmotor`, or `none` (the default: one motor, driven exactly as before). |
 | `ptz.port` | The serial port. It is the lens's when the lens is serial (`visca`), otherwise the head's. |
 | `ptz.headPort` | The head's own port, when the lens has `ptz.port`: another tty such as `/dev/ttyAMA1`, or `tcp://<ip>:<port>` for a serial gateway. Empty (the default): the head uses `ptz.port`. |
 | `ptz.baud` | The serial speed of `ptz.port`. |

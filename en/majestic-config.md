@@ -85,7 +85,7 @@ isp:
   #pad: 0                       #                           (SigmaStar)
   #yuvCompression: auto         # HiSilicon gen 3/4 only; saves ~1/3 of the main
                                 # frame buffer, ignored with rotate/mirror/masks
-  #suspendWhenIdle: false       # HiSilicon/Goke: stop the sensor and ISP when
+  #suspendWhenIdle: false       # HiSilicon/Goke, Ingenic: stop the sensor and ISP when
                                 # nothing wants frames -- see majestic-streamer.md
   #suspendIdleSeconds: 5        # grace period before it does, 1-300
   # Exposure and gain. Zero, or absent, leaves the sensor default alone.
@@ -97,7 +97,8 @@ isp:
   # own fixed-point units on HiSilicon/Goke, where 8x was 8192 -- on an older
   # build, 8 asks for 8/1024 of unity and not for eight times. Check with
   # curl http://localhost/api/v1/config.schema.json if you are unsure.
-  #aeMode: auto                 # auto | manual  (HiSilicon/Goke, 2026-09+)
+  #aeMode: auto                 # auto | manual  (HiSilicon/Goke, Anyka,
+                                # Novatek, Xiongmai, XMedia; 2026-09+)
                                 # auto: the four below are limits auto-exposure
                                 # works inside. manual: they are the values, and
                                 # the picture stops following the light
@@ -105,11 +106,15 @@ isp:
                                 # the longest auto-exposure may use (also caps
                                 # the frame rate). Ingenic: MICROSECONDS, and it
                                 # is the exposure itself -- setting it stops the
-                                # ISP metering
-                                #        (HiSilicon/Goke, SigmaStar, Ingenic T31)
+                                # ISP metering. Anyka, Fullhan, Novatek,
+                                # Xiongmai and XMedia: milliseconds, a ceiling,
+                                # as on HiSilicon
+                                #        (HiSilicon/Goke, SigmaStar, Ingenic T31,
+                                #         Anyka, Fullhan, Novatek, Xiongmai, XMedia)
   #aGain: 0                     # analog gain, as a MULTIPLIER (8 means 8x) on a
                                 # 2026-09+ build; see the note above for older
-                                #                     (HiSilicon/Goke, SigmaStar)
+                                # (HiSilicon/Goke, SigmaStar, Anyka, Fullhan,
+                                #  Novatek, Xiongmai, XMedia)
   #dGain: 0                     # sensor digital gain, as a multiplier
                                 #                          (HiSilicon/Goke)
   #ispGain: 0                   # ISP digital gain, as a multiplier. Applied
@@ -128,16 +133,14 @@ isp:
                                 # is used. The window has a minimum of 256x120
                                 # and a smaller one is grown around its centre
                                 # (hi3516cv500/av300/dv300, hi3516ev200/ev300,
-                                #  gk7205v200/v300/v500)
+                                #  gk7205v200/v300/v500, Anyka, Fullhan, Novatek)
   #aeStrategy: default          # default | highlight | lowlight
                                 # (HiSilicon/Goke, not the oldest hi3518 parts
-                                #  and not hi3516cv6xx)
-  # Three parts of the picture the camera used to set at every start with no
-  # way to say otherwise. Every default below is what it did before, so
-  # leaving them absent changes nothing. Only dehaze is an off switch: false
-  # on the other two means "stop overriding the sensor's own tuning", which
-  # may itself sharpen or denoise. Changing sharpen or nr restarts the video;
-  # dehaze applies to the running stream. September 2026 or newer.
+                                #  and not hi3516cv6xx; Fullhan, Novatek,
+                                #  Xiongmai)
+  # Dehaze, a contrast stretch. Sharpening and noise reduction have no keys:
+  # they come from the sensor's image profile (the old sharpen and nr lines
+  # are ignored if still present). September 2026 or newer.
   #dehaze: 125                  # -1 to 255; 0 switches dehazing off, and -1
                                 # hands the block to the image profile, which
                                 # is the only way that profile's own dehaze
@@ -146,10 +149,6 @@ isp:
                                 # values. Automatic image tuning drives this
                                 # key too, and stands off it at -1 -- see
                                 # image.tuning
-                                # (hi3516ev200/ev300, gk7205v200/v300/v500)
-  #sharpen: true                # false stops the camera applying its own
-                                # (hi3516ev200/ev300, gk7205v200/v300/v500)
-  #nr: true                     # false leaves the sensor's noise reduction
                                 # (hi3516ev200/ev300, gk7205v200/v300/v500)
   # A motorised lens aperture, and — on the oldest HiSilicon parts — the thing
   # that decides who owns a PWM channel. See "Iris control" in Majestic
@@ -172,20 +171,8 @@ isp:
   #  minPwmDuty: 250            # how far it may close, per-mille, 0-1000
   #  maxPwmDuty: 950            # how far it may open, per-mille, 0-1000
   #  openPwmDuty: 800           # where it parks when opening, 0-1000
-  # A motorised lens and the focus engine. Needs a HiSilicon/Goke part whose
-  # ISP reports a focus measurement (the Dashboard shows a Focus metric) and
-  # firmware that carries the focus plugin; the lens itself is declared in the
-  # boot environment (ptz_control, ptz_caps). See "Autofocus and manual focus".
-  #autofocus:
-  #  enabled: false             # loads the motor driver and the engine; restart
-  #                             # majestic after changing it
-  #  actuator: pelco-xm         # pelco-xm (XiongMai zoom blocks) | pelco-d
-  #  port: /dev/ttyAMA0         # the UART the lens is on
-  #  speed: 115200              # baud, 1200-115200
-  #  pulse: 500                 # ms one held tick moves the lens, 50-3000; a tap
-  #                             # on the Live page moves a fifth of it
-  #  mode: semi                 # semi: refocus after every zoom | manual: never
-  #                             # on its own. The Autofocus button works in both
+  # A motorised lens is configured under ptz: below (it used to be
+  # isp.autofocus, which is no longer read).
   # The focus filter the measurement comes from, as lists of whole numbers.
   # Written by the raw editor's Focus tab (Keep it); unset means the firmware's
   # or the sensor profile's filter is in force, which is the usual state.
@@ -218,10 +205,11 @@ image:
                                 # amplifies the noise. Watch it on /metrics
                                 # (image_tune_*) or on Camera -> Settings ->
                                 # Live. Needs an uncompressed main stream to
-                                # measure: see isp.yuvCompression. Changing it
-                                # restarts the video.
+                                # measure: see isp.yuvCompression. Applies
+                                # without restarting the video.
                                 # See "Automatic image tuning"
-                                # (HiSilicon/Goke)
+                                # (HiSilicon/Goke; also Anyka and Novatek,
+                                #  where it is off by default)
 
 video0:
   enabled: true
@@ -322,8 +310,8 @@ jpeg:
                                 # image, ~5% smaller, and costs CPU per snapshot
 
 # (build-dependent: on Goke gk7205v200/v500 builds that carry the USB dual-role
-# package. It is the first platform to get this and is being treated as such;
-# other SoCs are planned once it has been tested in the field. If your camera
+# package, and on Hi3516EV200-family builds. Other SoCs are planned once it has
+# been tested in the field. If your camera
 # does not have these keys, its build does not have the feature -- a key that is
 # not there answers 404 to the HTTP API and is ignored in the file.)
 #
@@ -361,7 +349,7 @@ jpeg:
   #bitrate: 4096                # transcode only
   #sliceUnits: 0                # transcode only
 
-# (build-dependent: the same builds as usbcam above)
+# (build-dependent: the Goke gk7205v200/v500 builds that carry usbcam above)
 #
 # The other direction: the camera IS the USB device, and a computer it is
 # plugged into sees a webcam. Mutually exclusive with usbcam -- one controller,
@@ -446,17 +434,20 @@ audio:
   #speakerPinHoldMs: 2000       # how long the amplifier stays powered after
                                 # the last sound; 0 keeps it powered whenever
                                 # audio output is on
-  #input: mic                   # hi3516av100/dv100 only, from 2026-11-11
-                                # builds: which codec pin the microphone is
-                                # wired to, mic or line. Older builds have no
-                                # key and record from the mic pin
+  #input: mic                   # hi3516av100/dv100, from 2026-11-11 builds:
+                                # which codec pin the microphone is wired to,
+                                # mic or line. Hi3516CV610 family and
+                                # Hi3519DV500: mic (single-ended) or
+                                # differential -- a capsule wired the other way
+                                # is silent. Elsewhere there is no key
   #inputChannel: 0
   #jitterBufferMs: 80           # RTSP back-channel: 0 = passthrough (LAN),
                                 # 80 helps over Wi-Fi/WAN
 
-# (build-dependent: Ultimate, and only on some SoCs — see "Microphone
-# processing (VQE)" in Majestic streamer). Runs on the capture channel, so one
-# setting reaches RTSP, SIP, WebRTC, the /audio.* endpoints and recordings
+# (build-dependent: Ultimate on some HiSilicon/Goke SoCs, and every Anyka
+# AK3918EV200/EV300 build — see "Microphone processing (VQE)" in Majestic
+# streamer). Runs on the capture channel, so one setting reaches RTSP, SIP,
+# WebRTC, the /audio.* endpoints and recordings
 # alike. All of it is inside the audio: section above.
   #vqe: false                   # master switch for the three stages below
   #anr: true                    # noise reduction (8/16 kHz only)
@@ -516,7 +507,8 @@ nightMode:                      # see en/ircut-filter.md for how the filter is
                                 # SoC's ADC instead of the gain (Ingenic,
                                 # GrainMedia, Hi3516CV100/Hi3518CV100/
                                 # Hi3518EV100, Hi3516EV200/EV300/Hi3518EV300/
-                                # GK7205V200/V300) — they
+                                # GK7205V200/V300, Ambarella, Anyka, Fullhan,
+                                # Novatek) — they
                                 # are then in ADC units; the key only exists
                                 # where there is an ADC
   #adcInvert: false             # true when the ADC reading rises with light
@@ -776,13 +768,17 @@ mdns:
 # microseconds) drops to exposureCapMs x 1000 or below while the head moves,
 # and comes back once it stops.
 # The motor itself (the same block; before the 2026-10-14 nightly these
-# were under isp.autofocus, and timeoutMs was onvif.ptzTimeoutMs):
+# were under isp.autofocus, with baud named speed and focusMode named mode,
+# and timeoutMs was onvif.ptzTimeoutMs -- none of the old names is read):
 #ptz:
 #  enabled: false               # motorized lens or head; the default comes
                                 # from the board's ptz_control
-#  actuator: pelco-xm           # pelco-xm | pelco-d | ms41908 | gpiostep | visca
+#  actuator: pelco-xm           # pelco-xm | pelco-d | ms41908 | gpiostep | kmotor
+                                # (kmotor: Xiongmai V200 pan/tilt heads; visca
+                                #  too where the focus plugin provides it)
 #  port: /dev/ttyAMA0           # serial port, for Pelco and VISCA
-#  head: none                   # none | pelco-d: a pan/tilt base beside the lens
+#  head: none                   # none | pelco-d | ms32006: a pan/tilt base
+                                # beside the lens (ms32006: an I2C stepper head)
 #  headPort: ""                 # the head's own tty, or tcp://<ip>:<port> for a
                                 # serial gateway (en/ptz-head.md)
 #  headBaud: 0                  # a tty headPort's speed; 0: baud below
@@ -818,6 +814,7 @@ onvif:
 
 # Announces the camera to Home Assistant through an MQTT broker. Applies without a
 # restart. See "Home Assistant over MQTT".
+# (build-dependent: Lite and Ultimate)
 mqtt:
   enabled: false
   #server: 192.168.1.20        # an address or a name
@@ -844,13 +841,6 @@ netip:
   #snapshots: true
   #ignoreSetTime: false
 
-# (build-dependent: Lite and Ultimate)
-cloud:
-  enabled: false
-  #host: ""                     # empty keeps the built-in default
-  #port: 0
-
-# (build-dependent: Lite and Ultimate)
 #doorbell:
   #buttonPin: 0                 # GPIO wired to the doorbell button; each press
                                 # and release is an ONVIF DigitalInput event,

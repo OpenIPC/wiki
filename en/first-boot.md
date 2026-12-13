@@ -4,9 +4,10 @@
 ## Factory reset and the unclaimed camera
 
 A camera with no root password is *unclaimed*: it streams nothing, answers
-nothing, and offers no shell until somebody sets one. [Web
-interface](web-interface.md) covers what that means and how to set the password
-through the browser. This page is about the parts that catch people out — that a
+nothing beyond network discovery and its setup page, and offers no shell until
+somebody sets one. [Web interface](web-interface.md) covers what that means, how
+to set the password through the browser, and where the owner accepts the
+Majestic EULA. This page is about the parts that catch people out — that a
 factory reset puts the camera back into that state, and that some doors cannot
 ask you for a password and so are refused outright.
 

@@ -49,13 +49,14 @@ nothing until it has one, so it asks you to choose one straight away; set the MA
 ## Configure night mode switching:
 Via ipctool (ipctool gpio scan) one can find out easily, that the light sensor input (for automatic switching between day and night) is number 2. The IR cutoff is controlled by 1 and 0.
 
-* Preview-NightMode-Settings:
- 
-```
-Enable Night mode: on
-GPIO pin of signal from IR sensor: 2
-GPIO pin1 of signal for IRcut filter: 1
-GPIO pin2 of signal for IRcut filter: 0
+In `/etc/majestic.yaml`:
+
+```yaml
+nightMode:
+  lightMonitor: true
+  lightSensorPin: 2
+  irCutPin1: 1
+  irCutPin2: 0
 ```
 
 ## Configure the camera resolution:
@@ -93,14 +94,6 @@ Snapshot size: 1280x720
 ```
 Path to sensor configuration file: /etc/sensors/mt9p006_i2c_dc_720p.ini
 Block count: 4
-```
-
-## Configure web admin:
-
-* System:
-
-```
-Serve Web Admin via Majestic: off
 ```
 
 ## Configure the watchdog:

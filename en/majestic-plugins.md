@@ -166,8 +166,9 @@ through the plugin, so a knob that must follow the resolution has to be
 re-applied by whoever changes it — send the plugin command right after the write
 that changed the setting, whether that was an API call or `cli`.
 
-The one script hook Majestic has of its own is
-[`/usr/sbin/motion.sh`](majestic-streamer.md), run on a motion event.
+Majestic's own script hooks are [`/usr/sbin/motion.sh`](motion-events.md), run
+when movement starts, and the command in `records.onClose`, run once each
+recorded clip is finished.
 
 ### Vendor headers
 

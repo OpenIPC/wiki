@@ -232,11 +232,12 @@ no longer read.
 
 `killall -HUP majestic` to reload — this picks up `sip.*` changes as of the
 2026-08 builds; older ones needed a full restart of majestic, and quietly left
-SIP switched off until they got one. The interesting log lines:
+SIP switched off until they got one. The log also says which pin the button
+is watched on and whether it is active low; a press and a release are each
+logged. The interesting SIP line:
 
 ```
 sip uac: bound 192.168.1.50:5060, server 192.168.1.10:5060
-sip button: watching pin 12 (active_low)
 ```
 
 If you see `sip uac: REGISTER failed`, double-check the auth username
@@ -248,9 +249,7 @@ If you see `sip uac: REGISTER failed`, double-check the auth username
 Press the button. The expected log on the camera:
 
 ```
-sip button: press → originate call
 sip uac: call confirmed with sip:*43@192.168.1.10:5060
-audio_jitter: pt=0 buffered frame=20 target=60 max=240
 audio_jitter: prebuffer reached 3 slots, playing
 ```
 
@@ -262,7 +261,6 @@ incoming RTP → speaker paths end-to-end.**
 Press the button again to hang up. The camera will log:
 
 ```
-sip button: press → hangup
 audio_jitter: played=925 silence=0 late=0 future_reset=0 final_target=60ms J=202us
 sip uac: hung up
 ```

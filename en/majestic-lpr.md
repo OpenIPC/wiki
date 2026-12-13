@@ -16,7 +16,7 @@ There are two plate models:
   Soviet-era format), the Netherlands, Germany, Belgium, France, Poland,
   Spain, Italy and China, and says which country each plate is from. It is
   the larger one, and it is in the images on NAND flash: NT98566 (ultimate),
-  RV1126 and RV1109.
+  RV1126 and RV1109 (ultimate).
 - **The first model** reads Russian and Soviet-era plates only. It is in the
   images on NOR flash (SigmaStar, Hi3516CV6xx, GK7205V5x0), which have no
   room for the nine-country model. There are two ways to replace it: put the
@@ -42,7 +42,7 @@ conditions. How to send it is [at the end of the page](#feedback).
   | HiSilicon Hi3516CV610, CV613 | ultimate | in the image, `.om`; only on a board with more than 64 MB of RAM |
   | Goke GK7205V500, V510, V530 | ultimate | in the image, `.xmm`; only on a board with more than 64 MB of RAM. The nine-country model is release v10 of [OpenIPC/xmnpu-models](https://github.com/OpenIPC/xmnpu-models/releases) (v9's does not read on this chip) |
   | Novatek NT98566 | ultimate | in the image, `.nvtm`; only on a board with more than 64 MB of RAM |
-  | Rockchip RV1126, RV1109 | lite | in the image, `.rknn` |
+  | Rockchip RV1126, RV1109 | ultimate (the only image these chips have) | in the image, `.rknn` |
   | Xiongmai XM530V200 | lite | **not in the image**: the `.dpu` files of an [OpenIPC/xmdpu-models](https://github.com/OpenIPC/xmdpu-models/releases) release go on the SD card, and `lpr.modelDir` names their directory; `yolov8n.dpu` goes there too, to find vehicles (`objectDetect.npuModel`), because the detector in the image finds people only. Release v1 is the first model, for Russian plates; v2 is the nine-country model. A firmware build of your own can put the model in the image (the "Licence-plate model" choice of the `xmdpu-models` package), but it does not fit in 8 MB of NOR |
 
   The Hi3516CV608 runs the CV610's models, but on a board with 64 MB of RAM
@@ -413,8 +413,8 @@ Measured on the lab's cameras:
 If the camera is chosen for plates, by these measurements:
 
 1. **RV1109, RV1126**: a read on the RV1109 is as fast as on the SSC378DE,
-   the picture arrives after 30–40 ms, and everything works in the lite
-   image already. The RV1126 has the same neural processor at a higher
+   the picture arrives after 30–40 ms, and everything is in the image these
+   chips ship with. The RV1126 has the same neural processor at a higher
    clock.
 2. **SSC378DE**: fast reads, the plate is read at the sensor's resolution,
    and it has been tested the most. Its weak point: the picture arrives

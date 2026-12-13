@@ -107,7 +107,7 @@ At night it pairs with the white lamp: with `nightMode.whiteLight: detect` the p
 
 | Feature | Needs |
 |---|---|
-| The knob | A pan/tilt head driven through majestic: a Pelco head on a serial line, or a gpiostep head |
+| The knob | A pan/tilt head driven through majestic: a Pelco head on a serial line, a gpiostep head, or a Xiongmai V200 head (`kmotor`) |
 | Speed by distance | A motor that keeps a speed: `speeds=` on the capability line |
 | Eight directions | The diagonals on the capability line: `upleft`, `upright`, `downleft`, `downright` |
 | Double-tap and drag | Counted moves (`steps=`) and the frame size in steps (`frame=WxH`); a picture that isn't rotated 90° or 270° |

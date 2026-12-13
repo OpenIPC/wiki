@@ -32,7 +32,7 @@ Comparison of streamers
 | Getting a JPEG snapshot                                 | Yes      | Yes      | Yes      | No       |
 | Sending JPEG snapshots to a remote server               | ?        | No       | Yes      | No       |
 | Basic OSD support                                       | Yes      | Yes      | No       | No       |
-| Expanded OSD support and dynamic data                   | Yes      | No       | No       | No       |
+| Expanded OSD support and dynamic data                   | Yes      | Yes      | No       | No       |
 | MJPEG support                                           | Yes      | Yes      | Yes      | No       |
 | Basic RTSP support, H264 UDP                            | Yes      | Yes      | Yes      | No       |
 | Expanded RTSP support, H264/H265 and TCP/UDP            | ?        | Yes      | No       | No       |

@@ -303,11 +303,19 @@ vendor's tuning files, and they are large — a couple of dozen sections.
 On the gen-4 families — hi3516ev200/ev300, hi3516cv500/av300, gk7205v200,
 gk7205v300 and gk7205v500 — sharpening, noise reduction, dynamic range, local
 contrast, dehaze, defect pixels, the auto-exposure route and the metering
-weights are read, along with the ISO-indexed ladders for dynamic range, dehaze
-and gamma. gk7205v210 shares the gk7205v200 build, so it behaves the same.
+weights are read, and so are white balance, the colour matrices and saturation,
+along with the ISO-indexed ladders for dynamic range, dehaze, gamma, noise
+reduction and black level. gk7205v210 shares the gk7205v200 build, so it
+behaves the same.
 
-White balance is not read, and neither is anything on the older families,
-whose profiles are written in a different vocabulary.
+On the Hi3516CV610 family, sharpening, noise reduction, demosaicing, 3D noise
+reduction, local contrast, dehaze, defect pixels, the metering weights,
+chromatic aberration, saturation, the auto-exposure section and route, and the
+gamma ladder are read. A stock camera's own file for these chips, with its
+`cl_` sections by day and `ir_` by night, reads as it stands.
+
+Nothing is read on the older families, whose profiles are written in a
+different vocabulary.
 
 Each of those sections appears twice in a vendor profile: once for daylight,
 and once with an `ir_` prefix for when the IR-cut filter is out of the light
@@ -385,14 +393,21 @@ where you would otherwise go looking:
   different names**, as above, or the second overwrites the first. A camera
   running a `.bin` has no halves at all; the file says so at the top and
   writes out the one set there is.
-- **The ISO-indexed ladders**, including the 3D noise reduction table. The
-  camera holds the rung it is running at, not the ladder that produced it, and
-  writing that rung out as a curve would claim one light level's tuning for
-  every light level. Copy those sections across from the profile you started
-  from.
+- **An ISO-indexed ladder from a file that has changed.** The camera holds
+  the rung it is running at, not the ladder that produced it, so the ladders
+  (the 3D noise reduction table included) are copied from the profile file
+  they were loaded from. If that file has been edited since it was loaded, the
+  copy is refused and a comment names each ladder left out, rather than show
+  tuning the camera is not running. A ladder switched off in the profile is
+  not copied either.
 - **One dynamic-range setting**, for the same reason in a smaller way. Where a
   ladder is driving it the file says so in place of the number; with no ladder
   loaded it is ordinary tuning and is written out normally.
+
+The black level the camera is subtracting is not a section, but the file
+carries it as a comment, with whether the sensor's own calibration set it or a
+black-level ladder did. A wrong one crushes and tints the shadows, and nothing
+else in the file would show it.
 
 One more caveat: the auto-exposure section is what the camera is *running*,
 which is not the profile's values if you have set `isp.aeSpeed`,
@@ -402,12 +417,10 @@ on top. The file carries a comment saying so.
 Verified on a gk7205v300 with an IMX335 sensor, running the IMX335 profile the
 images ship: nine sections download and load back section for section.
 
-Exporting again then gives an identical file — from the second export onward.
-The first is the exception, and only on a camera whose profile carries a
-dynamic-range ladder: that first file leaves the ladder-driven setting out and
-says so, and loading it takes the ladder away, so the second file has the
-setting as an ordinary number. From there it is a fixed point. Copy the ladder
-across and it stays where it belongs.
+Exporting again then gives an identical file. That holds from the first
+export, a profile with a dynamic-range ladder included: the file leaves the
+ladder-driven setting out but carries the ladder, so loading it puts the same
+ladder back in charge.
 
 Downloading while `isp.externalTuner` is set gives you that setting too: with
 the ladder stood down, what the camera holds is what you put there, which is
