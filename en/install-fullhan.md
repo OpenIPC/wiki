@@ -9,6 +9,12 @@ The Device Info/Device Type on the OEM firmware is PB1.
 
 IF56N, FH8856 V100, GC4653, 8 MB NOR
 
+### Installation methods
+There are 3 methods of installing the OpenIPC image on the PB1. 
+- [Over the network via telnet](#method-1-installing-over-the-network-via-telnet) provided the root password is known. A python script takes a backup of the original firmware, installs the OpenIPC image and updates the boot environment. The operator is given the opportunity to roll back in the event of an issue. the install can be performed remotely.
+- [Over the network via OEM bootupdate](#method-2-installing-over-the-network-via-oem-bootupdate). There is no mechanism for rollback. The install script feeds the openIPC image to the factory installer. The install script must run in the same network broadcast domain as the camera.
+- [Via a UART connection](#method-3-install-via-uart) and TFTP using the factory U-Boot.
+
 ### Backup of original firmware
 
 Telnet to the camera (port 2360) from your computer as root. The password depends on the stock firmware version ([reported here](https://github.com/mtrakal/ipc-vatilon/issues/3)):
@@ -61,25 +67,212 @@ If it is not put back, the camera comes up with a new MAC address and your route
 
 When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, and confirm the port is closed or reboot the camera
 
-### Installing without UART (experimental)
+### Method 1 Installing over the network via telnet
 [A script by mtrakal](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7314891866) installs OpenIPC over the network from the stock firmware's telnet shell, without opening the camera. This version has been run on one PB1. It logs in with `ipc@hs66`. It works as follows:
 - It keeps the stock U-Boot and writes the OpenIPC kernel and root filesystem from Linux.
 - It reads the whole flash back and checks it before rebooting.
 - If anything fails before the reboot, it puts the stock firmware back.
-- It keeps the camera's MAC address, and starts the boot command with `sleep 3` (see below).
+- It keeps the camera's MAC address, and updates the boot environment for OpenIPC.
 
 If OpenIPC does not start after the reboot, recover the camera through the UART described below, or write the backup back with a [flash programmer](flash-chip-interfacing.md).
 
-### Recovery over the network
+You must have python3 and ncat available for the install to work.
+- Download the [flash_openipc_pb1.py](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/flash_openipc_pb1.py) script.
+- Download the OpenIPC Firmware (Lite) bundle for Fullhan FH8856V100 tar.gz file under the Advanced Installation by experts section
+- Create a directory openipc and extract the bundle into the directory.
+- Extract the required files from the root image. Refer to these instructions [Windows](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7665832783) [Linux](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7666252131) 
+- Copy ```flash_openipc_pb1.py flashcp fw_printenv libc.so``` into the openipc directory
+- Take a backup of the camera using the dry run default option.
+- Install OpenIPC onto the camera using the --execute option.
+- Choose to continue or roll back
+- Ssh to the camera to set the root password
+- Configure the camera using a browser.
+
+The following transcript was run under linux with the target camera 192.168.2.105.
+
+The dry run backup
+```
+$ python3 ./openipc/flash_openipc_pb1_en.py --ip 192.168.2.105 --openipc-dir ./openipc --backup-dir ./bk_192.168.2.105 --ncat /usr/bin/ncat
+[recon] Hardware        : FH8852
+[recon] product:
+  product=IF56N
+  uboot=8
+  kernel=4
+  appfs=10889
+  ota_url=/fh8856/IF56N/IF56N.bin
+[recon] OK: PB1 / IF56N
+[backup] OK 8MB (2x match) SHA256=ba6bc15f97eb420637117d62ef4676e85c5edf5f086acd49d2d08af24e18f975
+[build] uImage 1750740B @0x50000, rootfs 4698112B @0x250000
+[tools] OK — fw_printenv reads env
+[env] original bootcmd: bootupdate;sf probe 0;sf read 0xa1000000 0x50000 0x280000;bootm 0xa1000000
+[mac] vendor MAC: F6:3A:80:15:E7:16  (saved to ./bk_192.168.2.105/vendor_mac.txt)
+
+=== DRY RUN DONE — NOTHING was written to flash. ===
+Backup in ./bk_192.168.2.105, slices in stage/. For a live flash add --execute.
+```
+A successful backup, check the bk_192.168.2.105 directory contents should contain:
+```
+flash_8M.bin  mtd0.bin	mtd1.bin  mtd2.bin  mtd3.bin  mtd4.bin	mtd5.bin  stage  vendor_mac.txt
+```
+
+Perform the installation 
+```
+ python3 ./openipc/flash_openipc_pb1_en.py --ip 192.168.2.105 --openipc-dir ./openipc --backup-dir ./bk_192.168.2.105 --ncat /usr/bin/ncat --execute
+[recon] Hardware        : FH8852
+[recon] product:
+  product=IF56N
+  uboot=8
+  kernel=4
+  appfs=10889
+  ota_url=/fh8856/IF56N/IF56N.bin
+[recon] OK: PB1 / IF56N
+[backup] OK 8MB (2x match) SHA256=ba6bc15f97eb420637117d62ef4676e85c5edf5f086acd49d2d08af24e18f975
+[build] uImage 1750740B @0x50000, rootfs 4698112B @0x250000
+[tools] OK — fw_printenv reads env
+[env] original bootcmd: bootupdate;sf probe 0;sf read 0xa1000000 0x50000 0x280000;bootm 0xa1000000
+[mac] vendor MAC: F6:3A:80:15:E7:16  (saved to ./bk_192.168.2.105/vendor_mac.txt)
+
+!!! LIVE FLASH of camera 192.168.2.105 — Ctrl-C within 5 s to cancel !!!
+[quiesce] ipcam=['681'] thttpd=['767'] — SIGTERM (graceful ~15 s, feeds wd), applet takes over
+[quiesce] ((n+1)); sleep 1; done; echo WAITED=${n}s ipcam_left=[$(ps|grep /tmp/ipcam|grep 
+-v grep|awk '{print $1}')] wdog=[$(ps|grep '/tmp/watchdog -F'|grep -v grep|awk '
+{print $1}')] ; echo ___C""E_728430___
+WAITED=13s ipcam_left=[] wdog=[29039]
+[quiesce] OK — ipcam gracefully stopped, watchdog fed by the OpenIPC applet (ioctl)
+[flash] mtd1: uploaded 2621440/2621440 B -> flashcp -v /dev/mtd1
+  =$? ; echo ___C""E_464036___
+Erasing block: 640/640 (100%) 
+Writing kb: 2560/2560 (100%) 
+Verifying kb: 2560/2560 (100%) 
+  FLASHCP_RC=0
+[flash] mtd2: uploaded 4194304/4194304 B -> flashcp -v /dev/mtd2
+  =$? ; echo ___C""E_264213___
+Erasing block: 1024/1024 (100%) 
+Writing kb: 4096/4096 (100%) 
+Verifying kb: 4096/4096 (100%) 
+  FLASHCP_RC=0
+[flash] mtd3: uploaded 851968/851968 B -> flashcp -v /dev/mtd3
+  =$? ; echo ___C""E_150841___
+Erasing block: 208/208 (100%) 
+Writing kb: 832/832 (100%) 
+Verifying kb: 832/832 (100%) 
+  FLASHCP_RC=0
+[flash] mtd4: uploaded 327680/327680 B -> flashcp -v /dev/mtd4
+  =$? ; echo ___C""E_728417___
+Erasing block: 80/80 (100%) 
+Writing kb: 320/320 (100%) 
+Verifying kb: 320/320 (100%) 
+  FLASHCP_RC=0
+[flash] mtd5: uploaded 65536/65536 B -> flashcp -v /dev/mtd5
+  =$? ; echo ___C""E_709398___
+Erasing block: 16/16 (100%) 
+Writing kb: 64/64 (100%) 
+Verifying kb: 64/64 (100%) 
+  FLASHCP_RC=0
+[mac] ethaddr set to F6:3A:80:15:E7:16 (env readback: F6:3A:80:15:E7:16) -> OpenIPC keeps the original MAC (same IP)
+[verify] pulling the flash back to the PC for checking…
+[verify] ALL GOOD: U-Boot preserved, env new (CRC OK), kernel+rootfs match, rootfs_data erased
+
+All verified. We feed the watchdog; now choose what the camera boots into.
+[r]eboot into OpenIPC  /  roll[b]ack to vendor: 
+```
+Enter r or b
+```
+r
+[reboot] rebooting…
+[post] waiting for OpenIPC SSH :22 (up to 3 min)…
+[post] OpenIPC is up (SSH :22). Login root/12345 — change the password immediately!
+```
+Connect to the camera with a browser, accept the EULA, set the root password and configure the camera.
+
+### Method 2 Installing over the network via OEM bootupdate
 At every boot, the stock U-Boot's update check (`bootupdate`) looks on the local network for a few seconds for a PC offering a flash image. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py), run on a PC on the camera's own network segment, can reflash the camera through it. With no such PC, the camera boots as usual.
 
-That is meant to put a camera that no longer boots back to its stock backup, or give it a new image, without UART. **It is not yet proven on a PB1:** it has written a whole image on a PB4 (FH8856V200, the same U-Boot), but on a PB1 only a transfer that changes nothing has been run. It can work only while:
+That is meant to put a camera that no longer boots back to its stock backup, or give it a new image, without UART. It has written a whole image on a PB1 (FH8856V100) and PB4 (FH8856V200, the same U-Boot). It can work only while:
 - the boot command still starts with `bootupdate`;
 - the last 64 KB of the flash are intact. They hold the factory block (with the camera's own MAC address), and without it the update check does nothing.
 
 The UART install below keeps both. Use only the camera's **own** backup, never another camera's: the factory block in it is that camera's.
 
-A camera installed before this page kept the factory block has lost it, and its boot command has no `bootupdate`. Both can be put back from OpenIPC, with that camera's own backup:
+The camera must be in the same network broadcast domain as the computer that runs the bootupdate script. It must also be power cycled after flashing to pick up the new firmware environment.
+
+- First create an install image from the 
+Download openipc.fh8856v100-nor-lite.tgz from the latest [nightly](https://github.com/OpenIPC/firmware/releases).
+```
+$ python3 fh_bootupdate.py build-pb1 --backup flash_8M.bin --uimage uImage.fh8856v100 --rootfs rootfs.squashfs.fh8856v100 --out pb1_openipc.bin
+[build] pb1_openipc.bin written (0x7f0000 bytes = up to the factory block, which is NOT included). env at 0x40000:
+   bootdelay=1
+   baudrate=115200
+   ipaddr=10.81.81.81
+   serverip=10.81.0.1
+   phymode=RMII
+   stdin=serial
+   stdout=serial
+   stderr=serial
+   ethact=FH EMAC
+   product=IF56N
+   bootargs=mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)
+   bootcmd=bootupdate; sleep 3; sf probe 0; sf read 0xA1000000 0x50000 0x200000; bootm 0xA1000000
+[build] no ethaddr in the env: OpenIPC takes the MAC from the camera's factory block (needs a nightly
+        with OpenIPC/firmware#3082); otherwise `fw_setenv ethaddr <MAC from listen>` after the first boot.
+[build] flash: fh_bootupdate.py flash --image pb1_openipc.bin --current <this camera's dump, or the same stock dump> --allow-env-block
+```
+- Connect to the camera with a browser, the camera MAC address is found under Configure->Network Setting
+- Run the script to flash the camera, substitute the camera MAC address.
+- Reboot the camera from the browser Configure->System Manager->System maintenance
+Transcript:
+```
+$ python3 fh_bootupdate.py flash --image pb1_openipc.bin --current flash_8M.bin --allow-env-block --mac f6:3a:80:15:c5:62 --camera-broadcast 192.168.X.255
+[check] 96 of 117 64 KiB blocks differ from the current flash -> will be erased+written: 0x50000, 0x60000, 0x70000, 0x80000, 0x90000, 0xa0000, 0xb0000, 0xc0000 ...
+[image] pb1_openipc.bin: 0x750000 bytes, crc32 e69b926a, 7488 blocks of 1024 B, flags 0
+Type FLASH to let the camera write 96 block(s): FLASH
+[wait] waiting up to 180 s for a 'try' broadcast -- reboot the camera now (telnet: reboot)
+[camera] mac f6:3a:80:15:c5:62 id f63a8015c562000062c515004f6a7966  from 0.0.0.0:36755  product b'IF56N'
+[proto] start
+[proto] ready, sending 7488 blocks
+[data] 7488/7488 (100%)
+[data] sent in 3.0 s
+[proto] finish sent (crc e69b926a); camera now compares/erases/writes -- DO NOT power off
+[program] 1%
+[program] 6%
+[program] 9%
+[program] 12%
+[program] 15%
+[program] 18%
+[program] 21%
+[program] 24%
+[program] 27%
+[program] 36%
+[program] 39%
+[program] 42%
+[program] 45%
+[program] 48%
+[program] 51%
+[program] 53%
+[program] 56%
+[program] 59%
+[program] 63%
+[program] 66%
+[program] 70%
+[program] 72%
+[program] 76%
+[program] 78%
+[program] 81%
+[program] 83%
+[program] 87%
+[program] 90%
+[program] 100%
+[program] DONE -- the camera continues its bootcmd now.
+NOTE: the running U-Boot still holds the OLD env in RAM; if the image changed the env,
+      power-cycle the camera once after it has booted (or hangs) so the new env is used.
+
+```
+Power-cycle the camera, connect with a browser, Accept the EULA, set the root password and configure the camera. 
+
+Be aware that your browser may have cached the pages from the old firmware and produce Page not found errors. Flush the browser history if this occurs. 
+
+
+A camera installed with OpenIPC before 2026-12-01 lost the factory block, and its boot command has no `bootupdate`. Both can be put back from OpenIPC, with that camera's own backup:
 1. Copy anything you changed under `/etc` off the camera. Shortening `rootfs_data` cuts off its last 64 KB, and what was written there last is lost.
 2. Shorten `rootfs_data` and reboot. `cat /proc/mtd` then lists `mtd5` as `factory`.
    ```
@@ -88,7 +281,7 @@ A camera installed before this page kept the factory block has lost it, and its 
 3. On the PC, take the factory block from the backup: `dd if=flash_8M.bin of=factory.bin bs=64k skip=127`. Copy it to the camera's `/tmp` and write it with `flashcp -v /tmp/factory.bin /dev/mtd5`.
 4. Run [`retrofit_bootcmd.sh`](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/retrofit_bootcmd.sh) on the camera: it adds `bootupdate` to the boot command and checks that the factory block is there.
 
-The rest of this page installs through the UART.
+### Method 3 Install via UART
 
 ### TFTP Server
 Only signed images can be installed from the OEM Camera software, therefore the UBoot startup code must be used to download and install the OpenIPC image. A TFTP server is required to supply UBoot with the image.
