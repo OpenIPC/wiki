@@ -137,14 +137,16 @@ on the camera's command topic:
 action: mqtt.publish
 data:
   topic: openipc/ID/firmware/set
-  payload: '{"build":"nightly-20261207-352d0b0"}'
+  payload: '{"build":"nightly-20261211-0c0b7d1"}'
 ```
 
 Only a build id is accepted. The camera cannot be pointed at a URL or a file over
 MQTT, and sysupgrade refuses a build that is not in its list for this camera, so the
 broker can only choose among OpenIPC's own builds. The list keeps the recent builds
 only: an old build that has dropped off it cannot be installed this way. Your settings are kept, as with
-`sysupgrade -k -r`.
+`sysupgrade -k -r`. A build from before 9 December 2026 installs, but the camera
+then stops reporting its firmware, as [below](#updating-many-cameras-one-at-a-time-the-same-build)
+explains.
 
 **Firmware update status** reads:
 
@@ -191,8 +193,8 @@ openipc_rollout:
   fields:
     build:
       description: >-
-        Build to install, e.g. nightly-20261208-75fa278, or latest for the
-        newest build the canary sees
+        latest for the newest build the canary sees, or a build id such as
+        nightly-20261213-a124104
       required: true
       selector:
         text:
@@ -226,6 +228,22 @@ openipc_rollout:
               {{ cameras[0] }} does not know its latest build yet. Nothing
               was touched.
         - stop: "the latest build is not known"
+          error: true
+    # A build from before 9 December 2026 has no Firmware entity: a camera
+    # put on one never reports back, and Home Assistant keeps showing what it
+    # said before the flash. Such a rollback is sysupgrade's, camera by camera.
+    - if: >-
+        {{ (target | regex_findall('^nightly-(\\d{8})-') | first
+            | default('99999999')) < '20261209' }}
+      then:
+        - action: persistent_notification.create
+          data:
+            title: OpenIPC rollout not started
+            message: >-
+              {{ target }} is older than the Firmware entity (9 December 2026):
+              a camera on it could not report back. Nothing was touched; roll
+              back to it with sysupgrade --build={{ target }} on each camera.
+        - stop: "{{ target }} predates the Firmware entity"
           error: true
     - repeat:
         for_each: "{{ cameras }}"
@@ -284,7 +302,7 @@ build and the cameras' Firmware entities, canary first:
 ```yaml
 action: script.openipc_rollout
 data:
-  build: nightly-20261208-75fa278
+  build: latest                  # or a build id, from the canary's notification
   cameras:
     - update.porch_firmware      # the canary
     - update.garage_firmware
@@ -309,10 +327,13 @@ with just the canary first, check that camera the way you use it, and only then
 run it again for the others.
 
 To return a fleet to a known good build, run the same script with the older build.
-A build older than 9 December 2026 has no Firmware entity, so the script cannot see
-a camera come back on it: it waits out `minutes` and stops at the first camera,
-which is on the older build but reported as not confirmed. Roll back to such a
-build with `sysupgrade --build=BUILD` on each camera instead.
+A build older than 9 December 2026 has no Firmware entity, so a camera put on one
+never reports back: Home Assistant goes on showing what it said just before the
+flash ("Preparing", the old versions) for as long as it runs that build. The script
+refuses such a build and touches nothing. Roll back to one with
+`sysupgrade --build=BUILD` on each camera instead, and bring a camera that is on
+one back with `sysupgrade -k -r`; it reports again from its first start on a newer
+build.
 
 #### On a schedule
 
