@@ -12,7 +12,7 @@ IF56N, FH8856 V100, GC4653, 8 MB NOR
 ### Installation methods
 There are 3 methods of installing the OpenIPC image on the PB1. 
 - [Over the network via telnet](#method-1-installing-over-the-network-via-telnet) provided the root password is known. A python script takes a backup of the original firmware, installs the OpenIPC image and updates the boot environment. The operator is given the opportunity to roll back in the event of an issue. The install can be performed remotely.  
-- [Over the network via OEM bootupdate](#method-2-installing-over-the-network-via-oem-bootupdate). There is no mechanism for rollback. The install script feeds the openIPC image to the factory installer. The install script must run in the same network broadcast domain as the camera.
+- [Over the network via OEM bootupdate](#method-2-installing-over-the-network-via-oem-bootupdate). There is no mechanism for rollback. The install script feeds the OpenIPC image to the factory installer. The install script must run in the same network broadcast domain as the camera.
 - [Via a UART connection](#method-3-install-via-uart) and TFTP using the factory U-Boot.
 
 ### Backup of original firmware
