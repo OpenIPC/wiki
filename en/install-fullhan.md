@@ -81,8 +81,8 @@ You must have python3 and ncat available for the install to work.
 - Download the [flash_openipc_pb1.py](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/flash_openipc_pb1.py) script.
 - Download the OpenIPC Firmware (Lite) bundle for Fullhan FH8856V100 tar.gz file under the Advanced Installation by experts section
 - Create a directory openipc and extract the bundle into the directory.
-- Extract the required files from the root image. Refer to these instructions [Windows](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7665832783) [Linux](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7666252131) 
-- Copy ```flash_openipc_pb1.py``` into the openipc directory
+- Extract the required files from the root image into the openipc directory. Refer to these instructions [Windows](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7665832783) [Linux](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7666252131) 
+- Copy ```flash_openipc_pb1.py ``` into the openipc directory. The openipc directory should contain at least ```flash_openipc_pb1.py flashcp  fw_printenv  libc.so rootfs.squashfs.fh8856v100 uImage.fh8856v100``` for this method to run.
 - Take a backup of the camera using the dry run default option.
 - Install OpenIPC onto the camera using the --execute option.
 - Choose to continue or roll back
@@ -117,7 +117,7 @@ flash_8M.bin  mtd0.bin	mtd1.bin  mtd2.bin  mtd3.bin  mtd4.bin	mtd5.bin  stage  v
 
 Perform the installation 
 ```
- $ python3 ./openipc/flash_openipc_pb1.py --ip 172.24.2.107 --openipc-dir ./openipc --backup-dir ./bk_172.24.2.107 --ncat /usr/bin/ncat --execute
+ $ python3 ./openipc/flash_openipc_pb1.py --ip 192.168.2.107 --openipc-dir ./openipc --backup-dir ./bk_192.168.2.107 --ncat /usr/bin/ncat --execute
 [recon] Hardware        : FH8852
 [recon] product:
   product=IF56N
@@ -130,9 +130,9 @@ Perform the installation
 [build] uImage 1750740B @0x50000, rootfs 4669440B @0x250000
 [tools] OK — fw_printenv reads env
 [env] original bootcmd: bootupdate;sf probe 0;sf read 0xa1000000 0x50000 0x280000;bootm 0xa1000000
-[mac] vendor MAC: F6:3A:80:15:E7:34  (saved to ./bk_172.24.2.107/vendor_mac.txt)
+[mac] vendor MAC: F6:3A:80:XX:XX:XX  (saved to ./bk_192.168.24.2.107/vendor_mac.txt)
 
-!!! LIVE FLASH of camera 172.24.2.107 — Ctrl-C within 5 s to cancel !!!
+!!! LIVE FLASH of camera 192.168.2.107 — Ctrl-C within 5 s to cancel !!!
 [quiesce] ipcam=['681'] thttpd=['768'] — SIGTERM (graceful ~15 s, feeds wd), applet takes over
 [quiesce] ((n+1)); sleep 1; done; echo WAITED=${n}s ipcam_left=[$(ps|grep /tmp/ipcam|grep 
 -v grep|awk '{print $1}')] wdog=[$(ps|grep '/tmp/watchdog -F'|grep -v grep|awk '
@@ -164,7 +164,7 @@ Writing kb: 320/320 (100%)
 Verifying kb: 320/320 (100%) 
   FLASHCP_RC=0
 [flash] mtd5: identical to the backup -> not written
-[mac] ethaddr set to F6:3A:80:15:E7:34 (env readback: F6:3A:80:15:E7:34) -> OpenIPC keeps the original MAC (same IP)
+[mac] ethaddr set to F6:3A:80:XX:XX:XX (env readback: F6:3A:80:XX:XX:XX) -> OpenIPC keeps the original MAC (same IP)
 [verify] pulling the flash back to the PC for checking…
 [verify] ALL GOOD: U-Boot preserved, env new (CRC OK), kernel+rootfs match, rootfs_data erased
 
@@ -354,7 +354,7 @@ Bytes transferred = 1750744 (1ab6d8 hex)
 U-Boot> sf erase 0x50000 0x200000
 U-Boot> sf write 0xa1000000 0x50000 ${filesize}
 U-Boot> tftp 0xa1000000 rootfs.squashfs.fh8856v100
-MAC: f6:3a:80:15:4f:b3
+MAC: f6:3a:80:XX:XX:XX
 set to RMII
 PHY OUI: 0x937c4024 at phyid: 0
 operating at 100M full duplex mode
@@ -427,8 +427,8 @@ Log in as root via the serial terminal or ssh root@IPAddress, accept the EULA an
 Compare the MAC address with the `mac=` value you wrote down from `mac.conf`. If not the same, then give the camera back its MAC address, and reboot:
 
 ```
-fw_printenv eththaddr
-ethaddr=f6:80:XX:XX:XX:YY
+fw_printenv ethaddr
+ethaddr=f6:3A:80:XX:XX:YY
 fw_setenv ethaddr F6:3A:80:XX:XX:XX
 reboot
 ```
