@@ -91,8 +91,10 @@ upgrade, when the camera reconnects.
 
 The **Firmware** entity is Home Assistant's ordinary update entity, so cameras with a
 newer build show up in **Settings → Updates** like any other device. It needs a
-Majestic build that has it: if the camera's device in Home Assistant shows a Firmware
-entity, it does.
+Majestic build that has it, from 9 December 2026 on. Home Assistant keeps an entity
+once it has seen it, so its presence alone does not prove that: a camera rolled back
+to an older build still shows the entity, frozen at what it said before the flash.
+Compare its installed version with `BUILD_ID` in the camera's `/etc/os-release`.
 
 - The installed version is the camera's build, `BUILD_ID` in `/etc/os-release`, for
   example `nightly-20261208-75fa278`.
@@ -241,8 +243,8 @@ openipc_rollout:
             title: OpenIPC rollout not started
             message: >-
               {{ target }} is older than the Firmware entity (9 December 2026):
-              a camera on it could not report back. Nothing was touched; roll
-              back to it with sysupgrade --build={{ target }} on each camera.
+              a camera on it could not report back. Nothing was touched. See
+              the wiki page for rolling back to such a build by hand.
         - stop: "{{ target }} predates the Firmware entity"
           error: true
     - repeat:
@@ -330,8 +332,9 @@ To return a fleet to a known good build, run the same script with the older buil
 A build older than 9 December 2026 has no Firmware entity, so a camera put on one
 never reports back: Home Assistant goes on showing what it said just before the
 flash ("Preparing", the old versions) for as long as it runs that build. The script
-refuses such a build and touches nothing. Roll back to one with
-`sysupgrade --build=BUILD` on each camera instead, and bring a camera that is on
+refuses such a build and touches nothing. To roll back to one anyway, check that
+`sysupgrade --list-builds` on the camera still lists it (old builds drop off the
+list), then run `sysupgrade --build=BUILD` on each camera. Bring a camera that is on
 one back with `sysupgrade -k -r`; it reports again from its first start on a newer
 build.
 
