@@ -223,8 +223,12 @@ Tapo C530WS(EU)/2.0 (NT98566 + SC5336P), read from the stock firmware's `isp.con
   and both `ir_cut_double_gpio_ports` to 999 (none). A GPIO pin sweep cannot find this filter.
 - **No daylight sensor.** `with_ldr` is 0 and there is no ADC input; the stock firmware switches
   day and night from the picture.
-- The white light's brightness is on PWM 9. LED 192 is red (on at boot), 134 is green.
-- 225 is the WiFi enable, active low. Driving it takes a WiFi-only camera off the network.
+- 232 (IRCTL, `backlightPin`) is the IR illuminator and 233 (W_LED) the white light, whose
+  brightness is on PWM 9. LED 192 is red and lit at boot, 134 is green.
+- 225 is the WiFi enable, active low: driving it high drops the camera off WiFi.
+
+These values come from TP-Link's configuration, not from measurements on OpenIPC. Please
+correct the row if a pin behaves differently on your camera.
 
 ### Uniview boards
 
