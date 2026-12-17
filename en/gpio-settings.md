@@ -209,6 +209,23 @@ Tested on GK7205V300 for /dev/ttyАМА1:
 | SSC335      |          | 78     | 79     | ---      | 37    |       |
 | GK7205V210  | TC-C32QN | 52     | 54     | ---      | 4     |       |
 
+### TP-Link boards
+
+| Processor | MODEL               | IRCUT1 | IRCUT2 | IRCTL | W_LED | RESET | WIFI_ENA | AUDIO_POW | LED      | LENS_MASK |
+|-----------|---------------------|--------|--------|-------|-------|-------|----------|-----------|----------|-----------|
+| NT98566   | Tapo C530WS(EU)/2.0 | ---    | ---    | 232   | 233   | 171   | 225i     | 132       | 134/192  | 108       |
+
+Tapo C530WS(EU)/2.0 (NT98566 + SC5336P), read from the stock firmware's `isp.config` and
+`oem.config` ([majestic#490](https://github.com/OpenIPC/majestic/issues/490)):
+
+- **No IR-cut GPIOs.** The filter coil, like the pan and tilt steppers, hangs off a TMI8150B motor
+  driver on SPI (`spi@f0320000`, `tmi8150b@0`, 4 MHz). The stock firmware sets `ir_cut_gpio_port`
+  and both `ir_cut_double_gpio_ports` to 999 (none). A GPIO pin sweep cannot find this filter.
+- **No daylight sensor.** `with_ldr` is 0 and there is no ADC input; the stock firmware switches
+  day and night from the picture.
+- The white light's brightness is on PWM 9. LED 192 is red (on at boot), 134 is green.
+- 225 is the WiFi enable, active low. Driving it takes a WiFi-only camera off the network.
+
 ### Uniview boards
 
 | Processor   | IRCUT1 | IRCUT2 | RESET | IRCTL | IRLED | WiFi | RED LED | AUDIO OUTPUT | SD | DEVICE ID                                         |
