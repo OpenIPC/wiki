@@ -21,10 +21,10 @@ and only their sum has to fit the chip. These SoCs use it:
 | Hi3516EV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` (neo: fixed slots) |
 | GK7205V500, GK7205V510, GK7205V530 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split`, `gk7205v500` |
 | GK7201V200 | 256K boot + 64K env | `0x50000` | `u-boot-gk7201v200-nor.bin` | `-split` |
-| Hi3516CV200, Hi3518EV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`, or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` |
+| Hi3516CV200, Hi3518EV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
 | Hi3516CV500, Hi3516DV300, Hi3516AV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
 | Hi3536DV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536dv100-nor.bin` | `-split` |
-| Hi3516AV100, Hi3516DV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` from OpenIPC/u-boot#62 on (earlier builds lack `sf` and boot nothing), or the older `-universal.bin` (U-Boot 2010.06), which boots the split image as well | `-split` |
+| Hi3516AV100, Hi3516DV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` from OpenIPC/u-boot#62 on (earlier builds lack `sf` and boot nothing) | `-split` |
 | Hi3519V101, Hi3516AV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
 | Hi3536CV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536cv100-nor.bin` | `-split` |
 | GK7206V12A | 256K boot + 64K env | `0x50000` | the bootloader the camera already runs OpenIPC with: it reads the 2 MiB kernel slot at `0x50000`, which the split kernel fits. No OpenIPC U-Boot is published for it yet | `-split` |
@@ -359,12 +359,11 @@ The same goes for a vendor U-Boot on Hi3516CV6xx or Hi3519DV500, as long as it
 reads the kernel from the firmware offset: 2 MiB from `0x50000`, or 6 MiB from
 `0xc0000` on Hi3519DV500. Its boot image has to match the board's DDR, as above.
 
-On Hi3516CV300 and Hi3516EV100 the older OpenIPC U-Boot 2010.06
-(`u-boot-<soc>-universal.bin`) boots the split image unchanged: its `bootcmdnor`
-reads 3 MiB from `0x50000`, and the kernel ignores the `root=` and the fixed
-`mtdparts=` it passes. A Hi3516CV300 board with that U-Boot and its 16 MB
-`mtdparts` booted `firmware.bin` from `0x50000` this way. For the scan, `fwupd`
-and SD/USB recovery, install `u-boot-<soc>-nor.bin` (U-Boot 2022.10).
+A Hi3516CV300 or Hi3516EV100 camera still running the older OpenIPC U-Boot
+2010.06 boots the split image unchanged: its `bootcmdnor` reads 3 MiB from
+`0x50000`, and the kernel ignores the `root=` and the fixed `mtdparts=` it
+passes. That U-Boot is no longer published; for the scan, `fwupd` and SD/USB
+recovery, install `u-boot-<soc>-nor.bin` (U-Boot 2022.10).
 
 ### Going back to fixed slots
 

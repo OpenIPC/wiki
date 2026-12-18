@@ -78,8 +78,8 @@ The last hex digit is the DRAM type:
 
 | last digit | memory | bootloader to flash |
 |---|---|---|
-| `5` | DDR2 | `u-boot-hi3518ev200-universal.bin` |
-| `6` | DDR3 | `u-boot-hi3518ev200-ddr3-universal.bin` |
+| `5` | DDR2 | `u-boot-hi3518ev200-nor.bin` |
+| `6` | DDR3 | `u-boot-hi3518ev200-ddr3-nor.bin` |
 
 Do not tell the two apart by file size or checksum — the build embeds a
 timestamp, so those change between builds of identical sources.

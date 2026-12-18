@@ -56,10 +56,17 @@ defib dump-flash -c hi3536dv100 -p /dev/ttyUSB0 --size 16MB -o nvr-stock.bin
 Then open the port in PuTTY at 115200 and run the commands above, from
 `setenv ipaddr` on.
 
-If `defib burn` ends in the stock U-Boot banner instead of `OpenIPC #`, delete
-the cached `u-boot-hi3536dv100-universal.bin` from defib's cache directory:
-builds older than 2026-10-15 cannot set up Hi3536E memory, and the chip
-resets during the upload. `-c hi3536dv100:nbd8010s`, which loads the board's
+If `defib burn` ends in the stock U-Boot banner instead of `OpenIPC #`, the
+U-Boot it loaded was built before 2026-10-15 and cannot set up Hi3536E memory,
+so the chip resets during the upload. Download `u-boot-hi3536dv100-nor.bin`
+from the [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest),
+which sets it up, and give it to defib, which then skips its cache:
+
+```
+defib burn -c hi3536dv100 -p /dev/ttyUSB0 -f u-boot-hi3536dv100-nor.bin -b
+```
+
+`-c hi3536dv100:nbd8010s`, which loads the board's
 own stock SPL, also works around it.
 
 #### The result
