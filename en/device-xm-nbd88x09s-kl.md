@@ -167,10 +167,11 @@ Notes:
 
 ## Formatting a disk
 
-The image's `mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot
-mount, until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
-is merged. vigil's Disk Manager runs the same `mkfs.ext4`. Turning off the newer
-features by hand works. This **erases** the partition, so check its name first:
+Until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
+is merged, **do not format a disk from vigil's Disk Manager**: the image's
+`mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot mount. Use this
+command instead, which turns the newer features off. It **erases** the
+partition, so check its name first:
 
 ```sh
 mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /dev/sda1
@@ -178,18 +179,18 @@ mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /
 
 ## Status
 
-As of 15 December 2026. "Works" is what was seen on one board, with test
+As of 18 December 2026. "Works" is what was seen on one board, with test
 builds; OpenIPC's own image with vigil has not been booted on it yet.
 
 | What | Works? | In OpenIPC's image? |
 |------|--------|---------------------|
 | Booting from flash, keeping settings | yes | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
 | Ethernet | yes | yes |
-| SATA disk | yes | yes, in images built since 12 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
+| SATA disk | yes | yes, in images built since 13 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
 | USB | yes, with a fix | not yet: [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119) |
 | HDMI and VGA output, 1080p | yes | yes |
 | HDMI at 1440x900 and 1280x1024 | yes, with a fix | not yet: [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124) |
-| HDMI and VGA at 1024x768 and 800x600 | yes, with a fix | not yet: openxiongmai#124; vigil does not offer these two |
+| HDMI and VGA at 1024x768 and 800x600 | yes, with a fix (VGA retested with it; the monitor may need its auto adjust) | not yet: openxiongmai#124; vigil does not offer these two |
 | Sound, line output | yes | yes |
 | Sound, HDMI | yes, with a fix | not yet: [openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123) |
 | Microphone input | partly: it can lock up when something is plugged in | yes |
