@@ -49,8 +49,7 @@ the rest alone.
 
 The bootloaders are published per flash type in the
 [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest):
-`u-boot-<soc>-nor.bin` and `u-boot-<soc>-nand.bin`. On these SoCs they replace
-the older `u-boot-<soc>-universal.bin`.
+`u-boot-<soc>-nor.bin` and `u-boot-<soc>-nand.bin`.
 
 ### Which layout is my camera using?
 

@@ -91,7 +91,7 @@ sudo pip install -r requirements.txt
 ```
 Now we need to download the correct uboot-binary
 ```sh
-wget -P ./u-boot/ https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-hi3518ev200-universal.bin
+wget -P ./u-boot/ https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-hi3518ev200-nor.bin
 ```
 
 Make sure, that no process is blocking your USB to TTL adapter:
@@ -104,9 +104,9 @@ sudo kill 230002
 ```
 Power off the camera and also disconnect and reconnect your USB to TTL adapter. Now enter the following command and power on the camera:
 ```sh
-./burn --chip hi3518ev200 --file=./u-boot/u-boot-hi3518ev200-universal.bin --break && screen -L /dev/ttyUSB0 115200
+./burn --chip hi3518ev200 --file=./u-boot/u-boot-hi3518ev200-nor.bin --break && screen -L /dev/ttyUSB0 115200
 ```
-Hit any key to stop autoboot and you are greeted by the OpenIPC u-boot shell!
+`--break` stops autoboot (the OpenIPC U-Boot stops on Ctrl-C only) and you are greeted by the OpenIPC u-boot shell!
 ```sh
 OpenIPC #
 ```
@@ -141,11 +141,8 @@ Erasing at 0x1000000 -- 100% complete.
 Writing at 0x1000000 -- 100% complete.
 ```
 
-It anything goes wrong here, don't power off the device and ask the mentioned [Telegram group](https://openipc.org/our-channels) for help! Otherwise enter `reset` and get into the freshly flashed u-boot by hitting any key to stop autoboot. Run the following command and you are done:
-```sh
-run setnor16m
-```
-Now remove the SD cards and reboot, by entering `reset` again and you'll be greeted like this:
+It anything goes wrong here, don't power off the device and ask the mentioned [Telegram group](https://openipc.org/our-channels) for help! Otherwise you are done: the image brings its own OpenIPC U-Boot, which finds the firmware on the flash by itself, so there is no layout to set.
+Now remove the SD cards and reboot by entering `reset`, and you'll be greeted like this:
 ```text
 Welcome to OpenIPC
 openipc-hi3518ev200 login: root
