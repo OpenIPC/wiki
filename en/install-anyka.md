@@ -162,15 +162,18 @@ without network.
   restore the kernel and the root filesystem itself, from `firmware.bin.<soc>`
   on an SD card or over the network (see [Failsafe mode and
   recovery](failsafe-recovery.md)).
-- **There is no bootloader left** (power was lost while it was being written).
-  The SPI NOR has to be programmed externally — a CH341/CH347 clip and the dump
-  of your own camera's flash made *before* the installation (see
-  [Backing up your stock firmware](backup-stock-firmware.md)).
+- **The camera does not start and the card does not help.** The bootloader
+  itself is damaged; getting it back needs external SPI programming, which is
+  beyond this guide.
 
 ### Notes
 
-- Before you start, back up the stock flash: on these boards the vendor image is
-  the only way to restore the original firmware, and it is not published.
+- **Wi-Fi is 2.4 GHz and 5 GHz.** The image carries a single Wi-Fi driver for
+  the board's RTL8733BU — there are no other radio drivers in it. Both bands
+  work; on a 5 GHz access point configured **802.11ac-only** the association
+  is refused (status 18) until the VHT support from
+  [OpenIPC/realtek-wlan#11](https://github.com/OpenIPC/realtek-wlan/pull/11)
+  is merged — with an 11n/ac access point the camera joins on 5 GHz as 11n.
 - The image for the oQo ICF001 is published in the `latest` release of
   [OpenIPC/builder](https://github.com/OpenIPC/builder/releases/tag/latest);
   until it appeared, the family image was the only one for this SoC. The
