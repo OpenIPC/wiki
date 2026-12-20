@@ -1,0 +1,195 @@
+# OpenIPC Wiki
+[Table of Content](../README.md)
+
+MBK-IP4510A (MVK-IP-4510-A)
+---
+
+An outdoor bullet camera on the Rockchip RV1109 SoC with a Sony IMX335 5 MP
+sensor, sold as **MBK-IP4510A** (case marking `MBK-ip-4510A`, also listed as
+**MVK-IP-4510-A**; ODM HeroSpeed / Longse, board
+`LS-RV1126/1109-EMMC-3PHY-V1.0`). Stock firmware is Longse
+`v24.1.31.1_MBK_IP_4510_BASE`.
+
+This camera is unlike most OpenIPC targets in two ways that shape the whole
+procedure:
+
+- **No NOR/NAND flash.** It boots from an 8 GB eMMC with two firmware slots
+  (A/B, `system_a`/`system_b`). The OpenIPC `sysupgrade` tool does not support
+  this layout — installing and updating is done with a vendor `.fls` file
+  through the **stock web interface**, and OpenIPC builds exactly such a file.
+- **No usable UART.** A fully assembled camera has no serial console to fall
+  back on (the module has a `J2` header with a 1.5 Mbaud UART2, reachable only
+  with the camera disassembled). Every step below works over the network.
+
+### Support status
+
+OpenIPC supports the board through the Rockchip eMMC target
+`rv1109_emmc_ultimate` (device tree `rv1109-38x38-v10-emmc`). The
+`openipc.rv1109-emmc-ultimate.tgz` asset in the
+[latest release](https://github.com/OpenIPC/firmware/releases/tag/latest)
+contains the full stack: kernel with the eMMC fixes, `majestic` with the web
+UI, the IMX335 IQ file and the on-board NPU object-detection stack — no extra
+setup for video. The ext4 root filesystem is shipped small and grows to fill
+its 736 MiB partition on the first boot.
+
+Relevant merged work: [firmware#3115](https://github.com/OpenIPC/firmware/pull/3115)
+(the eMMC target and `flash.fls` packaging),
+[linux#379](https://github.com/OpenIPC/linux/pull/379) (ext4 `rootfstype` in
+the eMMC device tree), [firmware#3139](https://github.com/OpenIPC/firmware/pull/3139)
+(rv1126 family: Rockchip osdrv, majestic, IMX335 IQ),
+[linux#397](https://github.com/OpenIPC/linux/pull/397) (the 184 MiB ISP
+reserve on the rv1109 eMMC device tree — without it majestic receives no
+frames),
+[linux#396](https://github.com/OpenIPC/linux/pull/396) (IR-cut and IR lamp
+left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
+(rootfs auto-resize and `alsa-utils`).
+
+A device profile `rv1109_lite_mbk-ip4510a`
+([builder#300](https://github.com/OpenIPC/builder/pull/300), **not merged at
+the time of writing**) adds the slot-maintenance scripts and a per-device
+artifact. Until it merges, do the one-time slot marking from
+[below](#mark-the-slot-successful) after the first boot.
+
+### Requirements
+
+| Item | Details |
+|---|---|
+| Power | 12 V DC (±10%) or **active** PoE IEEE 802.3af. A passive 24 V PoE injector does not power this camera properly — it may fail to boot or cycle. Use the supplied 12 V adapter or a standards-compliant 802.3af switch/injector. |
+| Network | A DHCP server is the easiest way to reach the camera. Have a computer on the same subnet. |
+| Files | `flash.fls.rv1109` from the `openipc.rv1109-emmc-ultimate.tgz` release bundle (see below). |
+| Access | The stock web interface login (factory default `admin` / `admin` unless it was changed). |
+| Time | ~10 minutes plus the first boot, which runs longer while the root filesystem grows. |
+
+> **Note**: there is no way to take a full firmware backup from the stock web
+> interface. The practical safety net is the A/B layout itself: the installer
+> writes OpenIPC into the **inactive** slot and leaves the vendor firmware on
+> the other one, untouched. See
+> [Backing up stock firmware](backup-stock-firmware.md) for background.
+
+### Download the image
+
+1. Go to the [latest firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest)
+   and download `openipc.rv1109-emmc-ultimate.tgz`.
+2. Unpack it:
+   ```sh
+   tar -xzf openipc.rv1109-emmc-ultimate.tgz
+   ```
+3. The file you need is `flash.fls.rv1109` — the vendor container the stock
+   web interface accepts (a boot and a system record). Rename it to
+   `flash.fls` if the upload form filters by extension. The bundle also
+   contains the raw `zboot.img.rv1109` and `rootfs.ext2.rv1109` (with
+   `.md5sum` files); you do not need them for this method.
+
+> **Note**: uploads of a 36,930,072-byte `flash.fls` (2026-12-07 image) are
+> verified to go through the stock web server. The `flash.fls.rv1109` in the
+> current ultimate bundle is 53,713,432 bytes (~51 MiB) and that size has not
+> been verified against this web server yet. If the upload is rejected or
+> stalls, build a 32 MiB lite image locally from
+> [OpenIPC/firmware](https://github.com/OpenIPC/firmware) (the builder profile
+> does this too) and flash that instead.
+
+### Flashing through the stock web interface
+
+1. Power the camera (12 V or 802.3af PoE), wait for it to boot, and find its
+   address. The stock unit on the tested camera used a static
+   `192.168.1.88/24`; your unit may differ — check the DHCP server or scan the
+   subnet.
+2. Open `http://<camera-ip>/` in a browser and log in with the stock
+   credentials.
+3. Open the firmware upgrade page of the stock interface and select the
+   `flash.fls` file.
+4. Confirm the upload. The camera writes the boot and system records into the
+   currently **inactive** slot and reboots itself. Do not power it off while
+   it writes — there is no UART to recover with.
+5. The first OpenIPC boot takes longer than usual: once, on the first start,
+   the root filesystem grows to fill its 736 MiB partition. Give it a couple
+   of minutes and find the camera again in the DHCP lease list.
+
+### First boot and access
+
+- With a DHCP server on the network the camera takes a lease. If there is no
+  answer, current images fall back to the static address **192.168.2.10**.
+- Claim the camera: `ssh root@<camera-ip>` and confirm the empty-password
+  prompt by choosing a password. The same password is used by the web
+  interface, SSH, RTSP and ONVIF. Current images ship with **no default
+  password** — see [Factory reset and the unclaimed camera](first-boot.md).
+- Open `http://<camera-ip>/` — the majestic web interface. Check
+  `http://<camera-ip>/image.jpg` for a live frame.
+- `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
+  sensor.
+
+### Mark the slot successful
+
+The vendor bootloader keeps a "current slot is good" flag. The stock installer
+points the boot at the newly written slot but nothing marks it *successful*,
+and after several reboots the A/B retry logic can switch the camera back to
+the vendor slot. Until the builder profile
+([builder#300](https://github.com/OpenIPC/builder/pull/300)) ships with the
+`S39slot` script that does this on every boot, set the flag once by hand:
+
+```sh
+# Which slot are we on?
+grep -o 'slot_suffix=_[ab]' /proc/cmdline
+```
+
+If it prints `slot_suffix=_a` (the usual case right after the first install),
+the vendor firmware sits on partition 7 (`system_b`):
+
+```sh
+mkdir -p /mnt/vendor /dev/block/by-name
+mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
+LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=now
+umount /mnt/vendor
+```
+
+If the camera booted from `slot_suffix=_b`, use `/dev/mmcblk0p6` as the vendor
+partition instead of `/dev/mmcblk0p7`.
+
+The flag persists. Nothing is copied into the OpenIPC root: the vendor
+`updateEngine` runs straight from the read-only vendor slot, and this is the
+same in-place command the builder profile's `S39slot` runs on every boot.
+
+### Updating OpenIPC later
+
+- **Do not run `sysupgrade`.** It targets NOR/NAND cameras and would pull a
+  package for the wrong layout — see
+  [Upgrading firmware](sysupgrade.md).
+- The stock web interface runs only in the vendor slot, and it is the only
+  flasher this camera has. To install a newer OpenIPC:
+  1. Switch the camera to the vendor slot (see the next section).
+  2. In the vendor web interface, upload the new `flash.fls`. The installer
+     writes the inactive slot (slot A while booted from vendor slot B) and
+     points the boot back to it.
+  3. After the reboot into OpenIPC, mark the new slot successful exactly as
+     above.
+- The installer always writes the inactive slot, so the vendor slot stays in
+  place as the rescue as long as it is not overwritten itself.
+
+### Going back to the vendor firmware
+
+If the vendor slot is still intact (`slot_suffix=_a` means it is on
+`/dev/mmcblk0p7`; `_b` means `/dev/mmcblk0p6`), switch the boot back to it:
+
+```sh
+mkdir -p /mnt/vendor /dev/block/by-name
+mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
+LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
+```
+
+The camera reboots into the vendor firmware. The OpenIPC slot keeps your
+settings. To switch forward again, run `updateEngine --misc=other --reboot`
+from the vendor shell or flash through the vendor web interface. The builder
+profile ships the switch command as `switch-to-vendor`.
+
+### Notes after installation
+
+- If daylight images come out **magenta**, the IR-cut filter is parked in the
+  night position. Set the filter pins in the web interface night settings
+  (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
+  once; majestic then drives the filter itself.
+- Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
+  builds could crash at night when the IR lamp is enabled
+  ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
+

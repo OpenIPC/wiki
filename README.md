@@ -37,6 +37,7 @@ OpenIPC Wiki
 
 - [Detailed installation guide](en/installation.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
+- [Installation on MBK-IP4510A / MVK-IP-4510-A (Rockchip RV1109, eMMC)](en/install-mbk-ip4510a.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
 - [Installation on HiSilicon](https://openipc.org/cameras/vendors/hisilicon?ref=readme)
 - [Installation on Ingenic](https://openipc.org/cameras/vendors/ingenic?ref=readme)
@@ -249,6 +250,7 @@ In Russian
 
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
+- [Установка OpenIPC на MBK-IP4510A / MVK-IP-4510-A (Rockchip RV1109, eMMC)](ru/install-mbk-ip4510a.md)
 - [Настройка.](ru/configuration.md)
 - [Сброс к заводским настройкам и «непринятая» камера](ru/first-boot.md)
 - [Аварийный режим (failsafe) и восстановление камеры](ru/failsafe-recovery.md)
