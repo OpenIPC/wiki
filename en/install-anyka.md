@@ -168,10 +168,9 @@ without network.
 
 ### Notes
 
-- **Wi-Fi is 2.4 GHz and 5 GHz.** The image carries a single Wi-Fi driver for
-  the board's RTL8733BU — there are no other radio drivers in it. Both bands
-  work; on a 5 GHz access point configured **802.11ac-only** the association
-  is refused (status 18) until the VHT support from
+- **Wi-Fi is 2.4 GHz and 5 GHz.** Both bands work; on a 5 GHz access point
+  configured **802.11ac-only** the association is refused (status 18) until
+  the VHT support from
   [OpenIPC/realtek-wlan#11](https://github.com/OpenIPC/realtek-wlan/pull/11)
   is merged — with an 11n/ac access point the camera joins on 5 GHz as 11n.
 - The image for the oQo ICF001 is published in the `latest` release of
