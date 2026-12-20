@@ -31,8 +31,8 @@ and only their sum has to fit the chip. These SoCs use it:
 | Hi3516CV100, Hi3518CV100, Hi3518EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
 | Hi3520DV200 | 256K boot + 64K env | `0x50000` | `u-boot-hi3520dv200-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
 | GK7102, GK7102S | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#87 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
-| Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `boot-<soc>[-<board>]-nor.bin` | `-split` |
-| Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `boot-hi3519dv500-<board>-nor.bin` | `-split` |
+| Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>[-<board>]-nor.bin` | `-split` |
+| Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `u-boot-hi3519dv500-<board>-nor.bin` | `-split` |
 | Ingenic T10, T20, T21, T23, T30, T31, T40, T41 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` for the chip's grade (e.g. `u-boot-t31x-nor.bin`); it reads 2 MiB from `0x50000`, which the split kernel fits | `-split` |
 
 Until 2026-11-21 most of these boards also published the fixed-slot package,
@@ -93,12 +93,12 @@ U-Boot -- published once per board, because the DDR table is the board's:
 
 | Board | Boot image |
 |-------|------------|
-| Hi3516CV610, DDR2 64 MB (QFN) | `boot-hi3516cv610-10b-nor.bin` |
-| Hi3516CV610, DDR3 128 MB (QFN) | `boot-hi3516cv610-20s-nor.bin` (`-20g` alike) |
-| Hi3516CV610, DDR3 512 MB (BGA) | `boot-hi3516cv610-00s-nor.bin` (`-00g` alike) |
-| Hi3516CV608, DDR2 64 MB | `boot-hi3516cv608-nor.bin` |
-| Hi3519DV500, DDR4 2 GB, 6-layer board | `boot-hi3519dv500-dmeb-nor.bin` |
-| Hi3519DV500, DDR4 2 GB, 4-layer fly-by board | `boot-hi3519dv500-dmebpro-nor.bin` |
+| Hi3516CV610, DDR2 64 MB (QFN) | `u-boot-hi3516cv610-10b-nor.bin` |
+| Hi3516CV610, DDR3 128 MB (QFN) | `u-boot-hi3516cv610-20s-nor.bin` (`-20g` alike) |
+| Hi3516CV610, DDR3 512 MB (BGA) | `u-boot-hi3516cv610-00s-nor.bin` (`-00g` alike) |
+| Hi3516CV608, DDR2 64 MB | `u-boot-hi3516cv608-nor.bin` |
+| Hi3519DV500, DDR4 2 GB, 6-layer board | `u-boot-hi3519dv500-dmeb-nor.bin` |
+| Hi3519DV500, DDR4 2 GB, 4-layer fly-by board | `u-boot-hi3519dv500-dmebpro-nor.bin` |
 
 The wrong DDR table does not train the memory: the camera stops in the boot
 ROM and has to be recovered over UART (for example with
@@ -171,7 +171,7 @@ at `0xc0000`.
    On Hi3519DV500, with the image for your board:
 
    ```
-   tftp ${baseaddr} boot-hi3519dv500-dmeb-nor.bin
+   tftp ${baseaddr} u-boot-hi3519dv500-dmeb-nor.bin
    sf probe 0
    sf erase 0x0 0x80000
    sf write ${baseaddr} 0x0 ${filesize}

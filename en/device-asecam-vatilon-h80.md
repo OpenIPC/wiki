@@ -48,7 +48,7 @@ Tested on one unit. **Do not** write only OpenIPC's `firmware.bin` with the stoc
 1. Take the backup above.
 2. The stock shell has no way to receive a file, so a small static ARMv7 helper is needed. It has to receive a TCP stream into a file, feed the stock watchdog, and erase/write/verify `/dev/mtdN` per 64 KB block. Type it in with `printf` octal escapes (≈ 40 KB took 24 s). Helpers used for this page (helper source, telnet/push/dump script, image builder): https://gist.github.com/frutschlori/df67c316ab7a80365e5350ce7a64b2ce
 3. Build an 8 MB image:
-   - `0x000000` `boot-hi3516cv610-20s-nor.bin` (see [nor-split-layout.md](nor-split-layout.md) for the file per DDR variant; same DDR config as the stock U-Boot: `Hi3516CV610-DMEB_4L_DDR3_2133M_128MB_16bit-A7_950M_QFN`), padded with 0xFF to 0x40000
+   - `0x000000` `u-boot-hi3516cv610-20s-nor.bin` (see [nor-split-layout.md](nor-split-layout.md) for the file per DDR variant; same DDR config as the stock U-Boot: `Hi3516CV610-DMEB_4L_DDR3_2133M_128MB_16bit-A7_950M_QFN`), padded with 0xFF to 0x40000
    - `0x040000` U-Boot env, 64 KB, CRC32, not redundant: the compiled-in default env of that U-Boot plus `ethaddr=<the camera's MAC>`, `sensor=gc4653`, `totalmem=128M`, `socmodel=20s`
    - `0x050000` `firmware.bin.hi3516cv6xx` from `openipc.hi3516cv6xx-nor-lite-split.tgz`
    - `0x700000`…end: 0xFF
