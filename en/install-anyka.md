@@ -1,13 +1,18 @@
 # OpenIPC Wiki
 [Table of Content](../README.md)
 
-Installation on Anyka AK3918AV100
-=================================
+Installation on Anyka AK3918AV100 (oQo ICF001)
+===============================================
 
-For cameras built on the Anyka AnyCloud39AV100 — the AK3918AV100N/P and the
-KM01N/KM01D parts.
+This page is about the **oQo ICF001**: a camera on the Anyka **AK3918AV100N**
+SoC — the AnyCloud39AV100 platform — with 64 MB of RAM and 8 MB of SPI NOR
+flash. The image and the `env_migrate` script below belong to this board. The
+other cameras of the AK3918AV100 family — an AK3918AV100P, AV100X/XP or
+KM01N/KM01D, or simply a different implementation of the board — need their
+own OpenIPC profile and a verified flash layout; do not flash them with this
+kit.
 
-These boards ship a vendor U-Boot that can flash the bootloader, the kernel and
+The camera ships a vendor U-Boot that can flash the bootloader, the kernel and
 the root filesystem **from the microSD card**, and it does that on a normal
 power-up when the reset button is held. The whole installation needs no
 disassembly, no soldering and no network server: one card and one held reset
@@ -20,9 +25,8 @@ bootloader step. After that, updates come from the releases with `sysupgrade`.
 - a microSD card, 64 MB or larger, formatted FAT32;
 - a **stable power source**. The last thing written is the bootloader, and an
   interruption there leaves the camera without one. A power bank is a good idea;
-- a phone or a laptop to configure the camera from — the image for your
-  camera raises an onboarding access point on the first boot (see
-  *First boot*).
+- a phone or a laptop to configure the camera from — the image raises an
+  onboarding access point on the first boot (see *First boot*).
 
 ### 1. Prepare the card
 
@@ -35,21 +39,22 @@ env_migrate                     the flash script (one line)
 ppsMmcTool.txt                  tells the vendor U-Boot to run env_migrate
 ```
 
-`firmware.bin` is a release image for the SoC — `ak3918av100` here — but the
-one to take is the build for **your camera model**. For the oQo ICF001 it is
+`firmware.bin` is a release image for the SoC — `ak3918av100` here. For this
+camera take the oQo ICF001 profile image
 [ak3918av100_lite_oqo-icf001-nor-split.tgz](https://github.com/OpenIPC/builder/releases/download/latest/ak3918av100_lite_oqo-icf001-nor-split.tgz)
 (~7.2 MB) from the `latest` release of
-[OpenIPC/builder](https://github.com/OpenIPC/builder/releases/tag/latest):
-unpack it and take `firmware.bin.ak3918av100` out. Inside is the split layout: the uImage with the
-devicetree of the model appended, padded to 64 KiB, and the squashfs right
-behind it — the kernel finds its root filesystem there. The image for the
-model also carries what the family image does not: the board's Wi-Fi driver
-(RTL8733BU) and the onboarding (see *First boot*).
+[OpenIPC/builder](https://github.com/OpenIPC/builder/releases/tag/latest) —
+the only Anyka AK3918AV100 profile there: unpack it and take
+`firmware.bin.ak3918av100` out. Inside is the split layout: the uImage with
+the devicetree of the board appended, padded to 64 KiB, and the squashfs right
+behind it — the kernel finds its root filesystem there. The image also carries
+what the family image does not: the board's Wi-Fi driver (RTL8733BU) and the
+onboarding (see *First boot*).
 
-**Do not use the family image `ak3918av100_lite` on these cameras.** It is a
+**Do not use the family image `ak3918av100_lite` on this camera.** It is a
 build for the vendor's reference board, the EVB: the EVB devicetree, no Wi-Fi
 driver, no onboarding. On a camera whose only network interface is Wi-Fi it
-gets you no network at all — take the image built for your camera model.
+gets you no network at all.
 
 `u-boot-ak3918av100-nor.bin` comes from the `latest` release of
 [OpenIPC/firmware](https://github.com/OpenIPC/firmware/releases/tag/latest):
@@ -75,7 +80,11 @@ writes the image there, then erases the 256-KiB boot area (`0x0`–`0x40000`,
 which also holds the old vendor environment at `0x3c000`) and writes the
 bootloader over `0x0`. Last it erases the 64-KiB `env` partition at `0x40000`
 — the OpenIPC bootloader reads its environment from that partition, so it
-starts from its built-in defaults and boots what the card put in flash.
+starts from its built-in defaults and boots what the card put in flash. These
+addresses and erase sizes are the flash layout of the oQo ICF001, an 8-MB NOR
+chip: the firmware area starts at `0x50000` and runs to the end of the chip,
+the boot area is `0x0`–`0x40000`, `env` sits at `0x40000`. On another board
+the script does not apply — do not carry it over.
 
 Both `sf write` commands take their length from `${filesize}`: `fatload` sets
 that variable to the size of the file it has just loaded, and `run` expands it
@@ -114,8 +123,8 @@ is already in flash. That is the usual reason "nothing happened".
 
 ### 3. First boot
 
-On the first boot the camera has no network configured. The image built for
-your camera model walks you through it with Wi-Fi onboarding: while the
+On the first boot the camera has no network configured. The image walks you
+through it with Wi-Fi onboarding: while the
 camera is still unclaimed, it raises an open access point — `OpenIPC_XXXX`,
 where `XXXX` are the last four hex digits of the camera's MAC address — and
 serves the web interface at `http://192.168.42.1` (a build may rename the
@@ -130,10 +139,10 @@ the camera has joined a network.
 The family image `ak3918av100_lite` has none of that: no onboarding, no
 Wi-Fi driver, so no access point comes up with it and Wi-Fi stays down. On a
 camera whose only network interface is Wi-Fi that means no network at all —
-install the image built for your camera model (see step 1).
+install the oQo ICF001 image from step 1.
 
 Once the camera is on your network, take its address from the DHCP lease
-table of your router. The image for your model also answers to `.local`
+table of your router. The image also answers to `.local`
 names over mDNS — Majestic, enabled by default: `openipc.local`, and the
 camera's hostname, `<hostname>.local`. The hostname follows the OpenIPC
 naming: `S31hostname` sets it to `<soc>-<sensor>` once both are in the
@@ -149,9 +158,9 @@ sysupgrade -k -r
 
 `sysupgrade` fetches the release image, verifies it and writes the kernel and
 the root filesystem, keeping the settings. The bootloader is not touched
-again. On the image built for your camera model the download URL is pinned
-by `customizer.sh` to that model's release, so `sysupgrade -k -r` keeps the
-camera on its own image. The family image is the other case: a build for the
+again. On the oQo ICF001 image the download URL is pinned by `customizer.sh`
+to the ICF001 release, so `sysupgrade -k -r` keeps the camera on its own
+image. The family image is the other case: a build for the
 EVB — and on a camera whose only network interface is Wi-Fi it refuses with
 `No Wi-Fi driver!` rather than flash an image that would leave the camera
 without network.
@@ -163,9 +172,9 @@ without network.
   held while the power was applied (step 2); the LED turned blue; the power
   stayed on. Then check the DHCP lease table of your router — the camera may
   have joined already.
-- **The access point does not appear.** Make sure the card carries the image
-  built for your camera model — the family image raises no access point —
-  and that `ppsMmcTool.txt` kept its name and CRLF line ending. Then repeat
+- **The access point does not appear.** Make sure the card carries the oQo
+  ICF001 image from step 1 — the family image raises no access point — and
+  that `ppsMmcTool.txt` kept its name and CRLF line ending. Then repeat
   step 2 with the same card.
 - **The camera does not boot at all.** Repeat step 2 with the same card: the
   kit writes the bootloader last, so an interrupted installation still has the
