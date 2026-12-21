@@ -112,8 +112,12 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 - При наличии DHCP-сервера камера берёт адрес по leases. Если сервера нет,
   текущие образы откатываются на статический адрес **192.168.2.10**.
 - «Примите» камеру: `ssh root@<адрес-камеры>` и задайте пароль в ответ на
-  запрос с пустым паролем. Тот же пароль используется веб-интерфейсом, SSH,
-  RTSP и ONVIF. В текущих образах **пароля по умолчанию нет** — см.
+  запрос с пустым паролем. Этот пароль используется веб-интерфейсом, SSH,
+  RTSP и клиентами ONVIF с HTTP Basic или WSSE PasswordText. Клиентам с
+  digest-аутентификацией (WSSE PasswordDigest или HTTP Digest) нужны
+  отдельные настройки `onvif.username` и `onvif.password` — см.
+  [Веб-интерфейс](../en/web-interface.md) (англ.). В текущих образах
+  **пароля по умолчанию нет** — см.
   [Сброс к заводским настройкам и «непринятая» камера](first-boot.md).
 - Откройте `http://<адрес-камеры>/` — веб-интерфейс majestic. Проверьте
   `http://<адрес-камеры>/image.jpg` — должен отдаваться живой кадр.
@@ -134,19 +138,21 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 grep -o 'slot_suffix=_[ab]' /proc/cmdline
 ```
 
-Если выведено `slot_suffix=_a` (обычный случай сразу после первой установки),
-вендорская прошивка лежит в разделе 7 (`system_b`):
+Вендорская прошивка лежит в разделе 7 (`system_b`), если OpenIPC загрузился
+со слота A (`slot_suffix=_a`), и в разделе 6 (`system_a`), если со слота B
+(`slot_suffix=_b`):
 
 ```sh
+case "$(cat /proc/cmdline)" in
+  *_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
+  *_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
+esac
 mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
 ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=now
 umount /mnt/vendor
 ```
-
-Если камера загрузилась с `slot_suffix=_b`, вместо `/dev/mmcblk0p7` берите
-вендорский `/dev/mmcblk0p6`.
 
 Флаг сохраняется. В корень OpenIPC ничего не копируется: вендорский
 `updateEngine` запускается прямо с read-only вендорского слота — ровно эту
@@ -170,12 +176,17 @@ umount /mnt/vendor
 
 ### Возврат на вендорскую прошивку
 
-Если вендорский слот цел (`slot_suffix=_a` — он на `/dev/mmcblk0p7`,
-`_b` — на `/dev/mmcblk0p6`), переключите загрузку обратно:
+Если вендорский слот цел, переключите загрузку обратно. Он на
+`/dev/mmcblk0p7`, когда OpenIPC загрузился со слота A (`slot_suffix=_a`),
+и на `/dev/mmcblk0p6`, когда со слота B (`slot_suffix=_b`):
 
 ```sh
+case "$(cat /proc/cmdline)" in
+  *_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
+  *_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
+esac
 mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
 ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
 ```

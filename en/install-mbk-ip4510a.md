@@ -110,9 +110,13 @@ artifact. Until it merges, do the one-time slot marking from
 - With a DHCP server on the network the camera takes a lease. If there is no
   answer, current images fall back to the static address **192.168.2.10**.
 - Claim the camera: `ssh root@<camera-ip>` and confirm the empty-password
-  prompt by choosing a password. The same password is used by the web
-  interface, SSH, RTSP and ONVIF. Current images ship with **no default
-  password** — see [Factory reset and the unclaimed camera](first-boot.md).
+  prompt by choosing a password. That password is used by the web interface,
+  SSH, RTSP, and ONVIF clients that authenticate with HTTP Basic or WSSE
+  PasswordText. Clients using digest authentication (WSSE PasswordDigest or
+  HTTP Digest) need separate `onvif.username` and `onvif.password` settings —
+  see [Web interface](web-interface.md). Current images ship with **no
+  default password** — see
+  [Factory reset and the unclaimed camera](first-boot.md).
 - Open `http://<camera-ip>/` — the majestic web interface. Check
   `http://<camera-ip>/image.jpg` for a live frame.
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
@@ -132,19 +136,21 @@ the vendor slot. Until the builder profile
 grep -o 'slot_suffix=_[ab]' /proc/cmdline
 ```
 
-If it prints `slot_suffix=_a` (the usual case right after the first install),
-the vendor firmware sits on partition 7 (`system_b`):
+The vendor firmware sits on partition 7 (`system_b`) when OpenIPC booted
+from slot A (`slot_suffix=_a`), and on partition 6 (`system_a`) when it booted
+from slot B (`slot_suffix=_b`):
 
 ```sh
+case "$(cat /proc/cmdline)" in
+  *_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
+  *_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
+esac
 mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
 ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=now
 umount /mnt/vendor
 ```
-
-If the camera booted from `slot_suffix=_b`, use `/dev/mmcblk0p6` as the vendor
-partition instead of `/dev/mmcblk0p7`.
 
 The flag persists. Nothing is copied into the OpenIPC root: the vendor
 `updateEngine` runs straight from the read-only vendor slot, and this is the
@@ -168,12 +174,17 @@ same in-place command the builder profile's `S39slot` runs on every boot.
 
 ### Going back to the vendor firmware
 
-If the vendor slot is still intact (`slot_suffix=_a` means it is on
-`/dev/mmcblk0p7`; `_b` means `/dev/mmcblk0p6`), switch the boot back to it:
+If the vendor slot is still intact, switch the boot back to it. It is on
+`/dev/mmcblk0p7` when OpenIPC booted from slot A (`slot_suffix=_a`) and on
+`/dev/mmcblk0p6` when it booted from slot B (`slot_suffix=_b`):
 
 ```sh
+case "$(cat /proc/cmdline)" in
+  *_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
+  *_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
+esac
 mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro /dev/mmcblk0p7 /mnt/vendor
+mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
 ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
 ```
