@@ -9,10 +9,11 @@ KM01N/KM01D parts.
 
 These boards ship a vendor U-Boot that can flash the bootloader, the kernel and
 the root filesystem **from the microSD card**, and it does that on a normal
-power-up when the reset button is held. So the whole installation is one card
-and one reset: no UART, no TFTP server, no soldering. The result is an OpenIPC
-image with its own bootloader, after which updates come from the releases
-with `sysupgrade`.
+power-up when the reset button is held. The whole installation needs no
+disassembly, no soldering and no network server: one card and one held reset
+button. One run with the card replaces the vendor bootloader with the OpenIPC
+U-Boot and installs the OpenIPC firmware in the same go — there is no separate
+bootloader step. After that, updates come from the releases with `sysupgrade`.
 
 ### What you need
 
@@ -39,12 +40,16 @@ one to take is the build for **your camera model**. For the oQo ICF001 it is
 [ak3918av100_lite_oqo-icf001-nor-split.tgz](https://github.com/OpenIPC/builder/releases/download/latest/ak3918av100_lite_oqo-icf001-nor-split.tgz)
 (~7.2 MB) from the `latest` release of
 [OpenIPC/builder](https://github.com/OpenIPC/builder/releases/tag/latest):
-unpack it and take `firmware.bin.ak3918av100` out, with the matching
-`.md5sum` beside it. Inside is the split layout: the uImage with the
+unpack it and take `firmware.bin.ak3918av100` out. Inside is the split layout: the uImage with the
 devicetree of the model appended, padded to 64 KiB, and the squashfs right
 behind it — the kernel finds its root filesystem there. The image for the
 model also carries what the family image does not: the board's Wi-Fi driver
 (RTL8733BU) and the onboarding (see *First boot*).
+
+**Do not use the family image `ak3918av100_lite` on these cameras.** It is a
+build for the vendor's reference board, the EVB: the EVB devicetree, no Wi-Fi
+driver, no onboarding. On a camera whose only network interface is Wi-Fi it
+gets you no network at all — take the image built for your camera model.
 
 `u-boot-ak3918av100-nor.bin` comes from the `latest` release of
 [OpenIPC/firmware](https://github.com/OpenIPC/firmware/releases/tag/latest):
@@ -82,21 +87,23 @@ The card must be FAT32, with the files in its root; 64 MB or more is enough.
 The vendor U-Boot on the oQo ICF001 (2019.10.0-V4.0.21) honours this card
 layout.
 
-### 2. Flash
+### 2. Flashing: vendor U-Boot → OpenIPC bootloader and firmware
+
+One run with the card does the whole job: it replaces the vendor bootloader
+with the OpenIPC U-Boot and installs the OpenIPC firmware right away. There is
+no separate bootloader step, and the flashing needs no disassembly — it runs
+from outside the camera, through the card slot, the reset button and the
+power.
 
 1. Insert the card, with the camera powered off.
-2. **Hold the reset button**, apply power and keep holding for about five
-   seconds. The LED is red on power-up; with the prepared card inserted it
-   turns **blue almost at once**.
-3. If the LED is blue, the writing is in progress: keep the power on. When the
-   card is done, the camera reboots by itself — on a UART console you can
-   watch it happen — and the image then goes through its own first boot.
-
-On the image built for your camera model, the first boot after the flashing
-ends with the onboarding access point coming up (see *First boot*). If you
-flashed the family image instead, expect nothing of the kind: it carries no
-Wi-Fi driver and no onboarding, so no access point will appear — that is
-normal, not a sign of a failed installation.
+2. **Hold the reset button**, apply power and keep holding it for about five
+   seconds.
+3. The LED is red on power-up; with the prepared card inserted it turns
+   **blue almost at once**.
+4. While the LED is blue, the writing is in progress: keep the power on.
+5. When the writing is done, the camera reboots by itself and starts its
+   first boot. Wait for the onboarding access point — `OpenIPC_XXXX`, with
+   the web interface at `http://192.168.42.1` (see *First boot*).
 
 The bootloader is written **last** on purpose: if the power goes away before
 that step, the camera still has its original bootloader and the same card can
@@ -120,12 +127,10 @@ is, while its root password is still empty; once the camera is claimed, the
 access point lingers for a short grace period and goes away, whether or not
 the camera has joined a network.
 
-The family image `ak3918av100_lite` has none of that: no onboarding, and no
-Wi-Fi driver at all. No access point will come up with it, and Wi-Fi stays
-down until an image that has the driver is installed. The way in is the UART
-console — set `wlanssid` and `wlanpass` in the U-Boot environment — or the
-wired port, if the board has one; the credentials set there wait in the
-environment for an image with the driver.
+The family image `ak3918av100_lite` has none of that: no onboarding, no
+Wi-Fi driver, so no access point comes up with it and Wi-Fi stays down. On a
+camera whose only network interface is Wi-Fi that means no network at all —
+install the image built for your camera model (see step 1).
 
 Once the camera is on your network, take its address from the DHCP lease
 table of your router. The image for your model also answers to `.local`
@@ -153,9 +158,15 @@ without network.
 
 ### If something goes wrong
 
-- **The camera does not appear on the network.** Connect UART to the board
-  (115200 8N1) and watch the boot: the messages say whether the kernel started
-  and whether the Wi-Fi driver found the module.
+- **The camera does not appear on the network.** Start with what needs no
+  tools: the card is FAT32 with the files in its root; the reset button was
+  held while the power was applied (step 2); the LED turned blue; the power
+  stayed on. Then check the DHCP lease table of your router — the camera may
+  have joined already.
+- **The access point does not appear.** Make sure the card carries the image
+  built for your camera model — the family image raises no access point —
+  and that `ppsMmcTool.txt` kept its name and CRLF line ending. Then repeat
+  step 2 with the same card.
 - **The camera does not boot at all.** Repeat step 2 with the same card: the
   kit writes the bootloader last, so an interrupted installation still has the
   loader that reads the card. Once the OpenIPC bootloader is in place, it can
@@ -175,9 +186,5 @@ without network.
   is merged — with an 11n/ac access point the camera joins on 5 GHz as 11n.
 - The image for the oQo ICF001 is published in the `latest` release of
   [OpenIPC/builder](https://github.com/OpenIPC/builder/releases/tag/latest);
-  until it appeared, the family image was the only one for this SoC. The
-  family image is a build for the vendor's reference board, the EVB: the EVB
-  devicetree, no Wi-Fi driver, no onboarding. **On a camera whose only
-  network interface is Wi-Fi it gets you no network** — no access point, no
-  driver, and the only way to enter Wi-Fi credentials is a UART console.
-  Take the image built for your camera model.
+  until it appeared, the family image was the only one for this SoC (see the
+  warning in step 1).
