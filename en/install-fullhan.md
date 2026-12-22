@@ -77,6 +77,8 @@ When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, 
 
 If OpenIPC does not start after the reboot, recover the camera through the UART described in [Method 3](#method-3-install-via-uart), or write the backup back with a [flash programmer](flash-chip-interfacing.md).
 
+Since 2026-12-17 the FH8856V100 release has only `firmware.bin` (`openipc.fh8856v100-nor-lite-split.tgz`), not the separate `uImage` and `rootfs.squashfs` this script takes, so it cannot install a current build until it is updated.
+
 You must have python3 and ncat available for the install to work.
 - Download the [flash_openipc_pb1.py](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/flash_openipc_pb1.py) script.
 - Download the OpenIPC Firmware (Lite) bundle for Fullhan FH8856V100 tar.gz file under the Advanced Installation by experts section
@@ -183,14 +185,14 @@ Note the script is out of date, there is no root password set in the latest buil
 ### Method 2 Installing over the network via OEM bootupdate
 At every boot, the stock U-Boot's update check (`bootupdate`) looks on the local network for a few seconds for a PC offering a flash image. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py), run on a PC on the camera's own network segment, can reflash the camera through it. With no such PC, the camera boots as usual.
 
-That is meant to put a camera that no longer boots back to its stock backup, or give it a new image, without UART. It has written a whole image on a PB1 (FH8856V100) and PB4 (FH8856V200, the same U-Boot). It can work only while:
-- the boot command still starts with `bootupdate`;
-- the last 64 KB of the flash are intact. They hold the factory block (with the camera's own MAC address), and without it the update check does nothing.
+It has written a whole image on a PB1 (FH8856V100) and PB4 (FH8856V200, the same U-Boot). It works only while the last 64 KB of the flash hold the vendor's factory block, so only on a camera that has not booted OpenIPC yet: OpenIPC's first boot overwrites that block with its settings partition, and the update check does nothing after that. It is a way to install, not to recover.
  
 The camera must be in the same network broadcast domain as the computer that runs the bootupdate script. It must also be power cycled after flashing to pick up the new firmware environment.
 - It is advisable to take a [backup of the OEM firmware](#backup-of-original-firmware) of the camera prior to performing this install. This may not be possible if the root password is unknown. Only use a dump from a camera on the same stock version, because a newer firmware may have a different U-Boot, and the transfer would replace it.
 
 Download openipc.fh8856v100-nor-lite.tgz from the latest [nightly](https://github.com/OpenIPC/firmware/releases).
+
+`build-pb1` takes the separate `uImage` and `rootfs.squashfs`, which the FH8856V100 release no longer has (since 2026-12-17 it is one `firmware.bin`), so it cannot build a current image until it is updated.
 
 ```
 $ python3 fh_bootupdate.py build-pb1 --backup flash_8M.bin --uimage uImage.fh8856v100 --rootfs rootfs.squashfs.fh8856v100 --out pb1_openipc.bin
@@ -246,14 +248,7 @@ Power-cycle the camera, connect with a browser, Accept the EULA, set the root pa
 Be aware that your browser may have cached the pages from the old firmware and produce Page not found errors. Flush the browser history if this occurs. 
 
 
-A camera installed with OpenIPC before 2026-12-04 lost the factory block, and its boot command has no `bootupdate`. Both can be put back from OpenIPC, with that camera's own backup:
-1. Copy anything you changed under `/etc` off the camera. Shortening `rootfs_data` cuts off its last 64 KB, and what was written there last is lost.
-2. Shorten `rootfs_data` and reboot. `cat /proc/mtd` then lists `mtd5` as `factory`.
-   ```
-   fw_setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
-   ```
-3. On the PC, take the factory block from the backup: `dd if=flash_8M.bin of=factory.bin bs=64k skip=127`. Copy it to the camera's `/tmp` and write it with `flashcp -v /tmp/factory.bin /dev/mtd5`.
-4. Run [`retrofit_bootcmd.sh`](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/retrofit_bootcmd.sh) on the camera: it adds `bootupdate` to the boot command and checks that the factory block is there.
+A camera installed between 2026-12-03 and 2026-12-21 with a `factory` partition (`...,640k(rootfs_data),64k(factory)` in its bootargs) is on a layout sysupgrade does not upgrade. [These steps](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7950058802) move it to the split layout without UART, through the update check, while its factory block is still there.
 
 ### Method 3 Install via UART
 It is advisable to take a [backup of the OEM firmware](#backup-of-original-firmware) of the camera prior to performing this install. This may not be possible if the root password is unknown. 
@@ -262,7 +257,7 @@ Only signed images can be installed from the OEM Camera software, therefore the 
 
 - Set up an TFTP server for your computer. [Instructions](installation-tftpd.md)
 - Download the [Fullhan FH8856V100](https://openipc.org/cameras/vendors/fullhan/socs/fh8856v100) image
-- Extract the boot files from the image and copy the individual files to the TFTP server directory. 
+- Extract `firmware.bin.fh8856v100` from `openipc.fh8856v100-nor-lite-split.tgz` and copy it to the TFTP server directory.
 
 #### Access to the UBoot prompt
 UBoot must be interrupted before loading the camera software so low level access via a 3.3V USB/Serial converter is required and connected to the SOC UART. You will require a terminal emulator such as minicom set to 115200baud.
@@ -286,13 +281,13 @@ UBoot and linux boot messages will scroll past. If not, check your connections a
 
 Power cycle the camera and press Ctrl C repeatedly. No key stops the countdown after "Hit any key to stop autoboot". On the stock firmware, Ctrl C stops the network update check that runs after it (`current fw ...`, then `Abort`), and U-Boot drops to its prompt.
 
-The install below keeps the update check and adds `sleep 3` after it: press Ctrl C during either, after the countdown, and U-Boot drops to its prompt. A camera installed without them gets them from OpenIPC with the line below. On a camera installed before this page kept the factory block, it brings back the Ctrl C pause only; network recovery also needs the factory block back (see [Recovery over the network](#method-2-installing-over-the-network-via-oem-bootupdate)).
+The install below starts the boot command with `sleep 3`: press Ctrl C during it, after the countdown, and U-Boot drops to its prompt. A camera installed without it gets it from OpenIPC with the line below.
 
 ```
-fw_setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+fw_setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
 ```
 
-Without them, Ctrl C does not stop U-Boot, and the way to the prompt is to [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
+Without it, Ctrl C does not stop U-Boot, and the way to the prompt is to [short two pins of the flash chip](help-uboot.md#shorting-pins-on-flash-chip) while the camera starts.
 
 Once UBoot is halted the firmware install can proceed.
 
@@ -309,76 +304,22 @@ Check that each tftp ends with Bytes transferred = ... before running the sf era
 DANGER - Do not reset with a half-written partition.
 
 
-```
-setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
-setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
-setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
-saveenv
-sf probe 0
-tftp 0xa1000000 uImage.fh8856v100
-sf erase 0x50000 0x200000
-sf write 0xa1000000 0x50000 ${filesize}
-tftp 0xa1000000 rootfs.squashfs.fh8856v100
-sf erase 0x250000 0x500000
-sf write 0xa1000000 0x250000 ${filesize}
-sf erase 0x750000 0xa0000
-reset
-```
-The expected install transcript:
-```
-U-Boot> <INTERRUPT>
-U-Boot> setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
-U-Boot> setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),2048k(kernel),5120k(rootfs),640k(rootfs_data),64k(factory)'
-U-Boot> setenv bootcmd 'bootupdate; sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
-U-Boot> saveenv
-Saving Environment to SPI Flash...
-Erasing SPI flash...Writing to SPI flash...done
-U-Boot> sf probe 0
-SF: Got idcode 68 40 17 68 40
-use default flash ops...
-spi_flash_probe_default multi wire open flag is 0
-8192 KiB default_flash at 0:0 is now current device
-U-Boot> tftp 0xa1000000 uImage.fh8856v100
-MAC: aa:bb:cc:dd:ee:ff
-set to RMII
-PHY OUI: 0x937c4024 at phyid: 0
-operating at 100M full duplex mode
-Using FH EMAC device
-TFTP from server 192.168.1.2; our IP address is 192.168.1.10
-Filename 'uImage.fh8856v100'.
-Load address: 0xa1000000
-Loading: *^H#################################################################
-         #######################################################
-done
-Bytes transferred = 1750744 (1ab6d8 hex)
-U-Boot> sf erase 0x50000 0x200000
-U-Boot> sf write 0xa1000000 0x50000 ${filesize}
-U-Boot> tftp 0xa1000000 rootfs.squashfs.fh8856v100
-MAC: f6:3a:80:XX:XX:XX
-set to RMII
-PHY OUI: 0x937c4024 at phyid: 0
-operating at 100M full duplex mode
-Using FH EMAC device
-TFTP from server 192.168.1.2; our IP address is 192.168.1.10
-Filename 'rootfs.squashfs.fh8856v100'.
-Load address: 0xa1000000
-Loading: *^H#################################################################
-         #################################################################
-         #################################################################
-         #################################################################
-         ######################################################
-done
-Bytes transferred = 4608000 (465000 hex)
-U-Boot> sf erase 0x250000 0x500000
-U-Boot> sf write 0xa1000000 0x250000 ${filesize}
-U-Boot> sf erase 0x750000 0xa0000
-U-Boot> reset
-resetting ...
-ROM:    Use nor flash.
-ROM:    Init DDR..Training done.
-ROM:    Ok
+Set `ethaddr` to the `mac=` value you wrote down from `mac.conf`: OpenIPC overwrites the factory block that also holds it.
 
 ```
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.2
+setenv bootargs 'mem=29M console=ttyS0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_flash:256k(boot),64k(env),-(firmware)'
+setenv bootcmd 'sleep 3; sf probe 0; sf read 0xa1000000 0x50000 0x200000; bootm 0xa1000000'
+setenv ethaddr F6:3A:80:XX:XX:XX
+saveenv
+sf probe 0
+tftp 0xa1000000 firmware.bin.fh8856v100
+sf erase 0x50000 0x7b0000
+sf write 0xa1000000 0x50000 ${filesize}
+reset
+```
+`firmware.bin` holds the kernel and the root filesystem. The kernel finds them at 0x50000 and uses the rest of the flash for settings, so `sf erase` clears everything after U-Boot and its environment.
+
 The camera should boot to an OpenIPC login prompt. 
 ```
 U-Boot 2010.06 (Jul 26 2022 - 14:22:43)
@@ -424,7 +365,7 @@ openipc-fh8856v100 login:
 ```
 Log in as root via the serial terminal or ssh root@IPAddress, accept the EULA and set the root password
 
-Compare the MAC address with the `mac=` value you wrote down from `mac.conf`. If not the same, then give the camera back its MAC address, and reboot:
+Check that the camera kept the MAC address from `mac.conf`. If not, give it back and reboot:
 
 ```
 fw_printenv ethaddr
