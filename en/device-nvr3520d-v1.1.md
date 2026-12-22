@@ -193,6 +193,21 @@ again in a few seconds" indefinitely. Keeping `seedrng`'s seed directory on the
 persistent partition and crediting the saved seed at boot solves this:
 `seedrng` credits a seed file named `seed.credit`.
 
+Crediting a seed tells the kernel, and vigil, that the random numbers are good,
+and vigil makes its key and login sessions from them. Since the board gathers no
+entropy of its own, a seed it created itself may be predictable, so the first
+seed has to come from a real random source:
+
+- create it on a PC, for example `head -c 512 /dev/urandom > seed.credit`;
+- copy it to the recorder's seed directory as `seed.credit` (readable by root
+  only);
+- use a different seed for each recorder;
+- never put a seed inside a firmware image that is published or installed on
+  more than one recorder.
+
+`seedrng` mixes the credited seed into the pool at each start and saves a new
+one from it, so this is needed once per recorder.
+
 ### HDMI picture at start
 
 After vigil starts, the HDMI picture can come up garbled (the screen drawn as
@@ -204,8 +219,9 @@ the mode already selected, fixes it until the next start.
 vigil limits hi3520dv200 to four network cameras, while the stock firmware of
 this NVR offers eight. In the grid vigil decodes the cameras' sub-streams, which
 take about 3 MB of the MMZ each. With a proposed vigil change raising the limit
-to eight, five cameras ran in a 3x3 layout (one main stream and four
-sub-streams) in 48 MB of the MMZ.
+to eight ([OpenIPC/vigil#115](https://github.com/OpenIPC/vigil/pull/115)),
+five cameras ran in a 3x3 layout (one main stream and four sub-streams) in 48 MB
+of the MMZ.
 
 ### Firmware upgrades from vigil
 
