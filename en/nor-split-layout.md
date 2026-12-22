@@ -34,6 +34,7 @@ and only their sum has to fit the chip. These SoCs use it:
 | Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>[-<board>]-nor.bin` | `-split` |
 | Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `u-boot-hi3519dv500-<board>-nor.bin` | `-split` |
 | Ingenic T10, T20, T21, T23, T30, T31, T40, T41 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` for the chip's grade (e.g. `u-boot-t31x-nor.bin`); it reads 2 MiB from `0x50000`, which the split kernel fits | `-split` |
+| NT98562, NT98566 | 256K boot + 64K env | `0x50000` | the camera's own Xiongmai U-Boot, set up as in [Installation on Novatek](install-novatek.md#initial-device-firmware-update-spi-nor), or `u-boot-<soc>-nor.bin` | `-split` |
 
 Until 2026-11-21 most of these boards also published the fixed-slot package,
 `openipc.<soc>-nor-<variant>.tgz`, beside the split one. OpenIPC/firmware#2919
