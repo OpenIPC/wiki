@@ -92,11 +92,13 @@ OpenIPC's U-Boot has to include
 this board stops after `Starting kernel ...`.
 
 The `u-boot-xm8536d-nor.bin` in OpenIPC's
-[latest release](https://github.com/OpenIPC/firmware/releases/tag/latest) has
-it since 13 December 2026 (`U-Boot 2022.10-g2e82d6d4`). The one released on 8
-December (`U-Boot 2022.10-g07f846c3`) does not, so do not use an older
-download. `strings u-boot-xm8536d-nor.bin | grep "U-Boot 2022"` shows the
-version.
+[latest release](https://github.com/OpenIPC/firmware/releases/tag/latest) (the
+same file is in OpenIPC/u-boot's
+[xiongmai release](https://github.com/OpenIPC/u-boot/releases/tag/xiongmai))
+has it since 13 December 2026. The one released on 8 December
+(`U-Boot 2022.10-g07f846c3`) does not, so do not use an older download. The
+build of 22 December (`U-Boot 2022.10-g8f27f49b`) runs on the board tested.
+`strings u-boot-xm8536d-nor.bin | grep "2022.10"` shows the version.
 
 Build both on Debian or Ubuntu. U-Boot needs an ARM cross-compiler
 (`gcc-arm-linux-gnueabi`):
@@ -179,6 +181,45 @@ Notes:
   as was done here. Writing the image above with a programmer has not been
   tried yet.
 
+## Updating U-Boot on an installed board
+
+`sysupgrade` writes only the kernel and the root filesystem, never U-Boot. A
+newer U-Boot can be written from the running system. Back up the boot and
+environment partitions to a PC first. If the write fails, the board needs the
+SPI programmer and that backup to boot again.
+
+```sh
+# on the PC
+ssh root@<recorder> 'cat /dev/mtd0' > mtd0-boot.bin
+ssh root@<recorder> 'cat /dev/mtd1' > mtd1-env.bin
+ssh root@<recorder> 'cat > /tmp/u-boot-xm8536d-nor.bin' < u-boot-xm8536d-nor.bin
+# on the recorder
+flashcp -v /tmp/u-boot-xm8536d-nor.bin /dev/mtd0
+reboot
+```
+
+`flashcp` erases, writes and reads the partition back. The environment
+partition is not touched, so the settings stay.
+
+U-Boot builds since 13 December keep a boot counter at the end of the RAM. If
+the system fails to come up twice in a row (`bootlimit=2`), U-Boot looks for
+a recovery script on the network and then starts a failsafe system with only
+the network and SSH. The image's `S99bootok` clears the counter once the
+system has run for about 16 seconds. After the update, `cat /proc/cmdline`
+shows `bootcount=` and `ramoops.` entries.
+
+U-Boot finds the kernel and the root filesystem on the flash at every boot
+and sets `mtdparts` from them, so resetting its environment to the defaults
+does not stop the board from booting. A reset does lose the board's own
+values, such as `ethaddr` (the MAC address) and `extras`. Write them down
+first (`fw_printenv`) and set them again with `fw_setenv`.
+
+The update itself was done on the board tested (22 December build, counter
+cleared after boot). The failsafe path and an environment reset were not
+tried there: the two paragraphs above come from U-Boot's source
+(`shared/common/openipc.c` on OpenIPC/u-boot's `openipc` branch) and the
+image's scripts.
+
 ## Formatting a disk
 
 Until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
@@ -200,7 +241,7 @@ fixes and not checked again with that image.
 
 | What | Works? | In OpenIPC's image? |
 |------|--------|---------------------|
-| Booting from flash, keeping settings | yes | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
+| Booting from flash, keeping settings | yes (with the U-Boot of 22 December) | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
 | Ethernet | yes | yes |
 | SATA disk | yes | yes, in images built since 13 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
 | USB | yes (a USB mouse and keyboard) | yes, in images built since 21 December ([firmware#3309](https://github.com/OpenIPC/firmware/pull/3309), with [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119)) |
