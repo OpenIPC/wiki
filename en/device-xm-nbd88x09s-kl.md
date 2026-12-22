@@ -4,9 +4,10 @@
 A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
 OpenIPC runs on it from its own flash, with OpenIPC's U-Boot, and its image
 includes [vigil](https://github.com/OpenIPC/vigil), the recorder application.
-The image cannot show cameras on the recorder's screen yet, and it does not
-have the latest USB and HDMI fixes: see [Status](#status) before you replace
-the stock firmware. Installing needs an SPI programmer.
+Images built since 21 December 2026 also have vigil's decoder for this chip,
+so they show cameras on the recorder's screen, and the USB and HDMI fixes.
+The decoder is new: see [Status](#status) before you replace the stock
+firmware. Installing needs an SPI programmer.
 
 The board's test reports are in
 [OpenIPC/firmware#3112](https://github.com/OpenIPC/firmware/issues/3112).
@@ -113,26 +114,34 @@ make BOARD=xm8536d_lite
 cd ..
 ```
 
-Then put them into one 8 MB image:
+The firmware build makes `firmware.bin`: the kernel, then the root filesystem
+at the next 64 KiB boundary. This is OpenIPC's split NOR layout. The kernel
+finds its root filesystem inside `firmware.bin` by itself, and keeps the
+settings (`rootfs_data`) in the rest of the chip. The image in the latest
+release, `openipc.xm8536d-nor-lite-split.tgz`, holds the same file as
+`firmware.bin.xm8536d`. Put U-Boot and `firmware.bin` into one 8 MB image:
 
 | Contents                             | Offset   | Maximum size |
 |--------------------------------------|----------|--------------|
 | `u-boot-xm8536d-nor.bin`             | 0x000000 | 256K         |
 | U-Boot environment, left erased      | 0x040000 | 64K          |
-| `uImage`                             | 0x050000 | 2048K        |
-| `rootfs.squashfs`                    | 0x250000 | 5120K        |
-| settings (`rootfs_data`), left erased| 0x750000 | 704K         |
+| `firmware.bin`                       | 0x050000 | 7872K        |
+| settings (`rootfs_data`), left erased| after `firmware.bin` | the rest |
 
 ```sh
 head -c 8388608 /dev/zero | tr '\0' '\377' > nor.bin
 dd if=u-boot/output/u-boot-xm8536d-nor.bin of=nor.bin conv=notrunc
-dd if=firmware/output/images/uImage of=nor.bin bs=64K seek=5 conv=notrunc
-dd if=firmware/output/images/rootfs.squashfs of=nor.bin bs=64K seek=37 conv=notrunc
-ls -l nor.bin u-boot/output/*.bin firmware/output/images/
+dd if=firmware/output/images/firmware.bin of=nor.bin bs=64K seek=5 conv=notrunc
+ls -l nor.bin u-boot/output/*.bin firmware/output/images/firmware.bin
 ```
 
 Check in the listing that each file fits its maximum size and that `nor.bin` is
-exactly 8388608 bytes.
+exactly 8388608 bytes. The image of 22 December 2026 has a 6592K
+`firmware.bin`, which leaves 1280K for settings.
+
+Earlier versions of this page put the kernel and the root filesystem into
+fixed slots of 2048K and 5120K. Current root filesystems no longer fit 5120K
+(5181K on 22 December), so use `firmware.bin`.
 
 ## Installing with an SPI programmer
 
@@ -161,9 +170,14 @@ Notes:
   Nothing tested so far needs it.
 - The image has no USB Wi-Fi support: it was left out to make room for vigil in
   8 MB.
-- The released `openipc.xm8536d-nor-lite-split.tgz` includes vigil too, but
-  packs the kernel and root filesystem differently. It has **not been tried on
-  this board**.
+- On the board tested, the image of 22 December was installed with
+  `sysupgrade` over an earlier OpenIPC install that used the old fixed slots,
+  not with a programmer. A current `sysupgrade` moved it to the split layout
+  and changed U-Boot's `mtdparts` to match. The board's own `sysupgrade` was
+  older, so a copy of master's was run, with `-z` and with `--archive=`
+  pointing at the release's `.tgz`. Its `-n` option also wipes the settings,
+  as was done here. Writing the image above with a programmer has not been
+  tried yet.
 
 ## Formatting a disk
 
@@ -179,34 +193,46 @@ mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /
 
 ## Status
 
-As of 18 December 2026. "Works" is what was seen on one board, with test
-builds; OpenIPC's own image with vigil has not been booted on it yet.
+As of 22 December 2026. "Works" is what was seen on one board. OpenIPC's
+image of 22 December (`nightly-20261222-ecdf768`) was booted on it that day;
+"with test builds" marks what was seen only with earlier builds of the same
+fixes and not checked again with that image.
 
 | What | Works? | In OpenIPC's image? |
 |------|--------|---------------------|
 | Booting from flash, keeping settings | yes | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
 | Ethernet | yes | yes |
 | SATA disk | yes | yes, in images built since 13 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
-| USB | yes, with a fix | not yet: [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119) |
-| HDMI and VGA output, 1080p | yes | yes |
-| HDMI at 1440x900 and 1280x1024 | yes, with a fix | not yet: [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124) |
-| HDMI and VGA at 1024x768 and 800x600 | yes, with a fix (VGA retested with it; the monitor may need its auto adjust) | not yet: openxiongmai#124; vigil does not offer these two |
-| Sound, line output | yes | yes |
-| Sound, HDMI | yes, with a fix | not yet: [openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123) |
-| Microphone input | partly: it can lock up when something is plugged in | yes |
-| vigil: recording cameras, menus on the screen, mouse pointer | yes | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
-| vigil: showing cameras and recordings on the screen | partly | no: the decoder is still being written |
+| USB | yes (a USB mouse and keyboard) | yes, in images built since 21 December ([firmware#3309](https://github.com/OpenIPC/firmware/pull/3309), with [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119)) |
+| HDMI and VGA output, 1080p | yes (VGA with test builds) | yes |
+| HDMI at 1440x900 and 1280x1024 | yes, with test builds | yes, in images built since 21 December ([openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124)) |
+| HDMI and VGA at 1024x768 and 800x600 | yes, with test builds (VGA retested; the monitor may need its auto adjust) | the fix is, since 21 December (openxiongmai#124); vigil does not offer these two |
+| Sound, line output | yes, with test builds | yes |
+| Sound, HDMI | yes, with test builds | yes, in images built since 21 December ([openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123)) |
+| Microphone input | partly, with test builds: it can lock up when something is plugged in | yes |
+| vigil: recording cameras, menus on the screen, mouse pointer | yes (recording with test builds) | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
+| vigil: showing cameras live on the screen | partly (see below) | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
+| vigil: playing recordings on the screen | not tried yet with vigil's decoder | yes, the same decoder |
 
-The three openxiongmai fixes were merged on 14 December 2026. The firmware
-still builds an older openxiongmai: they arrive when
-`XIONGMAI_OPENSDK_DVR_VERSION` in
-[xiongmai-opensdk-dvr.mk](https://github.com/OpenIPC/firmware/blob/master/general/package/xiongmai-opensdk-dvr/xiongmai-opensdk-dvr.mk)
-is no longer `628aa8b`.
+The openxiongmai fixes reached the firmware on 21 December 2026:
+[firmware#3309](https://github.com/OpenIPC/firmware/pull/3309) moved
+`XIONGMAI_OPENSDK_DVR_VERSION` to `a351a33b`. vigil's decoder was merged the
+same day, and the firmware builds vigil's newest `main`. Since
+[firmware#3327](https://github.com/OpenIPC/firmware/pull/3327) (22 December),
+`xm8536d_lite` is built every night instead of only on Sundays. The image in
+the latest release from 22 December has all of them.
 
 Known limits:
 
-- **Cameras on the screen:** vigil's tiles stay black without the decoder. The
-  version in development shows H.265 cameras on this board, with some freezes.
+- **Cameras on the screen:** vigil's decoder is new, and its open problems are
+  tracked in [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100).
+  With the image of 22 December and three cameras, these were shown: one H.265
+  camera's 2560x1440 main stream and 1024x576 sub-stream, another H.265
+  camera's 640x360 sub-stream, and an H.264 camera's 640x360 sub-stream.
+  The H.264 camera's tile flickers on its top row. A 640x360 H.265 sub-stream
+  that the camera codes as 640x368 and crops (an OpenIPC camera on a
+  FH8852V200) stays black; set that camera's sub-stream to a size whose
+  height is a multiple of 16, such as 1024x576.
 - **Automatic resolution:** the EDID reads as zeros with the three screens
   tried, so vigil's "auto" falls back to 1280x720. Choose the resolution in the
   menu.
