@@ -25,8 +25,8 @@ bootloader step. After that, updates come from the releases with `sysupgrade`.
 - a microSD card, 64 MB or larger, formatted FAT32;
 - a **stable power source**. The last thing written is the bootloader, and an
   interruption there leaves the camera without one. A power bank is a good idea;
-- a phone or a laptop to configure the camera from — the image raises an
-  onboarding access point on the first boot (see *First boot*).
+- a phone or a laptop to configure the camera from — the image raises a
+  setup access point on the first boot (see [Setup access point](setup-access-point.md)).
 
 ### 1. Prepare the card
 
@@ -66,7 +66,7 @@ do.
 `ppsMmcTool.txt` — one line, CRLF line ending:
 
 ```
-style=upgrade,,writeAddr=0,,password=nothing,,writeLen=0,,fileName=env_migrate;env import 81000000;run fcmd,,
+style=upgrade,,writeAddr=0,,password=nothing,,writeLen=0,,fileName=env_migrate;env import 81000000 0x10d;run fcmd,,
 ```
 
 `env_migrate` — one line:
@@ -74,6 +74,14 @@ style=upgrade,,writeAddr=0,,password=nothing,,writeLen=0,,fileName=env_migrate;e
 ```
 fcmd=sf probe;fatload mmc 0 0x82000000 firmware.bin.ak3918av100;sf erase 0x50000 0x7b0000;sf write 0x82000000 0x50000 ${filesize};fatload mmc 0 0x83000000 u-boot-ak3918av100-nor.bin;sf erase 0x0 0x40000;sf write 0x83000000 0x0 ${filesize};sf erase 0x40000 0x10000;reset
 ```
+
+The `0x10d` argument is the length of that `env_migrate` line in bytes
+(269 = `0x10d`). Without a size, the vendor U-Boot's `env import` reads until
+a newline followed by a zero byte, and with a CRLF file it keeps the CR as
+part of the last command (`reset`), so the script stops before rebooting.
+With the explicit size the line is read exactly as written, whatever line
+ending the editor saved. If you change the `env_migrate` line, update the
+size in `ppsMmcTool.txt` as well.
 
 The script erases the firmware area from `0x50000` to the end of the chip,
 writes the image there, then erases the 256-KiB boot area (`0x0`–`0x40000`,
@@ -111,8 +119,9 @@ power.
    **blue almost at once**.
 4. While the LED is blue, the writing is in progress: keep the power on.
 5. When the writing is done, the camera reboots by itself and starts its
-   first boot. Wait for the onboarding access point — `OpenIPC_XXXX`, with
-   the web interface at `http://192.168.42.1` (see *First boot*).
+   first boot. Wait for the setup access point — `OpenIPC_XXXX`, with
+   the web interface at `http://192.168.42.1` (see [Setup access
+   point](setup-access-point.md)).
 
 The bootloader is written **last** on purpose: if the power goes away before
 that step, the camera still has its original bootloader and the same card can
@@ -123,23 +132,30 @@ is already in flash. That is the usual reason "nothing happened".
 
 ### 3. First boot
 
-On the first boot the camera has no network configured. The image walks you
-through it with Wi-Fi onboarding: while the
-camera is still unclaimed, it raises an open access point — `OpenIPC_XXXX`,
-where `XXXX` are the last four hex digits of the camera's MAC address — and
-serves the web interface at `http://192.168.42.1` (a build may rename the
-network or move the address — the boot log then says which). Join it from a
-phone or a laptop, set the root password and the credentials of your home
-Wi-Fi, save, and reboot the camera. The `S41wlanap` script keeps the access
-point up for 900 seconds per power-up while the camera is unclaimed — that
-is, while its root password is still empty; once the camera is claimed, the
-access point lingers for a short grace period and goes away, whether or not
-the camera has joined a network.
+On the first boot the camera has no network configured. While it is
+unclaimed it raises an open setup access point — `OpenIPC_XXXX`, where
+`XXXX` are the last four hex digits of the camera's Wi-Fi MAC address — with
+the web interface at `http://192.168.42.1` (a build may rename the network
+or move the address — the boot log then says which). The full walkthrough,
+with screenshots, is in [Setup access point (Wi-Fi
+onboarding)](setup-access-point.md): join the access point, claim the camera
+with a root password, save your home Wi-Fi in the network settings, and
+reboot. The `S41wlanap` script keeps the access point up while a client is
+connected; it closes after 900 seconds without a client, and once the camera
+is claimed the open access point has a short grace period before it retires.
+If it closes before the camera has joined your Wi-Fi, power-cycle the camera
+to bring it back.
 
 The family image `ak3918av100_lite` has none of that: no onboarding, no
 Wi-Fi driver, so no access point comes up with it and Wi-Fi stays down. On a
 camera whose only network interface is Wi-Fi that means no network at all —
 install the oQo ICF001 image from step 1.
+
+Wi-Fi credentials can also be set by showing the camera a QR code when the
+firmware includes the QR scanner (the `quirc-openipc` package); see
+[Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
+The current oQo ICF001 lite image does not include that package, so use the
+setup access point above on this camera.
 
 Once the camera is on your network, take its address from the DHCP lease
 table of your router. The image also answers to `.local`
