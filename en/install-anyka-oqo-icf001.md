@@ -156,40 +156,11 @@ ICF001, `ak3918av100-mis4001` when `sensor` appears there), and before that —
 the build default name, `openipc-ak3918av100`. The current name is always in
 `/etc/hostname`.
 
-## 4. Updates
-
-```
-sysupgrade -k -r
-```
-
-`sysupgrade` downloads the image from the releases, verifies it and writes the
-kernel and rootfs while keeping the settings; the bootloader is not touched
-again. On the oQo ICF001 image the download URL is set by the `customizer.sh`
-script in the image, so `sysupgrade -k -r` keeps the camera on its own image.
-The family image is another case: on a camera whose only network is Wi-Fi, it
-aborts the update with `No Wi-Fi driver!` — it will not flash an image that
-would leave the camera without a network (see the warning in step 1).
-
 ## If something goes wrong
 
-- **The camera does not appear on the network.** Start with checks that need
-  no tools: the card is FAT32 and the files are in its root, reset was held
-  when power was applied (step 2), the LED turned blue, the power stayed on.
-  Then check the router's DHCP lease table — the camera may have joined
-  already.
-- **The camera did not reach the first boot.** Make sure the card carries the
-  oQo ICF001 image from step 1 — the family image has no first-boot
-  onboarding — and check that the `ppsMmcTool.txt` name and CRLF line ending
-  have not changed. Then repeat step 2 with the same card.
-- **The camera does not boot at all.** Repeat step 2 with the same card: the
-  script writes the bootloader last, so an interrupted installation still has
-  the loader that reads the card. Once the OpenIPC bootloader is in place, it
-  restores the kernel and rootfs itself — from `firmware.bin.<soc>` on an SD
-  card or over the network (see [Failsafe mode and
-  recovery](failsafe-recovery.md)).
-- **The camera does not start and the card does not help.** The bootloader
-  itself is damaged; only an external SPI programmer can restore it — this is
-  beyond this guide.
+- **The camera does not start and the card does not help, and the LED does not
+  light blue or red.** The bootloader itself is damaged; only an external SPI
+  programmer can restore it — this is beyond this guide.
 
 ## Notes
 
