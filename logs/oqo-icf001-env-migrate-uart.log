@@ -1,0 +1,214 @@
+NbAak_fixed_clk_probe: parameters ok, nf=100 nr=1 nb=16 freq=400000000
+pll2 frequency out: 400MHz
+gclk frequency out: 200MHz
+
+
+U-Boot 2019.10.0-V4.0.21 (Apr 08 2024 - 14:15:57 +0800)
+
+CPU: 860MHz
+Boot mode: secure
+Model: EVB_CBD_AK3918AV100N_V1.0.0 board
+DRAM:  64 MiB
+ak_fixed_clk_probe: parameters ok, nf=100 nr=1 nb=16 freq=400000000
+ak_fixed_clk_probe pll2 has inited!
+pll2 frequency out: 400MHz
+gclk frequency out: 200MHz
+Flash: SF: Detected XM25QH64C with page size 256 Bytes, erase size 4 KiB, total 8 MiB
+8 MiB
+MMC:   ak3918av100_gpio_probe
+@get_card_status, card PLUGED
+mmc1@20108000: 0
+Loading Environment from SPI Flash... OK
+In:    uart0@20130000
+Out:   uart0@20130000
+Err:   uart0@20130000
+Net:   No ethernet found.
+reset key pressed!
+cmd:fatload mmc 0 0x81000000 ppsMmcTool.txt
+117 bytes read in 0 ms
+cmdBuf:fatload mmc 0 0x81000000 env_migrate;env import 81000000 0x10d;run fcmd
+271 bytes read in 1 ms (264.6 KiB/s)
+## Warning: defaulting to text format
+SF: Detected XM25QH64C with page size 256 Bytes, erase size 4 KiB, total 8 MiB
+7405568 bytes read in 0 ms
+SF: 8060928 bytes @ 0x50000 Erased: OK
+device 0 offset 0x50000, size 0x710000
+SF: 7405568 bytes @ 0x50000 Written: OK
+249780 bytes read in 1 ms (238.2 MiB/s)
+SF: 262144 bytes @ 0x0 Erased: OK
+device 0 offset 0x0, size 0x3cfb4
+SF: 249780 bytes @ 0x0 Written: OK
+SF: 65536 bytes @ 0x40000 Erased: OK
+resetting ...
+heartbeat = 1
+s�NbA
+
+U-Boot 2022.10-g59d0be5c (Dec 20 2026 - 06:02:18 +0000)
+
+CPU:   Anyka ak3918av100 (chip id 53533501), ASIC 200 MHz
+DRAM:  64 MiB
+MMC:   ak_mci: 0
+Loading Environment from SPIFlash... SF: Detected JEDEC 204017 with page size 256 Bytes, erase size 64 KiB, total 8 MiB
+*** Warning - bad CRC, using default environment
+
+In:    serial
+Out:   serial
+Err:   serial
+Card did not respond to voltage select! : -110
+Saving Environment to SPIFlash... Erasing SPI flash...Writing to SPI flash...done
+OK
+Automatic flash layout detection...
+Scanning 0x50000-0x450000 ...
+Found Kernel at 0x00050000
+Found RootFS at 0x00200000 (5462k)
+Net:   Could not get PHY for dwmac.20300000: addr -1
+Board Net Initialization Failed
+dwmac.20300000
+Warning: dwmac.20300000 (eth0) using random MAC address - <random-MAC>
+
+Hit Ctrl-C to stop autoboot:  1
+device 0 offset 0x50000, size 0x1b0000
+SF: 1769472 bytes @ 0x50000 Read: OK
+## Booting kernel from Legacy Image at 82000000 ...
+   Image Name:   Linux-4.4.282-ak3918av100
+   Image Type:   ARM Linux Kernel Image (uncompressed)
+   Data Size:    1742843 Bytes = 1.7 MiB
+   Load Address: 80008000
+   Entry Point:  80008040
+   Verifying Checksum ... OK
+   Loading Kernel Image
+
+Starting kernel ...
+
+Uncompressing Linux... done, booting the kernel.
+Booting Linux on physical CPU 0x0
+Linux version 4.4.282 (runner@ip-10-0-139-216) (buildroot-gcc-13.3.0) #1 Mon Dec 21 20:25:15 UTC 2026
+CPU: ARM926EJ-S [41069265] revision 5 (ARMv5TEJ), cr=0005317f
+CPU: VIVT data cache, VIVT instruction cache
+Machine model: oQo ICF001 Tivi
+Memory policy: Data cache writeback
+ANYKA CPU AK3918AV100-C (ID 0x535335)
+Built 1 zonelists in Zone order, mobility grouping on.  Total pages: 16247
+Kernel command line: mem=65500K console=ttySAK0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi0.0:256k(boot),64k(env),1728k(kernel),5504k(rootfs),7232k@0x50000(firmware),-(rootfs_data) dtoverlay= bootcount=0x83fff000 ramoops.mem_address=0x83ff7000 ramoops.mem_size=0x8000
+PID hash table entries: 256 (order: -2, 1024 bytes)
+Dentry cache hash table entries: 8192 (order: 3, 32768 bytes)
+Inode-cache hash table entries: 4096 (order: 2, 16384 bytes)
+Memory: 23960K/65500K available (3326K kernel code, 126K rwdata, 988K rodata, 156K init, 189K bss, 41540K reserved, 0K cma-reserved)
+Virtual kernel memory layout:
+    vector  : 0xffff0000 - 0xffff1000   (   4 kB)
+    fixmap  : 0xffc00000 - 0xfff00000   (3072 kB)
+    vmalloc : 0xc4000000 - 0xff800000   ( 952 MB)
+    lowmem  : 0xc0000000 - 0xc3ff7000   (  63 MB)
+    modules : 0xbf000000 - 0xc0000000   (  16 MB)
+      .text : 0xc0008000 - 0xc043ed54   (4316 kB)
+      .init : 0xc043f000 - 0xc0466000   ( 156 kB)
+      .data : 0xc0466000 - 0xc0485950   ( 127 kB)
+       .bss : 0xc0485950 - 0xc04b4d70   ( 190 kB)
+SLUB: HWalign=32, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS:160
+ak3918av100_fixed_clk: CPU(JCLK): 888(Mhz) 
+ak3918av100_fixed_clk: DDR2: 444(Mhz) 
+ak3918av100_fixed_clk: PLL2_GCLK: 200(Mhz) 
+ak-timer: ak_timer_init
+clocksource: ak_cs_timer: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 159271703898 ns
+sched_clock: 32 bits at 12MHz, resolution 83ns, wraps every 178956970966ns
+Calibrating delay loop... 442.36 BogoMIPS (lpj=2211840)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+CPU: Testing write buffer coherency: ok
+Setting up static identity map for 0x80008400 - 0x8000843c
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+futex hash table entries: 256 (order: -1, 3072 bytes)
+pinctrl core: initialized pinctrl subsystem
+NET: Registered protocol family 16
+DMA: preallocated 16 KiB pool for atomic coherent allocations
+ramoops: using module parameters
+console [pstore-1] enabled
+pstore: Registered ramoops as persistent store backend
+ramoops: attached 0x8000@0x83ff7000, ecc: 0/0
+On-chip L2 memory initialized
+ak-pinctrl 20170000.gpio: ak_pinctrl_probe 2327
+ak-pinctrl 20170000.gpio: gpio_base 0xf0170000 gpio_base_pa 0x20170000
+ak_pinctrl_probe irq: 16
+media: Linux media interface: v0.10
+Linux video capture interface: v2.00
+clocksource: Switched to clocksource ak_cs_timer
+NET: Registered protocol family 2
+IP idents hash table entries: 2048 (order: 2, 16384 bytes)
+TCP established hash table entries: 1024 (order: 0, 4096 bytes)
+TCP bind hash table entries: 1024 (order: 0, 4096 bytes)
+TCP: Hash tables configured (established 1024 bind 1024)
+UDP hash table entries: 256 (order: 0, 4096 bytes)
+UDP-Lite hash table entries: 256 (order: 0, 4096 bytes)
+NET: Registered protocol family 1
+AK Power Management, (c) 2021 ANYKA
+squashfs: version 4.0 (2009/01/31) Phillip Lougher
+jffs2: version 2.2. © 2001-2006 Red Hat, Inc.
+io scheduler noop registered (default)
+soc soc0: Anyka AK3918AV100 None detected
+AKxx uart driver init, (c) 2013 ANYKA
+20130000.uart0: ttySAK0 at MMIO 0x20130000 (irq = 11, base_baud = 12500000) is a AK
+console [ttySAK0] enabled
+201a0000.uart2: ttySAK2 at MMIO 0x201a0000 (irq = 25, base_baud = 12500000) is a AK
+Start to init Anyka SPI Flash...
+safety_region_register major:248
+
+init Anyka SPI Nand Flash driver
+SPI0 bus frequency is 66666666 HZ
+enter ak_spi_probe..., hw=c39bba10, hw->clk=c39c0c40
+spi0 hz is 66000000
+ak spiflash probe enter.
+akspi flash ID: 0x00204017
+spi0 hz is 50000000
+spiflash hz is 50000000
+ak-spiflash spi0.0: xm25qh64c (8192 Kbytes)
+split NOR layout: firmware at 0x50000 (mtdparts)
+spi0.0: split NOR layout, kernel 0x50000-0x200000, rootfs 0x200000-0x760000, rootfs_data from 0x760000
+Creating 6 MTD partitions on "spi0.0":
+0x000000000000-0x000000040000 : "boot"
+0x000000040000-0x000000050000 : "env"
+0x000000050000-0x000000800000 : "firmware"
+0x000000050000-0x000000200000 : "kernel"
+0x000000200000-0x000000760000 : "rootfs"
+0x000000760000-0x000000800000 : "rootfs_data"
+split NOR layout: root on mtdblock4
+Init AK SPI Flash finish.
+akspi master SPI0 initialize success, use for PIO mode.
+i2c /dev entries driver
+ak_wdt_init: watchdog register...
+NET: Registered protocol family 17
+sctp: Hash tables configured (established 512 bind 1024)
+hctosys: unable to open rtc device (rtc0)
+VFS: root=/dev/mtdblock3 ignored, the flash names its own root
+VFS: Mounted root (squashfs filesystem) readonly on device 31:4.
+devtmpfs: mounted
+Freeing unused kernel memory: 156K
+random: nonblocking pool is initialized
+jffs2: notice: (348) jffs2_build_xattr_subsystem: complete building xattr subsystem, 0 of xdatum (0 unchecked, 0 orphan) and 0 of xref (0 dead, 0 orphan) found.
+Saving 2048 bits of creditable seed for next boot
+Starting syslogd: OK
+Starting fake-hwclock: OK
+Starting klogd: OK
+Running sysctl: OK
+Starting pmsg log: OK
+Mounting debugfs...
+Run customizer script...
+Loading kernel modules...
+modprobe: module exfat not found in modules.dep
+Starting zram swap...
+Starting mdev...
+Starting network...
+Setting GPIO-98 to HI
+Starting ntpd: OK
+Starting dropbear: OK
+Starting crond: OK
+Loading vendor modules...
+anyka: Get data from ipcinfo and set SENSOR as mis4001
+Starting majestic: OK
+
+
+Welcome to OpenIPC
+
+openipc-ak3918av100 login: 
