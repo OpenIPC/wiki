@@ -154,8 +154,10 @@ install the oQo ICF001 image from step 1.
 Wi-Fi credentials can also be set by showing the camera a QR code when the
 firmware includes the QR scanner (the `quirc-openipc` package); see
 [Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
-The current oQo ICF001 lite image does not include that package, so use the
-setup access point above on this camera.
+The current oQo ICF001 lite image does not include that package yet:
+[OpenIPC/builder#335](https://github.com/OpenIPC/builder/pull/335) adds
+`BR2_PACKAGE_QUIRC_OPENIPC` to the oQo ICF001 profile. Until an image with it
+is built, use the setup access point above on this camera.
 
 Once the camera is on your network, take its address from the DHCP lease
 table of your router. The image also answers to `.local`
