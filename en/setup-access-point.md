@@ -34,11 +34,16 @@ point has no password.
 
 ![Phone asking whether to stay connected to a network without Internet access](../images/setup-ap-stay-connected.png)
 
+Before joining, it is best to switch off mobile data (cellular Internet)
+and any VPN on the phone or laptop. The camera's setup access point has
+no route to the outside Internet, and some phones refuse to keep or use a
+Wi-Fi network without Internet access, or send the browser through mobile
+data instead.
+
 The phone will usually warn that the network has **no Internet access**
-and may offer to switch back to mobile data. Choose **Stay connected**
-(and switch off mobile data or a VPN if the browser still will not open a
-local address). There is no Internet on this network yet — that is
-normal; the camera is the only device on it.
+and may offer to switch back to mobile data. Choose **Stay connected**.
+There is no Internet on this network yet — that is normal; the camera is
+the only device on it.
 
 The camera runs a DHCP server on this network and hands out addresses
 `192.168.42.10`–`192.168.42.50`. If the client does not get an address,
