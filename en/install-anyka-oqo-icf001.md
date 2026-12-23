@@ -73,6 +73,13 @@ style=upgrade,,writeAddr=0,,password=nothing,,writeLen=0,,fileName=env_migrate;e
 fcmd=sf probe;fatload mmc 0 0x82000000 firmware.bin.ak3918av100;sf erase 0x50000 0x7b0000;sf write 0x82000000 0x50000 ${filesize};fatload mmc 0 0x83000000 u-boot-ak3918av100-nor.bin;sf erase 0x0 0x40000;sf write 0x83000000 0x0 ${filesize};sf erase 0x40000 0x10000;reset
 ```
 
+The bootloader is written **last**: if the power goes away before that step,
+the camera still has its original bootloader and the same card can simply be
+used again.
+
+<details>
+<summary>How ppsMmcTool.txt and env_migrate work</summary>
+
 The `0x10d` argument is the length of that `env_migrate` line in bytes
 (269 = `0x10d`). Without a size, the vendor U-Boot's `env import` reads until
 a newline followed by a zero byte, and with a CRLF file it keeps the CR as
@@ -98,9 +105,12 @@ when it executes each command, so the written length always matches the file
 on the card. The bootloader has to fit the 256-KiB boot area, `0x0`–`0x40000`
 (its own `ubwrite` refuses anything larger; today's release is 249 780 bytes).
 
+</details>
+
 The card must be FAT32, with the files in its root; 64 MB or more is enough.
 The vendor U-Boot on the oQo ICF001 (2019.10.0-V4.0.21) honours this card
-layout.
+layout: the migration described here was run on a 16 GB microSDHC card
+(14.8 GiB FAT32; UHS-I, Class 10) and completed both `sf write` steps.
 
 ### 2. Flashing: vendor U-Boot → OpenIPC bootloader and firmware
 
@@ -118,13 +128,6 @@ power.
 4. While the LED is blue, the writing is in progress: keep the power on.
 5. When the writing is done, the camera reboots by itself and starts its
    first boot.
-
-The bootloader is written **last** on purpose: if the power goes away before
-that step, the camera still has its original bootloader and the same card can
-simply be used again.
-
-Without the reset held, the vendor U-Boot ignores the card and boots whatever
-is already in flash. That is the usual reason "nothing happened".
 
 ### 3. First boot
 
