@@ -20,6 +20,18 @@ the card replaces the vendor bootloader with the OpenIPC U-Boot and installs
 the OpenIPC firmware in the same go — there is no separate bootloader step.
 Further updates are delivered by `sysupgrade` from the releases.
 
+> [!WARNING]
+> **Read this before you install.**
+>
+> - **There is no usable picture yet.** With the current image the video shows
+>   vertical stripes instead of the scene. The work on it is in
+>   [OpenIPC/firmware#3185](https://github.com/OpenIPC/firmware/issues/3185);
+>   until it is fixed, install only if you want to test or develop.
+> - **There is no way back without a backup.** The installation overwrites the
+>   factory firmware, and the vendor does not publish it. To be able to return
+>   to it, [back up the whole flash](backup-stock-firmware.md) first; on this
+>   camera that means opening the case.
+
 ## What you need
 
 - a microSD card, 64 MB or larger, formatted FAT32;
@@ -57,9 +69,8 @@ leaves it without a network.
 `u-boot-ak3918av100-nor.bin` comes from the `latest` release of
 [OpenIPC/firmware](https://github.com/OpenIPC/firmware/releases/tag/latest):
 [u-boot-ak3918av100-nor.bin](https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-ak3918av100-nor.bin).
-`env_migrate` and `ppsMmcTool.txt` are two short text files from the kit of
-this guide; their contents are shown here in full, so you can check what they
-do.
+`env_migrate` and `ppsMmcTool.txt` are two short text files that you create
+yourself, with exactly the contents below.
 
 `ppsMmcTool.txt` — one line, CRLF line ending:
 
@@ -105,8 +116,7 @@ Both `sf write` commands take their length from `${filesize}`: `fatload` sets
 that variable to the size of the file it has just loaded, and it is
 substituted when each command executes, so the written length always matches
 the file on the card. The bootloader has to fit the 256-KiB boot area,
-`0x0`–`0x40000` (its own `ubwrite` refuses anything larger; today's release is
-249 780 bytes).
+`0x0`–`0x40000` (its own `ubwrite` refuses anything larger).
 
 </details>
 
@@ -114,6 +124,12 @@ The card must be FAT32, with the files in its root. The vendor U-Boot on the
 oQo ICF001 (2019.10.0-V4.0.21) supports a card with this layout: the migration
 described here was run on a SanDisk Ultra microSDHC UHS-I 16 GB Class 10 card
 (14.8 GiB FAT32) — both `sf write` steps succeeded.
+
+**Check the card before you power the camera on.** All four files must be in
+the root, copied completely and named exactly as above; Windows may hide an
+extra `.txt` at the end of a name. The script does not check for errors: if
+`u-boot-ak3918av100-nor.bin` is missing or misnamed, it can still erase the
+bootloader, and then only an external programmer can restore the camera.
 
 ## 2. Flashing: vendor U-Boot → OpenIPC bootloader and firmware
 
@@ -142,10 +158,12 @@ Wi-Fi driver (see the warning in step 1).
 Wi-Fi credentials can also be set by showing the camera a QR code when the
 firmware includes the QR scanner (the `quirc-openipc` package); see
 [Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
-The current oQo ICF001 lite image does not include that package yet:
-[OpenIPC/builder#329](https://github.com/OpenIPC/builder/pull/329) adds
-`BR2_PACKAGE_QUIRC_OPENIPC` to the oQo ICF001 profile. Until an image with it
-is built, use the setup access point.
+oQo ICF001 images built after
+[OpenIPC/builder#329](https://github.com/OpenIPC/builder/pull/329) (merged on
+23 December 2026) include that package, but the scanner reads the code from the
+camera's own picture, so do not count on it until
+[OpenIPC/firmware#3185](https://github.com/OpenIPC/firmware/issues/3185) is
+fixed. Until then, use the setup access point.
 
 Once the camera appears on your network, its address can be found in your
 router's DHCP lease table. The image also answers to `.local` names over mDNS

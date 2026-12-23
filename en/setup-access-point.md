@@ -23,8 +23,10 @@ the setup access point no longer starts.
 
 The setup access point is not present in every image: an image without the
 `openipc-wifi-ap` package, or a camera that is already claimed and configured,
-does not raise it. Do not hold the reset button while doing this: with it the
-bootloader enters the vendor firmware recovery mode instead of a normal boot.
+does not raise it. On a camera with an Ethernet port, it does not start while a
+network cable is connected. Do not hold the reset button while doing this: in
+images with the `reset-button` package, holding it for 15 seconds or longer is
+a factory reset.
 
 ## 1. Join the setup access point
 
