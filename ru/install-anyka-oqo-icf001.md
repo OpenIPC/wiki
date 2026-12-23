@@ -140,7 +140,7 @@ Wi-Fi-драйвера (см. предупреждение в шаге 1).
 прошивке есть сканер QR-кодов (пакет `quirc-openipc`): см. [Настройки
 Wi-Fi](wireless-settings.md#или-покажите-камере-qr-код). В текущем образе oQo
 ICF001 lite этого пакета пока нет: его добавляет в профиль oQo ICF001
-[OpenIPC/builder#335](https://github.com/OpenIPC/builder/pull/335)
+[OpenIPC/builder#329](https://github.com/OpenIPC/builder/pull/329)
 (`BR2_PACKAGE_QUIRC_OPENIPC`). Пока образ с ним не собран, используйте точку
 доступа первичной настройки.
 
