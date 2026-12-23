@@ -109,8 +109,9 @@ on the card. The bootloader has to fit the 256-KiB boot area, `0x0`–`0x40000`
 
 The card must be FAT32, with the files in its root; 64 MB or more is enough.
 The vendor U-Boot on the oQo ICF001 (2019.10.0-V4.0.21) honours this card
-layout: the migration described here was run on a 16 GB microSDHC card
-(14.8 GiB FAT32; UHS-I, Class 10) and completed both `sf write` steps.
+layout: the migration described here was run on a SanDisk Ultra
+microSDHC UHS-I 16 GB Class 10 card (14.8 GiB FAT32) and completed both
+`sf write` steps.
 
 ### 2. Flashing: vendor U-Boot → OpenIPC bootloader and firmware
 
