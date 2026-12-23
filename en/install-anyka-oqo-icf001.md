@@ -1,7 +1,7 @@
 # OpenIPC Wiki
 [Table of Content](../README.md)
 
-Installation on Anyka AK3918AV100 (oQo ICF001)
+Installation on oQo ICF001 (Anyka AK3918AV100)
 ===============================================
 
 This page is about the **oQo ICF001**: a camera on the Anyka **AK3918AV100N**
@@ -24,9 +24,7 @@ bootloader step. After that, updates come from the releases with `sysupgrade`.
 
 - a microSD card, 64 MB or larger, formatted FAT32;
 - a **stable power source**. The last thing written is the bootloader, and an
-  interruption there leaves the camera without one. A power bank is a good idea;
-- a phone or a laptop to configure the camera from — the image raises a
-  setup access point on the first boot (see [Setup access point](setup-access-point.md)).
+  interruption there leaves the camera without one. A power bank is a good idea.
 
 ### 1. Prepare the card
 
@@ -49,7 +47,7 @@ the only Anyka AK3918AV100 profile there: unpack it and take
 the devicetree of the board appended, padded to 64 KiB, and the squashfs right
 behind it — the kernel finds its root filesystem there. The image also carries
 what the family image does not: the board's Wi-Fi driver (RTL8733BU) and the
-onboarding (see *First boot*).
+first-boot onboarding.
 
 **Do not use the family image `ak3918av100_lite` on this camera.** It is a
 build for the vendor's reference board, the EVB: the EVB devicetree, no Wi-Fi
@@ -119,9 +117,7 @@ power.
    **blue almost at once**.
 4. While the LED is blue, the writing is in progress: keep the power on.
 5. When the writing is done, the camera reboots by itself and starts its
-   first boot. Wait for the setup access point — `OpenIPC_XXXX`, with
-   the web interface at `http://192.168.42.1` (see [Setup access
-   point](setup-access-point.md)).
+   first boot.
 
 The bootloader is written **last** on purpose: if the power goes away before
 that step, the camera still has its original bootloader and the same card can
@@ -132,19 +128,9 @@ is already in flash. That is the usual reason "nothing happened".
 
 ### 3. First boot
 
-On the first boot the camera has no network configured. While it is
-unclaimed it raises an open setup access point — `OpenIPC_XXXX`, where
-`XXXX` are the last four hex digits of the camera's Wi-Fi MAC address — with
-the web interface at `http://192.168.42.1` (a build may rename the network
-or move the address — the boot log then says which). The full walkthrough,
-with screenshots, is in [Setup access point (Wi-Fi
-onboarding)](setup-access-point.md): join the access point, claim the camera
-with a root password, save your home Wi-Fi in the network settings, and
-reboot. The `S41wlanap` script keeps the access point up while a client is
-connected; it closes after 900 seconds without a client, and once the camera
-is claimed the open access point has a short grace period before it retires.
-If it closes before the camera has joined your Wi-Fi, power-cycle the camera
-to bring it back.
+On the first boot the camera has no network configured. The setup access point
+and the first-boot Wi-Fi onboarding are described in [Setup access point (Wi-Fi
+onboarding)](setup-access-point.md).
 
 The family image `ak3918av100_lite` has none of that: no onboarding, no
 Wi-Fi driver, so no access point comes up with it and Wi-Fi stays down. On a
@@ -157,7 +143,7 @@ firmware includes the QR scanner (the `quirc-openipc` package); see
 The current oQo ICF001 lite image does not include that package yet:
 [OpenIPC/builder#335](https://github.com/OpenIPC/builder/pull/335) adds
 `BR2_PACKAGE_QUIRC_OPENIPC` to the oQo ICF001 profile. Until an image with it
-is built, use the setup access point above on this camera.
+is built, use the setup access point on this camera.
 
 Once the camera is on your network, take its address from the DHCP lease
 table of your router. The image also answers to `.local`
@@ -190,10 +176,10 @@ without network.
   held while the power was applied (step 2); the LED turned blue; the power
   stayed on. Then check the DHCP lease table of your router — the camera may
   have joined already.
-- **The access point does not appear.** Make sure the card carries the oQo
-  ICF001 image from step 1 — the family image raises no access point — and
-  that `ppsMmcTool.txt` kept its name and CRLF line ending. Then repeat
-  step 2 with the same card.
+- **The camera does not reach the first boot.** Make sure the card carries the
+  oQo ICF001 image from step 1 — the family image has no first-boot
+  onboarding — and that `ppsMmcTool.txt` kept its name and CRLF line ending.
+  Then repeat step 2 with the same card.
 - **The camera does not boot at all.** Repeat step 2 with the same card: the
   kit writes the bootloader last, so an interrupted installation still has the
   loader that reads the card. Once the OpenIPC bootloader is in place, it can

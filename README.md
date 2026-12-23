@@ -36,7 +36,7 @@ OpenIPC Wiki
 ### Installation
 
 - [Detailed installation guide](en/installation.md)
-- [Installation on Anyka AK3918AV100 (oQo ICF001)](en/install-anyka.md)
+- [Installation on Anyka oQo ICF001 (AK3918AV100)](en/install-anyka-oqo-icf001.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
 - [Installation on HiSilicon](https://openipc.org/cameras/vendors/hisilicon?ref=readme)
@@ -248,7 +248,7 @@ In Russian
 
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
-- [Установка на Anyka AK3918AV100 (oQo ICF001)](ru/install-anyka.md)
+- [Установка на Anyka oQo ICF001 (AK3918AV100)](ru/install-anyka-oqo-icf001.md)
 - [Настройка.](ru/configuration.md)
 - [Настройки Wi-Fi](ru/wireless-settings.md)
 - [Точка доступа первичной настройки (Wi-Fi онбординг)](ru/setup-access-point.md)
