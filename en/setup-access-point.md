@@ -5,104 +5,104 @@ Setup access point (Wi-Fi onboarding)
 =====================================
 
 Firmware built with the `openipc-wifi-ap` package (the `S41wlanap` script)
-gives a camera with no network yet its own temporary Wi-Fi access point.
-On a brand-new, unclaimed camera (no root password, no saved Wi-Fi
-credentials) it raises an open access point named `OpenIPC_XXXX`, where
-`XXXX` are the last four hex digits of the camera's Wi-Fi MAC address, and
-serves the setup page at `http://192.168.42.1`.
+gives a camera with no network yet its own temporary Wi-Fi access point. On a
+new camera that has not been claimed yet (root password not set, Wi-Fi
+credentials not saved) it raises an open access point named `OpenIPC_XXXX`,
+where `XXXX` are the last four hex digits of the camera's Wi-Fi MAC address,
+and serves the setup page at `http://192.168.42.1`.
 
-The access point is open by default (`wlanappass` can preselect a WPA2
-password). It stays up while a client is connected; after 900 seconds
-with no client attached it closes for that power-up. Once the camera is
-claimed (its root password is set), the open access point gets a short
-grace period — about three minutes — and then retires, so finish the
-Wi-Fi setup while it is up. If it closes before the camera has joined
-your Wi-Fi, power-cycle the camera (without holding reset) to bring it
-back for another try. On the next boot after the camera has joined a
-Wi-Fi network, the setup access point is not started.
+The access point is open by default; a WPA2 password can be preset with the
+`wlanappass` variable. It works while a client is connected; if there is no
+client for 900 seconds, it closes until the next power-up. After the camera is
+claimed (its root password is set), the open access point has a short grace
+period (about three minutes), after which it turns off, so finish setting up
+Wi-Fi while it is working. If it closed before the camera joined your Wi-Fi,
+turn the camera's power off and on again (without the reset button) to bring
+it up once more. On the next boot after the first successful Wi-Fi connection,
+the setup access point no longer starts.
 
-Not every image includes it: an image built without the `openipc-wifi-ap`
-package, or a camera that is already claimed and configured, has no setup
-access point. Do not hold the reset button while doing this: reset selects
-the vendor recovery/upgrade path instead of a normal boot.
+The setup access point is not present in every image: an image without the
+`openipc-wifi-ap` package, or a camera that is already claimed and configured,
+does not raise it. Do not hold the reset button while doing this: with it the
+bootloader enters the vendor firmware recovery mode instead of a normal boot.
 
 ## 1. Join the setup access point
 
 Power the camera up normally and wait for `OpenIPC_XXXX` to appear in the
-Wi-Fi list of a phone or a laptop. Join it — the default setup access
-point has no password.
+Wi-Fi list of a phone or a laptop. Join it — the standard access point is not
+password-protected.
 
 ![Phone asking whether to stay connected to a network without Internet access](../images/setup-ap-stay-connected.png)
 
-Before joining, it is best to switch off mobile data (cellular Internet)
-and any VPN on the phone or laptop. The camera's setup access point has
-no route to the outside Internet, and some phones refuse to keep or use a
-Wi-Fi network without Internet access, or send the browser through mobile
-data instead.
+Before joining, it is best to switch off mobile data (cellular Internet) and
+any VPN on the phone or laptop. The camera's setup access point has no route
+to the outside Internet, and some phones refuse to keep or use a Wi-Fi
+network without Internet access, or send the browser through mobile data
+instead.
 
-The phone will usually warn that the network has **no Internet access**
-and may offer to switch back to mobile data. Choose **Stay connected**.
-There is no Internet on this network yet — that is normal; the camera is
-the only device on it.
+The phone will usually warn that the network has **no Internet access** and
+may offer to switch back to mobile data. Choose **Stay connected**. There is
+no Internet on this network yet — that is normal; the camera is the only
+device on it.
 
-The camera runs a DHCP server on this network and hands out addresses
-`192.168.42.10`–`192.168.42.50`. If the client does not get an address,
-disconnect and reconnect; if you must set one by hand, use any other
-address in `192.168.42.0/24`, for example `192.168.42.2/24`.
+The camera hands out addresses via DHCP in the range `192.168.42.10`–`192.168.42.50`.
+If the client did not get an address, reconnect; if you are assigning an
+address manually, take any free one from `192.168.42.0/24`, for example
+`192.168.42.2/24`.
 
 ## 2. Claim the camera
 
-Open `http://192.168.42.1/` in the browser (type `http://` explicitly —
-a browser that tries `https://` will just hang) or go straight to
+Open `http://192.168.42.1/` in the browser (type `http://` explicitly — a
+browser that tries `https://` will not open the page) or go straight to
 `http://192.168.42.1/setup.html`.
 
-The first screen is the Majestic end-user licence agreement. Read it to
-the end and accept it if you agree — acceptance must be given by the
-camera's owner in person.
+The first screen is the Majestic end-user licence agreement. Read it to the
+end and accept it if you agree — acceptance must be given by the camera's
+owner in person.
 
 ![Setup page: the Majestic EULA](../images/setup-ap-eula.png)
 
-Then choose the camera's root password and submit **Set password and
-claim**. The password is used for the WebUI, SSH, RTSP and ONVIF; it must
-be at least 8 characters long. A password manager can generate it; keep it.
+Then set the camera's root password and press **Set password and claim**. The
+password is used for the WebUI, SSH, RTSP and ONVIF; it must be at least 8
+characters long. It can be generated by a password manager; keep it.
 
 ![Setup page: choosing the root password](../images/setup-ap-claim.png)
 
-The camera is now claimed and the live view opens. Do not be alarmed by
-the two banners: **Temporary access point active** and **No default
-gateway** are expected here — the camera is still on its own access
-point, without a router. The access point will stay for the claim grace
-period, so go on to the network settings without a long pause.
+The camera is claimed — live video from the camera opens. Do not be alarmed by
+the two warnings: **Temporary access point active** and **No default gateway**
+are expected here — the camera is still on its own access point, without a
+router. The access point will work for a few more minutes, so go on to the
+network settings without a long pause.
 
 ## 3. Configure your Wi-Fi
 
-Open **Network settings** (the button in the banner, or from the WebUI
-menu). Under **Wi-Fi network (`wlan0`)** enter your home network name and
-password — or press **Scan** and pick your network from the list. Leave
-**IP address** on **Automatic** unless you have a reason to use a static
-address.
+Open **Network settings** (the button in the warning or the WebUI menu item).
+Under **Wi-Fi network (`wlan0`)** enter your home network name and password —
+or press **Scan** and pick your network from the list. Leave the **IP
+address** field at **Automatic** unless you need a static address.
 
 ![Network settings: the Wi-Fi network fields](../images/setup-ap-network.png)
 
-Save the settings. The page says that the settings are waiting for a
-restart; restart the camera as prompted. The camera leaves the setup
-access point, joins your Wi-Fi and gets an address from your router's
-DHCP server. Find that address in the router's lease table, or use
-`openipc.local` / `<hostname>.local` over mDNS, and sign in with the root
-password you chose.
+Save the settings. The page will say that the settings are waiting for a
+restart; restart the camera as the page suggests. The camera leaves the setup
+access point, joins your Wi-Fi and gets an address from the router's DHCP
+server. Find this address in the router's DHCP-leases table or use the names
+`openipc.local` / `<hostname>.local` over mDNS and sign in to the web
+interface with the root password you set.
 
-If the setup access point disappears before you have saved your Wi-Fi
-settings, power-cycle the camera (no reset button) and repeat from step 1
-— it comes back until the camera has joined a Wi-Fi network once. A wrong
-Wi-Fi password behaves the same way.
+If the setup access point disappeared before you saved Wi-Fi, turn the
+camera's power off and on again (without reset) and repeat from step 1 — it
+comes back while the camera has not yet connected to Wi-Fi once. If the Wi-Fi
+password is wrong, the same happens.
 
-## Other ways to set Wi-Fi credentials
+## Other ways to set Wi-Fi
 
-- **QR code.** Firmware that includes the QR scanner (`quirc-openipc`)
-  package looks for a Wi-Fi QR code after boot: show it an OpenIPC
-  generator code or a phone's Wi-Fi share code; see [Wireless
-  settings](wireless-settings.md#or-show-the-camera-a-qr-code). Not every
-  image carries that package.
-- **Shell / U-Boot environment.** On a camera you already have a shell on,
-  `fw_setenv wlanssid ...` and `fw_setenv wlanpass ...` set the same
-  credentials; see [Wireless settings](wireless-settings.md).
+- **QR code.** Firmware with a QR-code scanner (the `quirc-openipc` package):
+  after boot the camera looks for a Wi-Fi QR code — show it a code from the
+  OpenIPC generator or a phone's "Share Wi-Fi" code; see [Wireless
+  settings](wireless-settings.md#or-show-the-camera-a-qr-code). The package is
+  not present in every image.
+- **Shell.** If the camera already has shell access (after the camera is
+  claimed), the same credentials are set with the commands `fw_setenv
+  wlanssid ...` and `fw_setenv wlanpass ...`; see [Wireless
+  settings](wireless-settings.md).
