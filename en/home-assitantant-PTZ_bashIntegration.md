@@ -157,7 +157,7 @@ chmod +x camara_scrip.sh
 ```
 Enter your camera data (name of before example c101)
 
-**Note:**  need to make a script for the other files (configuration.yml and scrips.yml)
+**Note:**  need to make a script for the other files (configuration.yml and scripts.yml)
 
 
 

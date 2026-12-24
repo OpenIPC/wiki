@@ -5,7 +5,7 @@ Supported Sensors
 -----------------
 
 Sensors are supported on per SoC family (per SDK) basis.
-To look up the list of supported sensors for your SoC you first need to detemine your SoC family, then check out the corresponding package.
+To look up the list of supported sensors for your SoC you first need to determine your SoC family, then check out the corresponding package.
 
 __Please note, that even if you see the driver that matches your sensor, it does not guarantee that the driver works as intended, 
 or even that it will be included with the final binary for that SoC. Some additional testing and tweaking may be needed.__

@@ -105,7 +105,7 @@ devmem 0x120c0018 32 0x1d02     # GPIO1_6 (GPIO14)
 devmem 0x120c001c 32 0x1402     # GPIO1_7 (GPIO15)
 ```
 
-Shortly after **Loading of kernel modules...** GPIO13 turns to HI (one of motors winding constantly powered), so maybe necesary turn it to LO:
+Shortly after **Loading of kernel modules...** GPIO13 turns to HI (one of motors winding constantly powered), so maybe necessary turn it to LO:
 ```sh
 gpio clear 13
 gpio unexport 13

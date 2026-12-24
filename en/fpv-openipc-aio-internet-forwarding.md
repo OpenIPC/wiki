@@ -1,5 +1,5 @@
 ## AIO Mario firmware update over usb via internet forwarding
-This method will work on Linux due to specific network commands. The key idea is to use the local PC as a network bridge betwen AIO board ethernet interface and your local internet interface.
+This method will work on Linux due to specific network commands. The key idea is to use the local PC as a network bridge between AIO board ethernet interface and your local internet interface.
 
 ## Steps
 1. Connect AIO Mario to USB
@@ -71,7 +71,7 @@ sudo iptables --table nat -A POSTROUTING -o $INTERNET_IF -j MASQUERADE
 ```
 This script will receive as input `$1` the AIO ethernet interface, and forward the traffic to `$2`.
 
-Enable IP forwading by editing `/etc/sysctl.conf` on your local PC and adding:
+Enable IP forwarding by editing `/etc/sysctl.conf` on your local PC and adding:
 ```
 net.ipv4.ip_forward = 1
 ```
@@ -98,7 +98,7 @@ nameserver 8.8.8.8
 nameserver 8.8.4.4
 ```
 
-11. Test internet acces. On AIO run `ping 8.8.8.8` and `ping openipc.org`:
+11. Test internet access. On AIO run `ping 8.8.8.8` and `ping openipc.org`:
 ```bash
 root@openipc-ssc338q:~# ping 8.8.8.8
 PING 8.8.8.8 (8.8.8.8): 56 data bytes

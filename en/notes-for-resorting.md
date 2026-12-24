@@ -196,7 +196,7 @@ if(pinfo->mem->start = 0x20250000 /* address i2c-2 */) {
 the OpenIPC. Allows porting stock Sofia functions to the target system without
 loading in the original firmware.
 
-[some tools for dissassembling](https://github.com/TekuConcept/ArmElfDisassembler)
+[some tools for disassembling](https://github.com/TekuConcept/ArmElfDisassembler)
 
 ## Docs on currently unsupported SoC:
 
