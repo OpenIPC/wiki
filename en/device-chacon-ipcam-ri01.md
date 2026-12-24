@@ -159,7 +159,7 @@ pps #
 
 This will write the entire flash to the mmc card in "raw mode" (no filesystem).
 
-**WARNING**: if you leave the card inserted in the camera, and it boots the original FW, the card will be formated and the backup lost!
+**WARNING**: if you leave the card inserted in the camera, and it boots the original FW, the card will be formatted and the backup lost!
   
 Then to save the dump to a file, insert the card in a system running linux and:
 ```

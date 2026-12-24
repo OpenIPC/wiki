@@ -4,7 +4,7 @@
 How to send files over UART
 ---------------------------
 
-If SD card reader failt and there is no network configured on your cam, you may need to send a new firmware over UART interface to update the camera.
+If SD card reader fails and there is no network configured on your cam, you may need to send a new firmware over UART interface to update the camera.
 
 ## Sender:
 

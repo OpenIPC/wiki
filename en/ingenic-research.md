@@ -32,18 +32,18 @@ Turn on LED, Dim ON: Set PWM Channel 3 enabled, Period to 1000000, min Duty 0, m
 
 ---
 
-#### Enable full engineering debuging  
+#### Enable full engineering debugging  
 
 Enable: Run `switch_debug on` to enable debugging  
-Disable: Run `switch debug off` or `switch_debug` to surpress debugging output
+Disable: Run `switch debug off` or `switch_debug` to suppress debugging output
 
-Enabling will enable **FULL** engineering debuging output in dmesg. 
+Enabling will enable **FULL** engineering debugging output in dmesg. 
 
 ---
 
 #### Dynamic Debugging
 
-Dynamic Debugging has been enabled on the Linux Kernel for the Ingenic platforms to surpress excess engineering debugging.
+Dynamic Debugging has been enabled on the Linux Kernel for the Ingenic platforms to suppress excess engineering debugging.
 
 https://www.kernel.org/doc/html/v4.14/admin-guide/dynamic-debug-howto.html
 
@@ -70,7 +70,7 @@ Example output:
 /mnt/mips/external_utilities/OpenIPC/openingenic/kernel/sensors/t31/gc2053/gc2053.c:1282 [sensor_gc2053_t31]gc2053_detect =p "-----%s: %d ret = %d, v = 0x%02x\012"
 ```
 
-`=_` means debugging output is `disabled`, while `=P` will indcate that debugging output is `enabled`.  
+`=_` means debugging output is `disabled`, while `=P` will indicate that debugging output is `enabled`.  
 
 Check `dmesg` for output
 
@@ -79,14 +79,14 @@ Note:  Some old kernel modules may complain about missing symbols relating to dy
 [    4.357160] sample_core: Unknown symbol __dynamic_dev_dbg (err 1)
 [    4.361299] sample_hal: Unknown symbol __dynamic_dev_dbg (err 1)
 ```
-To resolve this, make sure you update your entire OpenIPC installation to the latest versions after 10-20-2023, or try to update the individual kernel modules experiencing issues.  As a last restort, you can also disable `CONFIG_DYNAMIC_DEBUG` in your kernel config, but extensive testing has not shown this to be an issue.
+To resolve this, make sure you update your entire OpenIPC installation to the latest versions after 10-20-2023, or try to update the individual kernel modules experiencing issues.  As a last resort, you can also disable `CONFIG_DYNAMIC_DEBUG` in your kernel config, but extensive testing has not shown this to be an issue.
 
 ---
 
 #### Change sensor clock rate dynamically
 
 `echo "30000000" > /proc/jz/clock/cgu_cim/rate`  
-This may be used to change the MCLK clockrate setting for image sensors.  You can use this to get more bandwidth for higher resoluitons for FPS rates.
+This may be used to change the MCLK clockrate setting for image sensors.  You can use this to get more bandwidth for higher resolutions for FPS rates.
 
 ---
 

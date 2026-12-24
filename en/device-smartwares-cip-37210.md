@@ -189,7 +189,7 @@ fw_setenv wlanssid guest
 fw_setenv wlanpass guest-password
 ```
 
-You can check the settings as folows:
+You can check the settings as follows:
 ```sh
 fw_printenv wlandev
 fw_printenv wlanssid

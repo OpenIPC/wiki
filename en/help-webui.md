@@ -15,7 +15,7 @@ and then use it for the consecutive update.
 ### Web UI Development.
 
 If you want to help us with developing of the web interface for our
-firmware, here is what you need to know beforehands. Cameras are very
+firmware, here is what you need to know beforehand. Cameras are very
 limited in terms of space and performance. The only available option
 we have now in the firmware which is more or less suitable for dynamic
 generating of HTML pages is `haserl`, a fancy cousin of `ash` bent for

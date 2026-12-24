@@ -348,7 +348,7 @@ Add the following, but replace x.x.x.x with your system's network IP address:
 	}
 
 
-restart nginx to initate the changes
+restart nginx to initiate the changes
 
 `sudo systemctl restart nginx`
 
