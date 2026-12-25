@@ -397,6 +397,53 @@ Create automation → Edit in YAML**, without the leading `- `), with your own e
 ids. The script runs one rollout at a time, so leave the fleet's run room to finish
 before the canary's starts: about `minutes` per camera.
 
+#### Quiet while the schedule keeps up
+
+With a nightly published every day and the fleet a day behind the canary, every
+camera always has a newer build than the one it runs, and **Settings → Updates**
+always lists them all. This automation clears that up: whenever a camera is at most
+two days behind the latest build, it skips that build (Home Assistant's own **Skip**),
+so the camera shows as up to date. A camera that falls further behind, because its
+update failed or it missed a night, is not skipped and shows up again. A failed
+rollout is reported by the script's notification as well.
+
+```yaml
+- alias: OpenIPC firmware, quiet while within two days
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: &cams
+        - update.porch_firmware
+        - update.garage_firmware
+        - update.yard_firmware
+      attribute: latest_version
+    - trigger: state
+      entity_id: *cams
+      attribute: installed_version
+    - trigger: state
+      entity_id: *cams
+      to: "on"
+  conditions:
+    - condition: template
+      value_template: >-
+        {% set i = state_attr(trigger.entity_id, 'installed_version') | string
+                   | regex_findall('^nightly-(\\d{8})-') %}
+        {% set l = state_attr(trigger.entity_id, 'latest_version') | string
+                   | regex_findall('^nightly-(\\d{8})-') %}
+        {{ is_state(trigger.entity_id, 'on') and i | count == 1 and l | count == 1
+           and (strptime(l[0], '%Y%m%d') - strptime(i[0], '%Y%m%d')).days <= 2 }}
+  actions:
+    - action: update.skip
+      target:
+        entity_id: "{{ trigger.entity_id }}"
+```
+
+List every camera the schedule manages, the canary included. The days are read from
+the build names (`nightly-YYYYMMDD-...`), so a build of your own is never skipped.
+To see the skipped ones, choose **Show skipped updates** from the menu of
+**Settings → Updates**. To
+change the margin, change the `2`.
+
 The script finds each camera's status sensor by its entity id ending in
 `firmware_update_status`. If you rename that entity, keep the ending, or the script
 sees a refusal or a failure only as a camera that did not come back in time.
