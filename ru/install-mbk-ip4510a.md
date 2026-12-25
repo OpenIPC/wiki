@@ -28,13 +28,14 @@ IMX335. Статья общая минимум для двух торговых 
 ### Статус поддержки
 
 Плата поддерживается через Rockchip eMMC-таргет `rv1109_emmc_ultimate`
-(дерево устройств `rv1109-38x38-v10-emmc`). Архив
-`openipc.rv1109-emmc-ultimate.tgz` из
-[последнего релиза](https://github.com/OpenIPC/firmware/releases/tag/latest)
+(дерево устройств `rv1109-38x38-v10-emmc`). Образ
+`rv1109_ultimate_mbk-ip4510a-emmc.tgz` из
+[профиля builder](https://github.com/OpenIPC/builder/pull/300) (смержен)
 несёт полный стек: ядро с eMMC-фиксами, `majestic` с веб-интерфейсом,
 IQ-файл IMX335 и стек детекции объектов на встроенном NPU — для видео ничего
-дополнительно ставить не нужно. Корень ext4 собирается маленьким и при первой
-загрузке вырастает до полного раздела 736 МиБ.
+дополнительно ставить не нужно — плюс скрипты слотов (`S39slot`,
+`/usr/local/sbin/switch-to-vendor.sh`). Корень ext4 собирается маленьким и
+при первой загрузке вырастает до полного раздела 736 МиБ.
 
 Принятые пул-реквесты: [firmware#3115](https://github.com/OpenIPC/firmware/pull/3115)
 (eMMC-таргет и сборка `flash.fls`),
@@ -48,14 +49,7 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 отданы majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
 (авто-расширение корня и `alsa-utils`).
 
-Профиль устройства `rv1109_ultimate_mbk-ip4510a`
-([builder#300](https://github.com/OpenIPC/builder/pull/300), смержен)
-добавляет скрипты обслуживания слотов (`S39slot`,
-`/usr/local/sbin/switch-to-vendor.sh`) и публикует архив
-`rv1109_ultimate_mbk-ip4510a-emmc.tgz` с ними. В общем
-`openipc.rv1109-emmc-ultimate.tgz` скрипта `S39slot` нет; если ставите
-именно общий архив, после первой загрузки один раз вручную пометьте слот
-успешным — см. [ниже](#пометить-слот-успешным).
+
 
 ### Что нужно
 
@@ -76,11 +70,7 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 
 1. Откройте [последний релиз builder](https://github.com/OpenIPC/builder/releases/tag/latest)
    и скачайте `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. Это образ, собранный для
-   этой платы; в нём есть `S39slot` и скрипт переключения слотов. (Общий
-   `openipc.rv1109-emmc-ultimate.tgz` из
-   [релиза прошивки](https://github.com/OpenIPC/firmware/releases/tag/latest)
-   работает так же, но без `S39slot`; для него пометьте слот вручную, как
-   описано ниже.)
+   этой платы; в нём есть `S39slot` и скрипт переключения слотов.
 2. Распакуйте:
    ```sh
    tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz
@@ -138,40 +128,14 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
   `http://<адрес-камеры>/image.jpg` — должен отдаваться живой кадр.
 - `ipctool` по SSH должен показать `rv1109`, 512 МБ RAM и сенсор IMX335.
 
-### Пометить слот успешным
+### Флаг слота
 
-У вендорского загрузчика есть флаг «текущий слот исправен». Штатный
-установщик направляет загрузку в новый слот, но не помечает его *успешным* —
-и через несколько перезагрузок логика A/B-retry может вернуть камеру на
-вендорский слот. Образ `rv1109_ultimate_mbk-ip4510a-emmc.tgz` из профиля
-builder несёт `S39slot`, который делает это при каждой загрузке; в общем
-`openipc.rv1109-emmc-ultimate.tgz` его нет, поэтому для него поставьте флаг
-вручную один раз:
-
-```sh
-# С какого слота загрузились?
-grep -o 'slot_suffix=_[ab]' /proc/cmdline
-```
-
-Вендорская прошивка лежит в разделе 7 (`system_b`), если OpenIPC загрузился
-со слота A (`slot_suffix=_a`), и в разделе 6 (`system_a`), если со слота B
-(`slot_suffix=_b`):
-
-```sh
-case "$(cat /proc/cmdline)" in
-  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
-  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
-esac
-mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
-ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
-LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=now
-umount /mnt/vendor
-```
-
-Флаг сохраняется. В корень OpenIPC ничего не копируется: вендорский
-`updateEngine` запускается прямо с read-only вендорского слота — ровно эту
-команду выполняет `S39slot` из профиля builder при каждой загрузке.
+У вендорского загрузчика есть флаг «текущий слот исправен»; после нескольких
+неудачных загрузок он возвращается на вендорский слот. Скрипт `S39slot` в
+builder-образе при каждой загрузке помечает текущий слот OpenIPC успешным:
+монтирует вендорский слот read-only и запускает на месте вендорский
+`updateEngine --misc=now`, не копируя вендорские файлы в OpenIPC. Вручную
+ничего делать не нужно.
 
 ### Обновление OpenIPC позже
 
@@ -191,36 +155,26 @@ umount /mnt/vendor
   2. В вендорском веб-интерфейсе загрузите новый `flash.fls`. Установщик
      пишет неактивный слот (слот A, пока загружен вендорский слот B) и
      переключает загрузку на новый слот.
-  3. После перезагрузки в OpenIPC пометьте новый слот успешным так же, как
-     описано выше.
+  3. После перезагрузки в OpenIPC `S39slot` сам пометит новый слот успешным.
 - Установщик всегда пишет в неактивный слот, поэтому вендорский слот
   остаётся запасным, пока его самого не перезапишут.
 
 ### Возврат на вендорскую прошивку
 
-Если вендорский слот цел, переключите загрузку обратно: вендорский слот
-находится на `/dev/mmcblk0p7`, когда OpenIPC загрузился со слота A
-(`slot_suffix=_a`), и на `/dev/mmcblk0p6`, когда со слота B
-(`slot_suffix=_b`):
+Если вендорский слот цел, запустите скрипт из builder-образа:
 
 ```sh
-case "$(cat /proc/cmdline)" in
-  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
-  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
-esac
-mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
-ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
-LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
+/usr/local/sbin/switch-to-vendor.sh
 ```
 
-Камера перезагрузится в вендорскую прошивку (в профиле builder это
-`/usr/local/sbin/switch-to-vendor.sh`). Слот OpenIPC сохранит настройки, но
-повторная прошивка через вендорский веб-интерфейс перезапишет слот OpenIPC
-и потеряет их. Чтобы вернуться на слот OpenIPC без перепрошивки, сначала
-включите временный root-telnet в вендорской прошивке: из OpenIPC по SSH
-добавьте вызов `telnetd` в вендорский init-скрипт, переключитесь на
-вендорский слот и из его оболочки переключите загрузку обратно.
+Он монтирует вендорский слот read-only, запускает на месте
+`updateEngine --misc=other --reboot` и перезагружает камеру в вендорскую
+прошивку. Слот OpenIPC сохранит настройки, но повторная прошивка через
+вендорский веб-интерфейс перезапишет слот OpenIPC и потеряет их. Чтобы
+вернуться на слот OpenIPC без перепрошивки, сначала включите временный
+root-telnet в вендорской прошивке: из OpenIPC по SSH добавьте вызов `telnetd`
+в вендорский init-скрипт, переключитесь на вендорский слот и из его оболочки
+переключите загрузку обратно.
 
 1. Настройки вендора лежат в общем разделе `var`, который OpenIPC монтирует
    как `/mnt/mmcblk0p9` (проверьте по `blkid`, если имя другое). Сделайте
@@ -251,8 +205,7 @@ LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=othe
   ночного режима веб-интерфейса (`irCutPin1: 105`, `irCutPin2: 104` на этой
   плате) и один раз переключите ночной режим — дальше фильтром управляет
   majestic. В builder-образе эти пины и канал ИК-лампы уже прописывает
-  `customizer.sh`; заметка актуальна для общего образа или после сброса
-  настроек.
+  `customizer.sh`.
 - Используйте сборку от **2026-12-10 или новее**: в старых сборках majestic
   rv1126 был сбой в ночном режиме при включённой ИК-лампе
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).

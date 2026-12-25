@@ -28,12 +28,13 @@ Every step below works over the network.
 
 OpenIPC supports the board through the Rockchip eMMC target
 `rv1109_emmc_ultimate` (device tree `rv1109-38x38-v10-emmc`). The
-`openipc.rv1109-emmc-ultimate.tgz` asset in the
-[latest release](https://github.com/OpenIPC/firmware/releases/tag/latest)
-contains the full stack: kernel with the eMMC fixes, `majestic` with the web
+`rv1109_ultimate_mbk-ip4510a-emmc.tgz` image from the
+[builder profile](https://github.com/OpenIPC/builder/pull/300) (merged)
+carries the full stack: kernel with the eMMC fixes, `majestic` with the web
 UI, the IMX335 IQ file and the on-board NPU object-detection stack — no extra
-setup for video. The ext4 root filesystem is shipped small and grows to fill
-its 736 MiB partition on the first boot.
+setup for video — plus the slot scripts (`S39slot`,
+`/usr/local/sbin/switch-to-vendor.sh`). The ext4 root filesystem is shipped
+small and grows to fill its 736 MiB partition on the first boot.
 
 Relevant merged work: [firmware#3115](https://github.com/OpenIPC/firmware/pull/3115)
 (the eMMC target and `flash.fls` packaging),
@@ -47,13 +48,7 @@ frames),
 left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
 (rootfs auto-resize and `alsa-utils`).
 
-The device profile `rv1109_ultimate_mbk-ip4510a`
-([builder#300](https://github.com/OpenIPC/builder/pull/300), merged) adds the
-slot-maintenance scripts (`S39slot`, `/usr/local/sbin/switch-to-vendor.sh`) and publishes
-`rv1109_ultimate_mbk-ip4510a-emmc.tgz` with them. The generic
-`openipc.rv1109-emmc-ultimate.tgz` does not carry `S39slot`; when installing
-that one, do the one-time slot marking from
-[below](#mark-the-slot-successful) after the first boot.
+
 
 ### Requirements
 
@@ -74,11 +69,7 @@ that one, do the one-time slot marking from
 
 1. Go to the [builder's latest release](https://github.com/OpenIPC/builder/releases/tag/latest)
    and download `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. This is the image
-   built for this board; it carries `S39slot` and the slot switch script. (The
-   general `openipc.rv1109-emmc-ultimate.tgz` from the
-   [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest)
-   works the same but has no `S39slot`; mark the slot by hand as described
-   below.)
+   built for this board; it carries `S39slot` and the slot switch script.
 2. Unpack it:
    ```sh
    tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz
@@ -138,40 +129,14 @@ that one, do the one-time slot marking from
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
   sensor.
 
-### Mark the slot successful
+### Slot flag
 
-The vendor bootloader keeps a "current slot is good" flag. The stock installer
-points the boot at the newly written slot but nothing marks it *successful*,
-and after several reboots the A/B retry logic can switch the camera back to
-the vendor slot. The `rv1109_ultimate_mbk-ip4510a-emmc.tgz` builder image
-ships `S39slot`, which does this on every boot; the generic
-`openipc.rv1109-emmc-ultimate.tgz` does not, so for it set the flag once by
-hand:
-
-```sh
-# Which slot are we on?
-grep -o 'slot_suffix=_[ab]' /proc/cmdline
-```
-
-The vendor firmware sits on partition 7 (`system_b`) when OpenIPC booted
-from slot A (`slot_suffix=_a`), and on partition 6 (`system_a`) when it booted
-from slot B (`slot_suffix=_b`):
-
-```sh
-case "$(cat /proc/cmdline)" in
-  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
-  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
-esac
-mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
-ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
-LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=now
-umount /mnt/vendor
-```
-
-The flag persists. Nothing is copied into the OpenIPC root: the vendor
-`updateEngine` runs straight from the read-only vendor slot, and this is the
-same in-place command the builder profile's `S39slot` runs on every boot.
+The vendor bootloader keeps a "current slot is good" flag and falls back to
+the vendor slot after several unsuccessful boots. The `S39slot` script in
+the builder image marks the current OpenIPC slot successful on every boot:
+it mounts the vendor slot read-only and runs the vendor
+`updateEngine --misc=now` in place, without copying any vendor files into
+OpenIPC. Nothing needs to be done by hand.
 
 ### Updating OpenIPC later
 
@@ -191,33 +156,26 @@ same in-place command the builder profile's `S39slot` runs on every boot.
   2. In the vendor web interface, upload the new `flash.fls`. The installer
      writes the inactive slot (slot A while booted from vendor slot B) and
      points the boot back to it.
-  3. After the reboot into OpenIPC, mark the new slot successful exactly as
-     above.
+  3. After the reboot into OpenIPC, `S39slot` marks the new slot successful
+     automatically.
 - The installer always writes the inactive slot, so the vendor slot stays in
   place as the rescue as long as it is not overwritten itself.
 
 ### Going back to the vendor firmware
 
-If the vendor slot is still intact, switch the boot back to it. It is on
-`/dev/mmcblk0p7` when OpenIPC booted from slot A (`slot_suffix=_a`) and on
-`/dev/mmcblk0p6` when it booted from slot B (`slot_suffix=_b`):
+If the vendor slot is still intact, run the switch script from the builder
+image:
 
 ```sh
-case "$(cat /proc/cmdline)" in
-  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
-  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
-esac
-mkdir -p /mnt/vendor /dev/block/by-name
-mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
-ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
-LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
+/usr/local/sbin/switch-to-vendor.sh
 ```
 
-The camera reboots into the vendor firmware (the builder profile ships this
-switch as `/usr/local/sbin/switch-to-vendor.sh`). The OpenIPC slot keeps your settings, but
-flashing through the vendor web interface again overwrites the OpenIPC slot
-and loses them. To switch back to the OpenIPC slot without reflashing, enable
-a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
+It mounts the vendor slot read-only, runs `updateEngine --misc=other --reboot`
+in place and reboots into the vendor firmware. The OpenIPC slot keeps your
+settings, but flashing through the vendor web interface again overwrites the
+OpenIPC slot and loses them. To switch back to the OpenIPC slot without
+reflashing, enable a temporary root telnet in the vendor firmware first, from
+OpenIPC over SSH:
 
 1. The vendor settings partition is the shared `var` partition, mounted on
    OpenIPC as `/mnt/mmcblk0p9` (check the mount with `blkid` if the name
@@ -247,8 +205,7 @@ a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
   night position. Set the filter pins in the web interface night settings
   (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
   once; majestic then drives the filter itself. In the builder image
-  `customizer.sh` already seeds these pins and the lamp channel; the note is
-  for the generic firmware image or after a configuration reset.
+  `customizer.sh` already seeds these pins and the lamp channel.
 - Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
   builds could crash at night when the IR lamp is enabled
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
