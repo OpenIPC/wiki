@@ -204,6 +204,11 @@ camera comes back unclaimed.
   (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
   once; majestic then drives the filter itself. In the builder image
   `customizer.sh` already seeds these pins and the lamp channel.
+- Autofocus is not supported under OpenIPC: the lens driver (`lens_drv.ko`)
+  exists only in the vendor slot, and `majestic`/rkaiq has no working AF for
+  this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
+  its fixed/manual focus position; it can be moved in steps from the vendor
+  slot with the vendor `lensctl` tool.
 - Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
-  builds could crash at night when the IR lamp is enabled
+  builds could crash at night when the IR lamp was enabled
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
