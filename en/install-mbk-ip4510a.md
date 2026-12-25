@@ -179,9 +179,11 @@ same in-place command the builder profile's `S39slot` runs on every boot.
   [Upgrading firmware](sysupgrade.md).
 - Flashing a new `flash.fls` replaces the OpenIPC root filesystem, so it
   **erases the OpenIPC settings and the root password**. After the update the
-  camera comes back unclaimed and has to be set up again. Save your
-  configuration (`/etc/majestic.yaml`, the file-backed environment, etc.)
-  before updating.
+  camera comes back unclaimed and has to be set up again. Save
+  `/etc/majestic.yaml`, `/etc/mbk.env` and anything else you need off the
+  camera over SSH (for example
+  `ssh root@<camera> 'cat /etc/majestic.yaml' > majestic.yaml`) before
+  updating, and restore them afterwards.
 - The stock web interface runs only in the vendor slot, and it is the only
   flasher this camera has. To install a newer OpenIPC:
   1. Switch the camera to the vendor slot (see the next section).
@@ -243,7 +245,9 @@ a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
 - If daylight images come out **magenta**, the IR-cut filter is parked in the
   night position. Set the filter pins in the web interface night settings
   (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
-  once; majestic then drives the filter itself.
+  once; majestic then drives the filter itself. In the builder image
+  `customizer.sh` already seeds these pins and the lamp channel; the note is
+  for the generic firmware image or after a configuration reset.
 - Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
   builds could crash at night when the IR lamp is enabled
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
