@@ -110,6 +110,15 @@ Autofocus (draft PRs in progress):
    of minutes and find the camera again in the DHCP lease list (or at
    `192.168.1.10` if there is no DHCP server).
 
+> **Slow connection.** `flash.fls.rv1109` is about 54 MiB. If the camera is
+> reachable only through a slow VPN or WAN link, the stock web server may drop
+> the upload after about a minute: the web interface stops responding and the
+> camera reboots back into the stock firmware after several minutes. In that
+> case, upload the file from a host on the camera's local network (for
+> example, the local OpenWrt router): a LAN upload takes only seconds and
+> completes normally. After a successful upload the camera gets a DHCP
+> address, which may differ from the stock firmware's address.
+
 ### First boot and access
 
 - The camera gets its address over DHCP at boot. If no DHCP server answers
