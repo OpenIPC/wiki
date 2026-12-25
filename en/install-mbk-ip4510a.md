@@ -36,17 +36,14 @@ setup for video — plus the slot scripts (`S39slot`,
 `/usr/local/sbin/switch-to-vendor.sh`). The ext4 root filesystem is shipped
 small and grows to fill its 736 MiB partition on the first boot.
 
-Relevant merged work: [firmware#3115](https://github.com/OpenIPC/firmware/pull/3115)
-(the eMMC target and `flash.fls` packaging),
-[linux#379](https://github.com/OpenIPC/linux/pull/379) (ext4 `rootfstype` in
-the eMMC device tree), [firmware#3139](https://github.com/OpenIPC/firmware/pull/3139)
-(rv1126 family: Rockchip osdrv, majestic, IMX335 IQ),
-[linux#397](https://github.com/OpenIPC/linux/pull/397) (the 184 MiB ISP
-reserve on the rv1109 eMMC device tree — without it majestic receives no
-frames),
-[linux#396](https://github.com/OpenIPC/linux/pull/396) (IR-cut and IR lamp
-left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
-(rootfs auto-resize and `alsa-utils`).
+Relevant merged work:
+
+- https://github.com/OpenIPC/firmware/pull/3115 — eMMC target and `flash.fls` packaging
+- https://github.com/OpenIPC/linux/pull/379 — ext4 `rootfstype` in the eMMC device tree
+- https://github.com/OpenIPC/firmware/pull/3139 — rv1126 family: Rockchip osdrv, majestic, IMX335 IQ
+- https://github.com/OpenIPC/linux/pull/397 — 184 MiB ISP reserve on the rv1109 eMMC device tree — without it majestic receives no frames
+- https://github.com/OpenIPC/linux/pull/396 — IR-cut and IR lamp left to majestic
+- https://github.com/OpenIPC/firmware/pull/3141 — rootfs auto-resize and `alsa-utils`
 
 
 

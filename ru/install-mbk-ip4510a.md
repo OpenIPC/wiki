@@ -37,17 +37,14 @@ IQ-файл IMX335 и стек детекции объектов на встро
 `/usr/local/sbin/switch-to-vendor.sh`). Корень ext4 собирается маленьким и
 при первой загрузке вырастает до полного раздела 736 МиБ.
 
-Принятые пул-реквесты: [firmware#3115](https://github.com/OpenIPC/firmware/pull/3115)
-(eMMC-таргет и сборка `flash.fls`),
-[linux#379](https://github.com/OpenIPC/linux/pull/379) (`rootfstype=ext4` в
-eMMC-дереве устройств),
-[firmware#3139](https://github.com/OpenIPC/firmware/pull/3139) (семейство
-rv1126: Rockchip osdrv, majestic, IMX335 IQ),
-[linux#397](https://github.com/OpenIPC/linux/pull/397) (резерв 184 МиБ под
-ISP в дереве устройств rv1109 eMMC — без него majestic не получает кадров),
-[linux#396](https://github.com/OpenIPC/linux/pull/396) (IR-cut и ИК-лампа
-отданы majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
-(авто-расширение корня и `alsa-utils`).
+Принятые пул-реквесты:
+
+- https://github.com/OpenIPC/firmware/pull/3115 — eMMC-таргет и сборка `flash.fls`
+- https://github.com/OpenIPC/linux/pull/379 — `rootfstype=ext4` в eMMC-дереве устройств
+- https://github.com/OpenIPC/firmware/pull/3139 — семейство rv1126: Rockchip osdrv, majestic, IMX335 IQ
+- https://github.com/OpenIPC/linux/pull/397 — резерв 184 МиБ под ISP в дереве устройств rv1109 eMMC — без него majestic не получает кадров
+- https://github.com/OpenIPC/linux/pull/396 — IR-cut и ИК-лампа отданы majestic
+- https://github.com/OpenIPC/firmware/pull/3141 — авто-расширение корня и `alsa-utils`
 
 
 
