@@ -1,16 +1,18 @@
 # OpenIPC Wiki
 [Table of Content](../README.md)
 
-MBK-IP4510A (MVK-IP-4510-A)
+MBK-IP4510A / BS-F 015
 ---
 
 An outdoor bullet camera on the Rockchip RV1109 SoC with a Sony IMX335 5 MP
-sensor, sold as **MBK-IP4510A** (case marking `MBK-ip-4510A`, also listed as
-**MVK-IP-4510-A**; ODM HeroSpeed / Longse, board
-`LS-RV1126/1109-EMMC-3PHY-V1.0`). Stock firmware is Longse
-`v24.1.31.1_MBK_IP_4510_BASE`. The same board is also sold as **BS-F 015**
-(Cintron / BestIP, stock firmware `BS_F015_BASE_v24.1.25.2`); the same image
-and procedure were tested on it.
+sensor. This guide is shared by at least two trade names of the same board
+`LS-RV1126/1109-EMMC-3PHY-V1.0`:
+
+- **MBK-IP4510A** (case marking `MBK-ip-4510A`; ODM HeroSpeed / Longse, stock
+  firmware Longse `v24.1.31.1_MBK_IP_4510_BASE`);
+- **BS-F 015** (BestIP, stock firmware `BS_F015_BASE_v24.1.25.2`).
+
+The same image and procedure were tested on both boards.
 
 This camera is unlike most OpenIPC targets in two ways that shape the whole
 procedure:
