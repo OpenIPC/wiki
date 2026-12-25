@@ -2,9 +2,11 @@
 [Table of Content](../README.md)
 
 A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
-OpenIPC runs on it from its own flash, with OpenIPC's U-Boot. SATA and USB still
-need fixes that are not merged yet, and there is no released software that
-shows cameras on its screen: see [Status](#status) before you replace the stock
+OpenIPC runs on it from its own flash, with OpenIPC's U-Boot, and its image
+includes [vigil](https://github.com/OpenIPC/vigil), the recorder application.
+Images built since 21 December 2026 also have vigil's decoder for this chip,
+so they show cameras on the recorder's screen, and the USB and HDMI fixes.
+The decoder is new: see [Status](#status) before you replace the stock
 firmware. Installing needs an SPI programmer.
 
 The board's test reports are in
@@ -89,10 +91,14 @@ OpenIPC's U-Boot has to include
 [OpenIPC/u-boot#290](https://github.com/OpenIPC/u-boot/pull/290). Without it,
 this board stops after `Starting kernel ...`.
 
-> **Do not use the released `u-boot-xm8536d-nor.bin` before checking it.** The
-> one released on 8 December 2026 (`U-Boot 2022.10-g07f846c3`) does not have
-> the fix. `strings u-boot-xm8536d-nor.bin | grep "U-Boot 2022"` shows the
-> version.
+The `u-boot-xm8536d-nor.bin` in OpenIPC's
+[latest release](https://github.com/OpenIPC/firmware/releases/tag/latest) (the
+same file is in OpenIPC/u-boot's
+[xiongmai release](https://github.com/OpenIPC/u-boot/releases/tag/xiongmai))
+has it since 13 December 2026. The one released on 8 December
+(`U-Boot 2022.10-g07f846c3`) does not, so do not use an older download. The
+build of 22 December (`U-Boot 2022.10-g8f27f49b`) runs on the board tested.
+`strings u-boot-xm8536d-nor.bin | grep "2022.10"` shows the version.
 
 Build both on Debian or Ubuntu. U-Boot needs an ARM cross-compiler
 (`gcc-arm-linux-gnueabi`):
@@ -110,26 +116,34 @@ make BOARD=xm8536d_lite
 cd ..
 ```
 
-Then put them into one 8 MB image:
+The firmware build makes `firmware.bin`: the kernel, then the root filesystem
+at the next 64 KiB boundary. This is OpenIPC's split NOR layout. The kernel
+finds its root filesystem inside `firmware.bin` by itself, and keeps the
+settings (`rootfs_data`) in the rest of the chip. The image in the latest
+release, `openipc.xm8536d-nor-lite-split.tgz`, holds the same file as
+`firmware.bin.xm8536d`. Put U-Boot and `firmware.bin` into one 8 MB image:
 
 | Contents                             | Offset   | Maximum size |
 |--------------------------------------|----------|--------------|
 | `u-boot-xm8536d-nor.bin`             | 0x000000 | 256K         |
 | U-Boot environment, left erased      | 0x040000 | 64K          |
-| `uImage`                             | 0x050000 | 2048K        |
-| `rootfs.squashfs`                    | 0x250000 | 5120K        |
-| settings (`rootfs_data`), left erased| 0x750000 | 704K         |
+| `firmware.bin`                       | 0x050000 | 7872K        |
+| settings (`rootfs_data`), left erased| after `firmware.bin` | the rest |
 
 ```sh
 head -c 8388608 /dev/zero | tr '\0' '\377' > nor.bin
 dd if=u-boot/output/u-boot-xm8536d-nor.bin of=nor.bin conv=notrunc
-dd if=firmware/output/images/uImage of=nor.bin bs=64K seek=5 conv=notrunc
-dd if=firmware/output/images/rootfs.squashfs of=nor.bin bs=64K seek=37 conv=notrunc
-ls -l nor.bin u-boot/output/*.bin firmware/output/images/
+dd if=firmware/output/images/firmware.bin of=nor.bin bs=64K seek=5 conv=notrunc
+ls -l nor.bin u-boot/output/*.bin firmware/output/images/firmware.bin
 ```
 
 Check in the listing that each file fits its maximum size and that `nor.bin` is
-exactly 8388608 bytes.
+exactly 8388608 bytes. The image of 22 December 2026 has a 6592K
+`firmware.bin`, which leaves 1280K for settings.
+
+Earlier versions of this page put the kernel and the root filesystem into
+fixed slots of 2048K and 5120K. Current root filesystems no longer fit 5120K
+(5181K on 22 December), so use `firmware.bin`.
 
 ## Installing with an SPI programmer
 
@@ -156,15 +170,63 @@ Notes:
   DHCP address can change after a reboot. Look for it in your router.
 - `open_at24c` fails to load, because no such EEPROM answers on this board.
   Nothing tested so far needs it.
-- The released `openipc.xm8536d-nor-lite-split.tgz` packs the kernel and root
-  filesystem differently. It has **not been tried on this board**.
+- The image has no USB Wi-Fi support: it was left out to make room for vigil in
+  8 MB.
+- On the board tested, the image of 22 December was installed with
+  `sysupgrade` over an earlier OpenIPC install that used the old fixed slots,
+  not with a programmer. A current `sysupgrade` moved it to the split layout
+  and changed U-Boot's `mtdparts` to match. The board's own `sysupgrade` was
+  older, so a copy of master's was run, with `-z` and with `--archive=`
+  pointing at the release's `.tgz`. Its `-n` option also wipes the settings,
+  as was done here. Writing the image above with a programmer has not been
+  tried yet.
+
+## Updating U-Boot on an installed board
+
+`sysupgrade` writes only the kernel and the root filesystem, never U-Boot. A
+newer U-Boot can be written from the running system. Back up the boot and
+environment partitions to a PC first. If the write fails, the board needs the
+SPI programmer and that backup to boot again.
+
+```sh
+# on the PC
+ssh root@<recorder> 'cat /dev/mtd0' > mtd0-boot.bin
+ssh root@<recorder> 'cat /dev/mtd1' > mtd1-env.bin
+ssh root@<recorder> 'cat > /tmp/u-boot-xm8536d-nor.bin' < u-boot-xm8536d-nor.bin
+# on the recorder
+flashcp -v /tmp/u-boot-xm8536d-nor.bin /dev/mtd0
+reboot
+```
+
+`flashcp` erases, writes and reads the partition back. The environment
+partition is not touched, so the settings stay.
+
+U-Boot builds since 13 December keep a boot counter at the end of the RAM. If
+the system fails to come up twice in a row (`bootlimit=2`), U-Boot looks for
+a recovery script on the network and then starts a failsafe system with only
+the network and SSH. The image's `S99bootok` clears the counter once the
+system has run for about 16 seconds. After the update, `cat /proc/cmdline`
+shows `bootcount=` and `ramoops.` entries.
+
+U-Boot finds the kernel and the root filesystem on the flash at every boot
+and sets `mtdparts` from them, so resetting its environment to the defaults
+does not stop the board from booting. A reset does lose the board's own
+values, such as `ethaddr` (the MAC address) and `extras`. Write them down
+first (`fw_printenv`) and set them again with `fw_setenv`.
+
+The update itself was done on the board tested (22 December build, counter
+cleared after boot). The failsafe path and an environment reset were not
+tried there: the two paragraphs above come from U-Boot's source
+(`shared/common/openipc.c` on OpenIPC/u-boot's `openipc` branch) and the
+image's scripts.
 
 ## Formatting a disk
 
-The image's `mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot
-mount, until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
-is merged. Turning off the newer features works. This **erases** the partition,
-so check its name first:
+Until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
+is merged, **do not format a disk from vigil's Disk Manager**: the image's
+`mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot mount. Use this
+command instead, which turns the newer features off. It **erases** the
+partition, so check its name first:
 
 ```sh
 mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /dev/sda1
@@ -172,23 +234,52 @@ mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /
 
 ## Status
 
-As of December 2026, tested on one board:
+As of 22 December 2026. "Works" is what was seen on one board. OpenIPC's
+image of 22 December (`nightly-20261222-ecdf768`) was booted on it that day;
+"with test builds" marks what was seen only with earlier builds of the same
+fixes and not checked again with that image.
 
-| What | Works? | What it needs |
-|------|--------|---------------|
-| Booting from flash, keeping settings | yes | a U-Boot with [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) (merged) |
-| Ethernet | yes | - |
-| USB | with a fix | [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119), not merged yet |
-| SATA disk | with a fix | [linux#426](https://github.com/OpenIPC/linux/pull/426), not merged yet |
-| HDMI and VGA output, 1080p | yes | - |
-| HDMI at 1440x900, 1280x1024, 1024x768 and 800x600; VGA at 1024x768 and 800x600 | with a fix | [openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124), not merged yet |
-| Sound, line output | yes | - |
-| Sound, HDMI | with a fix | [openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123), not merged yet |
-| Microphone input | partly | it can lock up when something is plugged in |
-| Recording cameras with [vigil](https://github.com/OpenIPC/vigil) | in a test build | the firmware does not offer vigil for this board yet |
-| vigil's menus on the screen | in a test build | [vigil#68](https://github.com/OpenIPC/vigil/pull/68) (merged); the firmware does not offer vigil for this board yet |
-| Showing cameras on the screen | in a test build | a decoder program that is not published yet |
+| What | Works? | In OpenIPC's image? |
+|------|--------|---------------------|
+| Booting from flash, keeping settings | yes (with the U-Boot of 22 December) | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
+| Ethernet | yes | yes |
+| SATA disk | yes | yes, in images built since 13 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
+| USB | yes (a USB mouse and keyboard) | yes, in images built since 21 December ([firmware#3309](https://github.com/OpenIPC/firmware/pull/3309), with [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119)) |
+| HDMI and VGA output, 1080p | yes (VGA with test builds) | yes |
+| HDMI at 1440x900 and 1280x1024 | yes, with test builds | yes, in images built since 21 December ([openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124)) |
+| HDMI and VGA at 1024x768 and 800x600 | yes, with test builds (VGA retested; the monitor may need its auto adjust) | the fix is, since 21 December (openxiongmai#124); vigil does not offer these two |
+| Sound, line output | yes, with test builds | yes |
+| Sound, HDMI | yes, with test builds | yes, in images built since 21 December ([openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123)) |
+| Microphone input | partly, with test builds: it can lock up when something is plugged in | yes |
+| vigil: recording cameras, menus on the screen, mouse pointer | yes (recording with test builds) | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
+| vigil: showing cameras live on the screen | partly (see below) | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
+| vigil: playing recordings on the screen | not tried yet with vigil's decoder | yes, the same decoder |
 
-Choosing the resolution automatically does not work: the one TV tried did not
-answer the EDID request. 1024x768 and 800x600 did not display correctly on the
-VGA monitor tried.
+The openxiongmai fixes reached the firmware on 21 December 2026:
+[firmware#3309](https://github.com/OpenIPC/firmware/pull/3309) moved
+`XIONGMAI_OPENSDK_DVR_VERSION` to `a351a33b`. vigil's decoder was merged the
+same day, and the firmware builds vigil's newest `main`. Since
+[firmware#3327](https://github.com/OpenIPC/firmware/pull/3327) (22 December),
+`xm8536d_lite` is built every night instead of only on Sundays. The image in
+the latest release from 22 December has all of them.
+
+Known limits:
+
+- **Cameras on the screen:** vigil's decoder is new, and its open problems are
+  tracked in [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100).
+  With the image of 22 December and three cameras, these were shown: one H.265
+  camera's 2560x1440 main stream and 1024x576 sub-stream, another H.265
+  camera's 640x360 sub-stream, and an H.264 camera's 640x360 sub-stream.
+  The H.264 camera's tile flickers on its top row. A 640x360 H.265 sub-stream
+  that the camera codes as 640x368 and crops (an OpenIPC camera on a
+  FH8852V200) stays black; set that camera's sub-stream to a size whose
+  height is a multiple of 16, such as 1024x576.
+- **Automatic resolution:** the EDID reads as zeros with the three screens
+  tried, so vigil's "auto" falls back to 1280x720. Choose the resolution in the
+  menu.
+- **4K:** HDMI gives a signal at 4K30, but the video hardware fetches at most
+  2047 pixels a line, so a picture has to be scaled up. vigil offers up to
+  1080p60.
+- **Disks:** re-plugging the SATA data cable while recording worked; pulling
+  the power was not tested. One 3.0 Gbps disk (Samsung HM250HI) does not link
+  reliably, with the stock kernel either.

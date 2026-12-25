@@ -5,7 +5,7 @@ Help: U-Boot
 ------------
 
 ### Prepare the environment
-In booloader shell, check if `baseaddr` variable is already defined.
+In bootloader shell, check if `baseaddr` variable is already defined.
 
 ```bash
 printenv baseaddr
@@ -172,7 +172,7 @@ you still can upload a binary image onto camera and either run it, or save it
 into the flash memory. Here's how.
 
 First of all, you'll need to install `lrzsz` package on your desktop computer.
-I presume it runs Linux and preferrably of a Debian family, that'll be easier
+I presume it runs Linux and preferably of a Debian family, that'll be easier
 on examples. So, run this command to satisfy prerequisites:
 
 ```bash

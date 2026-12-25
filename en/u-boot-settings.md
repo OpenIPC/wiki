@@ -14,10 +14,10 @@ To be continued...
 Mandatory setting, available in all OpenIPC bootloaders
 
 ### gatewayip
-This is the camera's gateway IP address, Mostly used for when you are flasing using TFTP in U-Boot.
+This is the camera's gateway IP address, Mostly used for when you are flashing using TFTP in U-Boot.
 
 ### ipaddr
-This is the camera's IP address, Mostly used for when you are flasing using TFTP in U-Boot.
+This is the camera's IP address, Mostly used for when you are flashing using TFTP in U-Boot.
 
 ### netaddr_fallback
 The Ethernet port's address when it cannot get one by DHCP while Wi-Fi is configured.

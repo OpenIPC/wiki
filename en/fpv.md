@@ -29,7 +29,7 @@ If there are no such skills available or a person who does not want to learn, th
 
 You should have the following skills:
 * Connect to the IPcamera / NVR with SSH (Secure Shell)
-* Exchage files over SCP (Secure Copy)
+* Exchange files over SCP (Secure Copy)
 * Using [VIM Editor](https://github.com/vim/vim)
 * View the contents of a file using the CAT command
 * Skills in adapting or creating a bash script
@@ -180,7 +180,7 @@ sudo iwconfig wlan0 channel 14
 sudo ip link set wlan0 up
 ```
 * Make sure that the same frequency is set on the camera and desktop WiFi adapters via `iwconfig` command, if necessary change the frequency by editing `/etc/wfb.conf` on the camera (`channel` parameter) or `sudo iwconfig <adapter name> channel <number>` on the desktop.
-* Compile from source [WFB-ng](https://github.com/svpcom/wifibroadcast), __must use brunch stable__, copy the `./etc/gs.key` from the IP camera to the desktop and run receive `sudo ./wfb_rx -p 0 -u 5600 -K gs.key -i 7669206 wlan0`.
+* Compile from source [WFB-ng](https://github.com/svpcom/wifibroadcast), __must use branch stable__, copy the `./etc/gs.key` from the IP camera to the desktop and run receive `sudo ./wfb_rx -p 0 -u 5600 -K gs.key -i 7669206 wlan0`.
 * Check that the console output
 ```
 32168228	PKT	0:0:0:0:0:0
@@ -379,7 +379,7 @@ Our team has extensive experience in low latency media transmission (some projec
 - https://OpenIPC.org
 - https://github.com/OpenIPC
 
-### Usefull links
+### Useful links
 
 #### From Krzysztof Kuczek
 

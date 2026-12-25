@@ -36,6 +36,7 @@ OpenIPC Wiki
 ### Installation
 
 - [Detailed installation guide](en/installation.md)
+- [Installation on Anyka oQo ICF001 (AK3918AV100)](en/install-anyka-oqo-icf001.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
 - [Installation on MBK-IP4510A / MVK-IP-4510-A (Rockchip RV1109, eMMC)](en/install-mbk-ip4510a.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
@@ -78,6 +79,7 @@ OpenIPC Wiki
 - [Changing the SD card on a running camera](en/sd-card-swap.md)
 - [Is the SD card actually storing your footage?](en/sd-card-diagnostics.md)
 - [Web interface](en/web-interface.md)
+- [Setup access point (Wi-Fi onboarding)](en/setup-access-point.md)
 - [Two cameras, one scene: the other camera's picture on this one](en/two-cameras-one-scene.md)
 - [Factory reset and the unclaimed camera](en/first-boot.md)
 - [Upgrade firmware](en/sysupgrade.md)
@@ -250,8 +252,11 @@ In Russian
 
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
+- [Установка на Anyka oQo ICF001 (AK3918AV100)](ru/install-anyka-oqo-icf001.md)
 - [Установка OpenIPC на MBK-IP4510A / MVK-IP-4510-A (Rockchip RV1109, eMMC)](ru/install-mbk-ip4510a.md)
 - [Настройка.](ru/configuration.md)
+- [Настройки Wi-Fi](ru/wireless-settings.md)
+- [Точка доступа первичной настройки (Wi-Fi онбординг)](ru/setup-access-point.md)
 - [Сброс к заводским настройкам и «непринятая» камера](ru/first-boot.md)
 - [Аварийный режим (failsafe) и восстановление камеры](ru/failsafe-recovery.md)
 - [Переход между lite и ultimate без UART](ru/lite-ultimate-migration.md)

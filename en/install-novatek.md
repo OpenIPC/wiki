@@ -20,10 +20,14 @@ For NT98562 and NT98566 SoC boards (NOR and SPI NAND)
 - IMX415 (for example the XM IVG-N8S, NT98566) is in images built from
   2026-11-10 on, and is not detected on its own: set it once from Linux and
   reboot, see [Setting the sensor](#setting-the-sensor).
-- Images: `openipc.nt98562-nor-lite.tgz`, `openipc.nt98566-nor-lite.tgz`, and
-  `openipc.nt98566-nand-ultimate.tgz`. The NT98566 NOR and SPI NAND images have
-  been checked on hardware; the NT98562 NOR image is built from the same tree
-  but has not been tested on a camera yet. Reports are welcome.
+- Images: `openipc.nt98562-nor-lite-split.tgz`,
+  `openipc.nt98566-nor-lite-split.tgz`, and `openipc.nt98566-nand-ultimate.tgz`.
+  The NT98566 NOR and SPI NAND images have been checked on hardware; the NT98562
+  NOR image is built from the same tree but has not been tested on a camera yet.
+  Reports are welcome.
+- The NOR images use the [split layout](nor-split-layout.md): one
+  `firmware.bin.<soc>` instead of a separate kernel and root filesystem. The
+  older `openipc.<soc>-nor-lite.tgz` packages are no longer published.
 - OpenIPC U-Boot builds for these SoCs (`u-boot-nt98562-nor.bin`,
   `u-boot-nt98566-nor.bin`, `u-boot-nt98566-nand.bin`) are in the
   [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest),
@@ -41,40 +45,70 @@ You need a UART console and a TFTP server on the camera's network.
    boards cannot send a backup over the network, so use a programmer or the
    stock firmware's shell.
 2. Download the archive for your SoC, for example
-   https://github.com/OpenIPC/firmware/releases/download/latest/openipc.nt98562-nor-lite.tgz,
-   and put the `uImage.<soc>` and `rootfs.squashfs.<soc>` files from it in the
-   TFTP root.
+   https://github.com/OpenIPC/firmware/releases/download/latest/openipc.nt98562-nor-lite-split.tgz,
+   and put the `firmware.bin.<soc>` file from it in the TFTP root.
 3. Power the camera on while pressing Ctrl-C on the console until the
    `nvt@na51089:` prompt appears; the boot delay is zero, so a single key press
    is usually too late. Some vendor U-Boots print `Hit X to stop autoboot`, but
-   X does nothing there; Ctrl-C is the key. Then enter, with your own addresses
-   and SoC:
+   Ctrl-C is the key to use. If it asks for a password, see
+   [known bootloader passwords](help-uboot.md#known-bootloader-passwords).
+4. Note the camera's current settings, in case you want to go back:
+
+```
+printenv
+```
+
+5. Enter the following with your own addresses. The three lines that depend on
+   the camera are `soc`, `osmem` and `fwsize`:
+
+   | | `soc` | `osmem` |
+   |---|---|---|
+   | NT98562, 64 MB RAM | `nt98562` | `32M` |
+   | NT98566, 128 MB RAM | `nt98566` | `48M` |
+
+   | Flash | `fwsize` |
+   |---|---|
+   | 8 MB | `0x7b0000` |
+   | 16 MB | `0xfb0000` |
 
 ```
 setenv ipaddr 192.168.1.10
 setenv serverip 192.168.1.254
 setenv soc nt98562
 setenv osmem 32M
-setenv bootargs 'earlyprintk console=ttyS0,115200 mem=${osmem} panic=20 nprofile_irq_duration=on root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=spi_nor.0:64k(loader),256k(boot),2048k(kernel),5120k(rootfs),-(rootfs_data)'
-setenv bootcmd 'setenv setargs setenv bootargs ${bootargs};run setargs;sf probe 0;sf read 0x03100000 0x50000 0x200000;nvt_boot'
-setenv uk 'mw.b 0x01000000 ff 1000000;tftp 0x01000000 uImage.${soc} && sf probe 0 && sf erase 0x50000 0x200000 && sf write 0x01000000 0x50000 ${filesize}'
-setenv ur 'mw.b 0x01000000 ff 1000000;tftp 0x01000000 rootfs.squashfs.${soc} && sf probe 0 && sf erase 0x250000 0x500000 && sf write 0x01000000 0x250000 ${filesize}'
+setenv fwsize 0x7b0000
+setenv bootargs 'earlyprintk console=ttyS0,115200 mem=${osmem} panic=20 nprofile_irq_duration=on rootfstype=squashfs init=/init mtdparts=spi_nor.0:64k(loader),256k(boot),-(firmware)'
+setenv bootcmd 'setenv setargs setenv bootargs ${bootargs};run setargs;sf probe 0;sf read 0x03100000 0x50000 0x200000;sf read 0x03500000 0x50000 0x200000;nvt_boot'
+setenv uf 'mw.b 0x01000000 ff 1000000;tftp 0x01000000 firmware.bin.${soc} && sf probe 0 && sf erase 0x50000 ${fwsize} && sf write 0x01000000 0x50000 ${filesize}'
 saveenv
-run uk && run ur && reset
+run uf && reset
 ```
 
-   Each `run` must end with `Written: OK`. If a download or a write fails, the
-   line stops there: nothing more is erased and the camera does not reset. Fix
-   the TFTP side and run the line again.
-4. The settings partition still holds what the stock firmware left there and
-   has to be formatted once. A freshly flashed camera is unclaimed and has no
-   shell, so log in as `root` on the console or over SSH with no password,
-   answer the one-time setup prompt, and run `firstboot`. It formats the
-   partition and reboots.
-5. `firstboot` also erases the password you just set, so the camera comes back
-   unclaimed. Claim it for good: open its web page to set the root password and
-   accept the licence, or log in over SSH or the console again. See
-   [Factory reset and the unclaimed camera](first-boot.md).
+   The write must end with `Written: OK`. If the download fails, nothing is
+   erased and the camera does not reset: fix the TFTP side and run the last
+   line again. If the write fails, do not reset or power off; run it again.
+
+   `bootcmd` reads the kernel to two addresses on purpose. Which one `nvt_boot`
+   starts depends on the vendor U-Boot: `0x03100000` on some, `0x03500000` on
+   others. With only the first, the latter stop with
+   `Wrong Image Format for bootm command` and go back to the prompt.
+6. The kernel finds the root filesystem and the settings partition in the image
+   by itself, and says so on the console:
+
+```
+split NOR layout: firmware at 0x50000 (mtdparts)
+```
+
+   The install erased the rest of the flash, so there is nothing to format.
+7. A freshly flashed camera is unclaimed and has no shell. Claim it: open its
+   web page to set the root password and accept the licence, or log in as `root`
+   over SSH or the console with no password and answer the one-time setup
+   prompt. See [Factory reset and the unclaimed camera](first-boot.md).
+
+These steps were run in an emulator, on flash dumps of an NT98562 (8 MB) and an
+NT98566 (16 MB) Xiongmai camera with their own loader and U-Boot 2019.04, up to
+the login prompt and through a `sysupgrade`. They have not been repeated on a
+camera yet.
 
 ### Setting the sensor
 
@@ -93,13 +127,24 @@ picks the wrong one.
 
 ### Follow-up quick updates (SPI NOR)
 
-From the U-Boot prompt, with the new files in the TFTP root:
+Run `sysupgrade -k -r` on the camera, or update from the web page. Both keep
+your settings.
 
-```
-run uk && run ur && reset
-```
+From the U-Boot prompt, with the new `firmware.bin.<soc>` in the TFTP root,
+`run uf && reset` installs it too, but **erases your settings**: they live
+behind the image, in the area it erases.
 
-Or run `sysupgrade` on a running camera.
+With `osmem=32M`, let `sysupgrade` download the package. Do not copy it to
+`/tmp` and use `--archive`: there is too little memory left to unpack it, and
+the update hangs or crashes before it writes anything.
+
+**Cameras installed with the older version of this page** have the kernel and
+root filesystem in fixed slots (`fw_printenv bootargs` shows
+`2048k(kernel),5120k(rootfs)`). They stay that way: `sysupgrade` writes the new
+image into the same slots and keeps the settings. Their `run uk` and `run ur`
+need `uImage.<soc>` and `rootfs.squashfs.<soc>`, which are no longer published.
+To move such a camera to the split layout, install it again from step 5; this
+erases its settings.
 
 **On Xiongmai's own U-Boot, check the script's version first.** This applies if
 `fw_printenv -n bootcmd` reads `sf probe 0;sf read 0x03100000 0x40000 0x200000;nvt_boot`
@@ -217,10 +262,11 @@ On **SPI NOR** boards, if `fw_printenv bootcmd` does not start with
 `setenv setargs setenv bootargs ${bootargs};run setargs`, set it from the
 U-Boot console (do **not** run this on SPI NAND boards, where OpenIPC U-Boot's
 `bootcmd=run bootflash` already expands `${osmem}` and loads `/boot/uImage`
-from `ubi0:rootfs`):
+from `ubi0:rootfs`). If your current `bootcmd` reads the kernel from another
+flash offset, such as `0x40000`, keep that offset in place of `0x50000`:
 
 ```
-setenv bootcmd 'setenv setargs setenv bootargs ${bootargs};run setargs;sf probe 0;sf read 0x03100000 0x50000 0x200000;nvt_boot'
+setenv bootcmd 'setenv setargs setenv bootargs ${bootargs};run setargs;sf probe 0;sf read 0x03100000 0x50000 0x200000;sf read 0x03500000 0x50000 0x200000;nvt_boot'
 saveenv
 ```
 

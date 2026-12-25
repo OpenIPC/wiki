@@ -11,7 +11,7 @@ in U-Boot or in the Linux system in order to supply power to use the SD Card. If
 up this way, you cannot use this method without making physical changes to the hardware.
 ```
 
-### Ingenic T31 boot squence
+### Ingenic T31 boot sequence
 
 ![](../images/t31_boot_sequence.png)
 
@@ -52,7 +52,7 @@ This will burn the uboot file to SD card at 17KBytes offset from 0x0
 
 ### Boot from SD card
 
-If the original uboot on flash chip is broken or empty, it will choose to boot from SD card automatically, but if you just want to sideload your own uboot when there's working uboot on flash chip and camera PCB board's `bootsel` pin is set to 1, it will still boot from uboot on flash chip. To force booting from SD card, you can short circut pin 5 and 6 of the SOIC8 flash chip when powering up camera to block reading of the flash memory, details [here](https://github.com/gitgayhub/wiki/blob/master/en/help-uboot.md#shorting-pins-on-flash-chip).
+If the original uboot on flash chip is broken or empty, it will choose to boot from SD card automatically, but if you just want to sideload your own uboot when there's working uboot on flash chip and camera PCB board's `bootsel` pin is set to 1, it will still boot from uboot on flash chip. To force booting from SD card, you can short circuit pin 5 and 6 of the SOIC8 flash chip when powering up camera to block reading of the flash memory, details [here](https://github.com/OpenIPC/wiki/blob/master/en/help-uboot.md#shorting-pins-on-flash-chip).
 
 #### OpenIPC uboot auto reset issue
 

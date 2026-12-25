@@ -22,7 +22,7 @@ Add integrations --> Generic camera
 
 <div style="display: flex;">
   <div style="max-width: 80%; overflow-x: auto;">
-    <img src="../images/howto-streaming-homeassistant.png" alt="Example configuration generic camera home assitant (IP_Camera 192.168.1.29)" width="300"/>
+    <img src="../images/howto-streaming-homeassistant.png" alt="Example configuration generic camera Home Assistant (IP_Camera 192.168.1.29)" width="300"/>
   </div> 
   <div style="max-width: 80%; overflow-x: auto;">
     <pre>

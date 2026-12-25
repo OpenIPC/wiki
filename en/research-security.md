@@ -30,7 +30,7 @@ plaintext password before hashing it in order to randomize the resulting hashes
 for the same password and prevent [rainbow table][1] attacks.
 
 The last part, `$4duacOMcXDh6myANzbZTf.`, is the hash. When you enter a
-password, it is concatinated with the provided salt then hashed using the
+password, it is concatenated with the provided salt then hashed using the
 provided hashing algorithm and the result is compared to the hash.
 Same password, salt and hashing method will always produce the same result.
 

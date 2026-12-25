@@ -188,7 +188,7 @@ Now copy these to the camera using scp.
 scp uImage* rootfs* root@<yourcameraip>:/tmp/
 ```
 
-**Note:** If you get an error that '/usr/libexec/sftp-server could not be found' it is because in later versions of scp sftp is now used behind the scenes and this is not built into the busybox implementation currently. To force scp to use the legacy behavour use the -O option so 
+**Note:** If you get an error that '/usr/libexec/sftp-server could not be found' it is because in later versions of scp sftp is now used behind the scenes and this is not built into the busybox implementation currently. To force scp to use the legacy behaviour use the -O option so 
 ```bash
 scp -O uImage* rootfs* root@<yourcameraip>:/tmp/
 ```
