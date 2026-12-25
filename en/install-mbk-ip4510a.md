@@ -178,9 +178,10 @@ same in-place command the builder profile's `S39slot` runs on every boot.
   package for the wrong layout — see
   [Upgrading firmware](sysupgrade.md).
 - Flashing a new `flash.fls` replaces the OpenIPC root filesystem, so it
-  **erases the OpenIPC settings and the root password** in that slot. Save
-  your configuration (`/etc/majestic.yaml`, the file-backed environment,
-  etc.) before updating.
+  **erases the OpenIPC settings and the root password**. After the update the
+  camera comes back unclaimed and has to be set up again. Save your
+  configuration (`/etc/majestic.yaml`, the file-backed environment, etc.)
+  before updating.
 - The stock web interface runs only in the vendor slot, and it is the only
   flasher this camera has. To install a newer OpenIPC:
   1. Switch the camera to the vendor slot (see the next section).
