@@ -2197,10 +2197,23 @@ and on a small board it is the usual way into
 |---|---|
 | `cbr` | a target the encoder holds to continuously, spending more compression on a busy scene to stay there |
 | `vbr` | a ceiling. The stream is free to use less on an easy scene, which most of the time it does |
-| `avbr` | a ceiling it is allowed to drift around, trading exactness for a steadier picture |
+| `avbr` | a ceiling, as in `vbr`. It uses less on a still scene and rises towards the number when something moves |
 
-Only `cbr` and `vbr` are held to their number. `avbr` is expected to wander, so
-the camera does not report it for missing a rate it was never promising.
+All three are held to their number, and the camera reports any of them that
+stays over it. Builds before 2026-12-26 did not report `avbr`. A peak of a few
+seconds is normal in every mode.
+
+From 2026-12-26 builds, a stream that stays more than about 20% over is also
+brought back by the camera itself. It first asks the encoder for less than you set. If that is not enough,
+it repeats every second picture, so motion looks less smooth until the scene
+quiets down. Repeating pictures works on HiSilicon (except the Hi3516CV100
+family), Goke, SigmaStar and Rockchip, and needs `isp.lowDelay` off.
+
+It does not act in the first half minute after a stream starts or its bitrate
+changes, because the encoder needs that long to settle.
+
+Two things it cannot fix: a `maxQp` you have set too low for the bitrate, and a
+limit that the keyframes fill by themselves.
 
 #### The compression ceiling
 
@@ -2224,9 +2237,10 @@ A healthy constant-bitrate channel stays at or under about 118% of its target;
 that was measured across three very different scenes, from a smooth out-of-focus
 gradient to foliage moving in wind.
 
-42 is not always enough either. A large picture of a dark, noisy scene can need
-more compression than that. Measured at night with `rcMode: vbr`, over 20
-seconds each, once the encoder had settled on the new setting:
+42, the default before 2026-12-26 builds, is not always enough either. A large
+picture of a dark, noisy scene can need more compression than that. Measured at
+night with `rcMode: vbr`, over 20 seconds each, once the encoder had settled on
+the new setting:
 
 | stream | `bitrate` | `maxQp: 42` | `maxQp: 51` |
 |---|---|---|---|
@@ -2239,11 +2253,11 @@ Where the bitrate is enough for the scene, as at 4096 here, the ceiling is never
 reached and raising it changes nothing.
 
 > **A camera that has been updated may still carry the old ceiling.** The
-> default rose to 42 in September 2026, but a default only applies to a setting
-> you have not set. A `majestic.yaml` written before then — or one saved by an
-> older web interface, which writes the whole form back — keeps whatever it
-> holds, and updating the firmware will not change it. Read it back rather than
-> assuming:
+> default rose to 42 in September 2026 and to 51 (48 on SigmaStar) in 2026-12-26
+> builds, but a default only applies to a setting you have not set. A `majestic.yaml` written
+> before then — or one saved by an older web interface, which writes the whole
+> form back — keeps whatever it holds, and updating the firmware will not change
+> it. Read it back rather than assuming:
 >
 > ```
 > curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/config.json' | grep -A1 maxQp
@@ -2310,6 +2324,8 @@ nothing, which is different from showing that everything is fine.
 | `venc0_encoded_frames_total` | complete pictures encoded — the delta over time is the frame rate the camera is really achieving |
 | `venc0_keyframes_total` | how many of those were keyframes |
 | `venc0_rcvd_bytes` | bytes produced; the delta over time is the rate the Encoder out tile shows |
+| `venc0_asked_kbps` | the rate the encoder is asked for now. Below `venc0_bitrate_kbps` while the camera is bringing a stream back, or a WebRTC viewer's link is slower. From 2026-12-26 builds |
+| `venc0_skipping_frames` | `1` while pictures are repeated to hold the bitrate. From 2026-12-26 builds |
 | `venc0_mean_qp`, `venc0_max_qp` | where compression is sitting against its ceiling, on the parts that can report it |
 
 `venc1_*` says the same about the sub stream.

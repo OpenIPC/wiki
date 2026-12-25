@@ -346,8 +346,14 @@ video0:
 | level | what changes | frame rate |
 |---|---|---|
 | `archive` | a keyframe every 10 s; QP floor of at least 24 | unchanged |
-| `strong` | `archive`, plus `maxQp` 44, and by day frames skipped while the stream runs above half of `bitrate` | about 17 of 25 fps on busy footage by day; unchanged at night |
-| `max` | `archive`, plus frames skipped at a low threshold day and night, the stream held to about a third of `bitrate`, QP 28-51, and still scenes allowed to go soft | 13-25 fps by day, about 6 of 11 at night |
+| `strong` | `archive`, and by day frames skipped while the stream runs above half of `bitrate` | about 17 of 25 fps on busy footage by day; unchanged at night |
+| `max` | `archive`, plus frames skipped at a low threshold day and night, the stream held to about a third of `bitrate`, QP floor of 28, and still scenes allowed to go soft | 13-25 fps by day, about 6 of 11 at night |
+
+The measurements in this section were taken with the earlier ceilings: `maxQp`
+42 for the defaults and `archive`, 44 for `strong`, 51 for `max`. From 2026-12-26
+builds it is 51 at every level. Where the bitrate is enough for the scene the
+ceiling is not reached and the figures stand; at the lowest bitrates they have
+not been measured again.
 
 Bitrate needed for the same picture, against the defaults above (1 s GOP),
 as BD-BR by VMAF, with PSNR in brackets — see
@@ -369,7 +375,7 @@ encoded identically for every level, each played several times over so a
 10 s GOP cycles. VMAF and whole-picture PSNR both undercharge a skipped
 frame, so the levels that skip are judged again below on the part of the
 picture that moves. \* Not measured as such: at night
-`strong` runs as `archive` with a `maxQp` of 44 instead of 42. † From fewer
+`strong` ran as `archive` with a `maxQp` of 44 instead of 42. † From fewer
 than the four clips: on the others the two curves share no quality range.
 The vendor rows are its recipes, cloned on the same encoder — see
 [Against Xiongmai's modes](#against-xiongmais-h265x-h264-and-smart-h264).*
@@ -391,7 +397,7 @@ defaults:
 | the vendor's H.265X / H.264+, still-scene state | -1.6 dB | -4.4 dB | -1.9 dB | -4.7 dB | 50-54% |
 
 *‡ Measured with frame skipping on at night. The released level stops skipping
-frames there and runs as `archive` with `maxQp` 44. `max` is not in the table
+frames there and ran as `archive` with `maxQp` 44. `max` is not in the table
 because it never runs at the defaults' bitrates, so there is no equal rate to
 compare at.*
 
@@ -634,11 +640,11 @@ How these particular numbers were produced:
   the table gives it as about `archive` there.
 
 Two features of the curves matter in practice:
-- **The defaults cannot go lower.** Their two lowest points sit almost on top
-  of each other: asked for 256 kbps, they still deliver about 435. Rate control
-  is already at its QP ceiling of 42, and with a keyframe every second that is
-  as few bits as the picture can take. With a 10 s interval there is room to go
-  much lower.
+- **The defaults of the time could not go lower.** Their two lowest points sit
+  almost on top of each other: asked for 256 kbps, they still delivered about
+  435. Rate control was already at its QP ceiling, 42 at the time, and with
+  a keyframe every second that was as few bits as the picture could take. With a
+  10 s interval there is room to go much lower.
 - **`archive` tops out on H.264 at night.** The quality floor of 24 caps how
   good the picture can get, so the curve flattens near VMAF 78 while the
   defaults go on to 86 at two and a half times the bitrate. Below that ceiling `archive`
