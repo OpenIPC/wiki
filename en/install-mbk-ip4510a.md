@@ -75,8 +75,7 @@ left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141
    tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz
    ```
 3. The file you need is `flash.fls.rv1109` — the vendor container the stock
-   web interface accepts (a boot and a system record). Rename it to
-   `flash.fls` if the upload form filters by extension. The bundle also
+   web interface accepts (a boot and a system record). The bundle also
    contains the raw `zboot.img.rv1109` and `rootfs.ext2.rv1109` (with
    `.md5sum` files); you do not need them for this method.
 
@@ -94,8 +93,7 @@ left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141
 2. Open `http://<camera-ip>/` in a browser and log in with the stock
    credentials.
 3. Open **Maintenance → Upgrade** in the stock web interface, choose
-   `flash.fls.rv1109` (or `flash.fls` if you renamed it) with **Browse**, and
-   click **Upgrade**:
+   `flash.fls.rv1109` with **Browse**, and click **Upgrade**:
 
    ![Stock web interface: Maintenance → Upgrade, flash.fls.rv1109 selected](../images/mbk-ip4510a-web-upgrade.png)
 
@@ -153,7 +151,7 @@ OpenIPC. Nothing needs to be done by hand.
 - The stock web interface runs only in the vendor slot, and it is the only
   flasher this camera has. To install a newer OpenIPC:
   1. Switch the camera to the vendor slot (see the next section).
-  2. In the vendor web interface, upload the new `flash.fls`. The installer
+  2. In the vendor web interface, upload the new `flash.fls.rv1109`. The installer
      writes the inactive slot (slot A while booted from vendor slot B) and
      points the boot back to it.
   3. After the reboot into OpenIPC, `S39slot` marks the new slot successful
