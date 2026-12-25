@@ -223,7 +223,9 @@ video0:
                                 # See "Majestic encoder tuning"
   rcMode: vbr                   # cbr | vbr | avbr — cbr holds `bitrate` as a
                                 # target, vbr treats it as a ceiling, avbr as a
-                                # ceiling it may drift around
+                                # ceiling it may drift around. Unset, it is avbr
+                                # on HiSilicon, Goke GK7205/GK7605 and Fullhan,
+                                # cbr on the Hi3516CV100 family, vbr elsewhere
   #profile: main                # base | main | high
   gopSize: 1.0
   #gopMode: normal              # normal | dual | smart
@@ -268,8 +270,9 @@ video0:
   # are per-vendor and maxQp's rose in September 2026, but a default only
   # applies to a key you have not set — a config written before then keeps
   # what it holds, and updating the firmware will not change it. Read them
-  # back from /api/v1/config.json rather than assuming the numbers here. See
-  # "When the camera exceeds the bitrate you set".
+  # back from /api/v1/config.json rather than assuming the numbers here. If
+  # the stream runs over its bitrate, set maxQp to 51. See "When the camera
+  # exceeds the bitrate you set".
   #minQp: 28                    # 18 for vbr/avbr on the Hi3516EV200 family
                                 # from 2026-10-05 builds — see "Majestic
                                 # encoder tuning"
