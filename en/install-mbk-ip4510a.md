@@ -198,11 +198,3 @@ If the OpenIPC settings and data do not matter, skip this preparation and
 simply install the image again through the stock web interface. The installer
 writes the inactive slot, overwriting the OpenIPC slot with its data, and the
 camera comes back unclaimed.
-
-### Notes after installation
-
-- If daylight images come out **magenta**, the IR-cut filter is parked in the
-  night position. Set the filter pins in the web interface night settings
-  (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
-  once; majestic then drives the filter itself. In the builder image
-  `customizer.sh` already seeds these pins and the lamp channel.
