@@ -97,11 +97,18 @@ that one, do the one-time slot marking from
    subnet.
 2. Open `http://<camera-ip>/` in a browser and log in with the stock
    credentials.
-3. Open the firmware upgrade page of the stock interface and select the
-   `flash.fls` file.
-4. Confirm the upload. The camera writes the boot and system records into the
-   currently **inactive** slot and reboots itself. Do not power it off while
-   it writes — there is no UART to recover with.
+3. Open **Maintenance → Upgrade** in the stock web interface, choose
+   `flash.fls.rv1109` (or `flash.fls` if you renamed it) with **Browse**, and
+   click **Upgrade**:
+
+   ![Stock web interface: Maintenance → Upgrade, flash.fls.rv1109 selected](../images/mbk-ip4510a-web-upgrade.png)
+
+4. Confirm the upload. The page shows **Configuring, please wait.** while the
+   camera writes the boot and system records into the currently **inactive**
+   slot and reboots itself. Do not power it off while it writes — there is no
+   UART to recover with.
+
+   ![Stock web interface: upgrade in progress](../images/mbk-ip4510a-web-upgrade-wait.png)
 5. The first OpenIPC boot takes longer than usual: once, on the first start,
    the root filesystem grows to fill its 736 MiB partition. Give it a couple
    of minutes and find the camera again in the DHCP lease list (or at
