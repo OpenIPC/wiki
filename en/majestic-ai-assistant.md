@@ -36,13 +36,8 @@ whoever runs that assistant**, usually a cloud service. Read
   Other chips and `lite` images do not have this feature. So far it has been
   tried on a GK7205V510 camera with a pan/tilt head; reports from the others
   are welcome.
-- **A recent nightly image.** The feature is new. To check yours, run this on
-  the camera; it prints a number above 0 if the build has it:
-
-  ```sh
-  curl -s http://localhost/api/v1/config.json | grep -c '"mcp"'
-  ```
-
+- **A recent nightly image.** The feature is new. If the settings have no `mcp`
+  under **Network & Integrations**, the image does not have it: update.
 - **An assistant that can use an MCP server over HTTP and send a header with
   it.** This page uses [Claude Code](https://code.claude.com/docs). It has to
   run on a machine that can reach the camera.
@@ -55,16 +50,7 @@ whoever runs that assistant**, usually a cloud service. Read
 ### Setting it up
 
 **1. Switch it on.** In the web interface, open **Settings → Network &
-Integrations** and enable `mcp`. It works at once, without a restart. Or edit
-`/etc/majestic.yaml`:
-
-```yaml
-mcp:
-  enabled: true
-```
-
-and make Majestic read it again with `killall -HUP majestic`, which briefly
-interrupts the video.
+Integrations** and enable `mcp`. It works at once; the video is not interrupted.
 
 **2. Make a token.** Run this on your computer and enter the camera's root
 password:
