@@ -53,6 +53,9 @@ dark or busy scene. The default is now 51; if yours reads lower, set it:
 curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=51'
 ```
 
+On SigmaStar the most is 48. A `404` means the chip has no such setting:
+[Platform support](majestic-encoder-tuning.md#platform-support) lists which do.
+
 On builds from 2026-09-19 onward the camera diagnoses this itself and names the
 setting, on the Dashboard and beside the Video settings. On an older build,
 check the value by hand:
