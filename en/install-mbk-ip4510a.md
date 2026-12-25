@@ -48,7 +48,7 @@ left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141
 
 The device profile `rv1109_ultimate_mbk-ip4510a`
 ([builder#300](https://github.com/OpenIPC/builder/pull/300), merged) adds the
-slot-maintenance scripts (`S39slot`, `switch-to-vendor`) and publishes
+slot-maintenance scripts (`S39slot`, `/usr/local/sbin/switch-to-vendor.sh`) and publishes
 `rv1109_ultimate_mbk-ip4510a-emmc.tgz` with them. The generic
 `openipc.rv1109-emmc-ultimate.tgz` does not carry `S39slot`; when installing
 that one, do the one-time slot marking from
@@ -59,7 +59,7 @@ that one, do the one-time slot marking from
 | Item | Details |
 |---|---|
 | Power | 12 V DC (±10%) or **active** PoE IEEE 802.3af. |
-| Files | `flash.fls.rv1109` from the `openipc.rv1109-emmc-ultimate.tgz` release bundle (see below). |
+| Files | `flash.fls.rv1109` from the `rv1109_ultimate_mbk-ip4510a-emmc.tgz` builder bundle (see below). |
 | Access | The stock web interface login (factory default `admin` / `admin` unless it was changed). |
 | Time | ~10 minutes plus the first boot, which runs longer while the root filesystem grows. |
 
@@ -71,11 +71,16 @@ that one, do the one-time slot marking from
 
 ### Download the image
 
-1. Go to the [latest firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest)
-   and download `openipc.rv1109-emmc-ultimate.tgz`.
+1. Go to the [builder's latest release](https://github.com/OpenIPC/builder/releases/tag/latest)
+   and download `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. This is the image
+   built for this board; it carries `S39slot` and the slot switch script. (The
+   general `openipc.rv1109-emmc-ultimate.tgz` from the
+   [firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest)
+   works the same but has no `S39slot`; mark the slot by hand as described
+   below.)
 2. Unpack it:
    ```sh
-   tar -xzf openipc.rv1109-emmc-ultimate.tgz
+   tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz
    ```
 3. The file you need is `flash.fls.rv1109` — the vendor container the stock
    web interface accepts (a boot and a system record). Rename it to
@@ -83,16 +88,15 @@ that one, do the one-time slot marking from
    contains the raw `zboot.img.rv1109` and `rootfs.ext2.rv1109` (with
    `.md5sum` files); you do not need them for this method.
 
-> **Note**: the stock web server has been tested with both the older
-> 36,930,072-byte `flash.fls` and the current ~51 MiB image: the
-> 53,711,384-byte `flash.fls.rv1109` from
-> `rv1109_ultimate_mbk-ip4510a-emmc.tgz` was accepted, and OpenIPC booted on
+> **Note**: the stock web server accepts both the older 36.9 MB `flash.fls`
+> and the current ~51 MiB `flash.fls.rv1109` from
+> `rv1109_ultimate_mbk-ip4510a-emmc.tgz`; OpenIPC was flashed and booted on
 > both an MBK-IP4510A and a BS-F 015.
 
 ### Flashing through the stock web interface
 
 1. Power the camera (12 V or 802.3af PoE), wait for it to boot, and find its
-   address. The stock unit on the tested camera used a static
+   address. The stock firmware's factory default is the static address
    `192.168.1.88/24`; your unit may differ — check the DHCP server or scan the
    subnet.
 2. Open `http://<camera-ip>/` in a browser and log in with the stock
@@ -154,8 +158,8 @@ from slot B (`slot_suffix=_b`):
 
 ```sh
 case "$(cat /proc/cmdline)" in
-  *_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
-  *_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
+  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
+  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
 esac
 mkdir -p /mnt/vendor /dev/block/by-name
 mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
@@ -173,6 +177,10 @@ same in-place command the builder profile's `S39slot` runs on every boot.
 - **Do not run `sysupgrade`.** It targets NOR/NAND cameras and would pull a
   package for the wrong layout — see
   [Upgrading firmware](sysupgrade.md).
+- Flashing a new `flash.fls` replaces the OpenIPC root filesystem, so it
+  **erases the OpenIPC settings and the root password** in that slot. Save
+  your configuration (`/etc/majestic.yaml`, the file-backed environment,
+  etc.) before updating.
 - The stock web interface runs only in the vendor slot, and it is the only
   flasher this camera has. To install a newer OpenIPC:
   1. Switch the camera to the vendor slot (see the next section).
@@ -192,8 +200,8 @@ If the vendor slot is still intact, switch the boot back to it. It is on
 
 ```sh
 case "$(cat /proc/cmdline)" in
-  *_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
-  *_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
+  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC on A, vendor on B
+  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC on B, vendor on A
 esac
 mkdir -p /mnt/vendor /dev/block/by-name
 mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
@@ -202,7 +210,7 @@ LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=othe
 ```
 
 The camera reboots into the vendor firmware (the builder profile ships this
-switch as `switch-to-vendor`). The OpenIPC slot keeps your settings, but
+switch as `/usr/local/sbin/switch-to-vendor.sh`). The OpenIPC slot keeps your settings, but
 flashing through the vendor web interface again overwrites the OpenIPC slot
 and loses them. To switch back to the OpenIPC slot without reflashing, enable
 a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
@@ -238,4 +246,3 @@ a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
 - Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
   builds could crash at night when the IR lamp is enabled
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
-

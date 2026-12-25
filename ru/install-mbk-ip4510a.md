@@ -50,7 +50,7 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 
 Профиль устройства `rv1109_ultimate_mbk-ip4510a`
 ([builder#300](https://github.com/OpenIPC/builder/pull/300), смержен)
-добавляет скрипты обслуживания слотов (`S39slot`, `switch-to-vendor`) и
+добавляет скрипты обслуживания слотов (`S39slot`, `/usr/local/sbin/switch-to-vendor.sh`) и
 публикует архив `rv1109_ultimate_mbk-ip4510a-emmc.tgz` с ними. В общем
 `openipc.rv1109-emmc-ultimate.tgz` скрипта `S39slot` нет; при установке
 именно его после первой загрузки один раз выполните разметку слота вручную —
@@ -61,7 +61,7 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 | Пункт | Детали |
 |---|---|
 | Питание | 12 В DC (±10%) или **активный** PoE IEEE 802.3af. |
-| Файлы | `flash.fls.rv1109` из релизного архива `openipc.rv1109-emmc-ultimate.tgz` (см. ниже). |
+| Файлы | `flash.fls.rv1109` из архива `rv1109_ultimate_mbk-ip4510a-emmc.tgz` (см. ниже). |
 | Доступ | Логин штатного веб-интерфейса (заводской по умолчанию `admin` / `admin`, если не менялся). |
 | Время | ~10 минут плюс первая загрузка, которая идёт дольше обычного — корень растёт на весь раздел. |
 
@@ -73,11 +73,16 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
 
 ### Скачивание образа
 
-1. Откройте [последний релиз прошивки](https://github.com/OpenIPC/firmware/releases/tag/latest)
-   и скачайте `openipc.rv1109-emmc-ultimate.tgz`.
+1. Откройте [последний релиз builder](https://github.com/OpenIPC/builder/releases/tag/latest)
+   и скачайте `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. Это образ, собранный для
+   этой платы; в нём есть `S39slot` и скрипт переключения слотов. (Общий
+   `openipc.rv1109-emmc-ultimate.tgz` из
+   [релиза прошивки](https://github.com/OpenIPC/firmware/releases/tag/latest)
+   работает так же, но без `S39slot`; для него пометьте слот вручную, как
+   описано ниже.)
 2. Распакуйте:
    ```sh
-   tar -xzf openipc.rv1109-emmc-ultimate.tgz
+   tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz
    ```
 3. Нужен файл `flash.fls.rv1109` — вендорский контейнер, который принимает
    штатный веб-интерфейс (записи boot и system). Если форма загрузки
@@ -85,17 +90,17 @@ ISP в дереве устройств rv1109 eMMC — без него majestic 
    также сырые `zboot.img.rv1109` и `rootfs.ext2.rv1109` (и `.md5sum`);
    для этого способа они не нужны.
 
-> **Примечание**: штатный веб-сервер проверен и на старом `flash.fls`
-> размером 36 930 072 Б, и на текущем образе ~51 МиБ: `flash.fls.rv1109`
-> размером 53 711 384 Б из `rv1109_ultimate_mbk-ip4510a-emmc.tgz` принят,
-> OpenIPC загрузился и на MBK-IP4510A, и на BS-F 015.
+> **Примечание**: штатный веб-сервер принимает и старый `flash.fls` (36,9 МБ),
+> и текущий ~51 МиБ `flash.fls.rv1109` из
+> `rv1109_ultimate_mbk-ip4510a-emmc.tgz`; OpenIPC прошит и загружен и на
+> MBK-IP4510A, и на BS-F 015.
 
 ### Прошивка через штатный веб-интерфейс
 
 1. Подайте питание (12 В или PoE 802.3af), дождитесь загрузки и найдите адрес
-   камеры. На проверенной камере стоковая прошивка жила на статическом
-   `192.168.1.88/24`; у вашей он может быть другим — смотрите DHCP-сервер или
-   сканируйте подсеть.
+   камеры. Заводской адрес стоковой прошивки по умолчанию — статический
+   `192.168.1.88/24`; у вашей он может быть другим — смотрите DHCP-сервер
+   или сканируйте подсеть.
 2. Откройте `http://<адрес-камеры>/` в браузере и войдите с заводскими
    учётными данными.
 3. Откройте в штатном веб-интерфейсе **Maintenance → Upgrade**, выберите
@@ -154,8 +159,8 @@ grep -o 'slot_suffix=_[ab]' /proc/cmdline
 
 ```sh
 case "$(cat /proc/cmdline)" in
-  *_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
-  *_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
+  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
+  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
 esac
 mkdir -p /mnt/vendor /dev/block/by-name
 mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
@@ -173,6 +178,9 @@ umount /mnt/vendor
 - **Не запускайте `sysupgrade`.** Он рассчитан на камеры с NOR/NAND и подтянет
   пакет чужой раскладки — см. [Upgrading firmware](../en/sysupgrade.md)
   (англ.).
+- Прошивка нового `flash.fls` заменяет корневую файловую систему OpenIPC,
+  поэтому **стирает настройки OpenIPC и root-пароль** в этом слоте. Сохраните
+  конфигурацию (`/etc/majestic.yaml`, файловый env и т.п.) перед обновлением.
 - Штатный веб-интерфейс есть только в вендорском слоте, и это единственный
   способ прошивки на этой камере. Чтобы поставить более новый OpenIPC:
   1. Переключите камеру на вендорский слот (см. следующий раздел).
@@ -192,8 +200,8 @@ umount /mnt/vendor
 
 ```sh
 case "$(cat /proc/cmdline)" in
-  *_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
-  *_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
+  *slot_suffix=_a*) OTHER=p7 ;;   # OpenIPC на A, вендор на B
+  *slot_suffix=_b*) OTHER=p6 ;;   # OpenIPC на B, вендор на A
 esac
 mkdir -p /mnt/vendor /dev/block/by-name
 mount -t squashfs -o ro "/dev/mmcblk0${OTHER}" /mnt/vendor
@@ -201,8 +209,8 @@ ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
 ```
 
-Камера перезагрузится в вендорскую прошивку (в профиле builder это команда
-`switch-to-vendor`). Слот OpenIPC сохранит настройки, но повторная прошивка
+Камера перезагрузится в вендорскую прошивку (в профиле builder это
+`/usr/local/sbin/switch-to-vendor.sh`). Слот OpenIPC сохранит настройки, но повторная прошивка
 через вендорский веб-интерфейс перезапишет слот OpenIPC и потеряет их. Чтобы
 вернуться на слот OpenIPC без перепрошивки, сначала включите временный
 root-telnet в вендорской прошивке из OpenIPC по SSH:
@@ -238,4 +246,3 @@ root-telnet в вендорской прошивке из OpenIPC по SSH:
 - Используйте сборку от **2026-12-10 или новее**: в старых сборках majestic
   rv1126 был краш в ночном режиме при включённой ИК-лампе
   ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
-
