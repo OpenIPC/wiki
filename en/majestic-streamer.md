@@ -2236,9 +2236,10 @@ A healthy constant-bitrate channel stays at or under about 118% of its target;
 that was measured across three very different scenes, from a smooth out-of-focus
 gradient to foliage moving in wind.
 
-42, the default until it rose to 51, is not always enough either. A large picture of a dark, noisy scene can need
-more compression than that. Measured at night with `rcMode: vbr`, over 20
-seconds each, once the encoder had settled on the new setting:
+42, the default until it rose to 51, is not always enough either. A large
+picture of a dark, noisy scene can need more compression than that. Measured at
+night with `rcMode: vbr`, over 20 seconds each, once the encoder had settled on
+the new setting:
 
 | stream | `bitrate` | `maxQp: 42` | `maxQp: 51` |
 |---|---|---|---|
@@ -2252,10 +2253,10 @@ reached and raising it changes nothing.
 
 > **A camera that has been updated may still carry the old ceiling.** The
 > default rose to 42 in September 2026 and later to 51 (48 on SigmaStar), but a
-> default only applies to a setting you have not set. A `majestic.yaml` written before then — or one saved by an
-> older web interface, which writes the whole form back — keeps whatever it
-> holds, and updating the firmware will not change it. Read it back rather than
-> assuming:
+> default only applies to a setting you have not set. A `majestic.yaml` written
+> before then — or one saved by an older web interface, which writes the whole
+> form back — keeps whatever it holds, and updating the firmware will not change
+> it. Read it back rather than assuming:
 >
 > ```
 > curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/config.json' | grep -A1 maxQp

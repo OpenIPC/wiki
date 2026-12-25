@@ -265,14 +265,14 @@ video0:
   #sliceBytes: 0                # target bytes per slice; wins over sliceUnits
                                 # when both are set          (HiSilicon/Goke)
   # Quantiser bounds — how much compression rate control is allowed to use.
-  # maxQp is the important one: set it too low and the encoder runs out of
-  # room to compress and exceeds `bitrate` instead of meeting it. The defaults
-  # are per-vendor and maxQp's has risen, to 42 in September 2026 and later to
-  # 51, but a default only applies to a key you have not set — a config written before then keeps
-  # what it holds, and updating the firmware will not change it. Read them
-  # back from /api/v1/config.json rather than assuming the numbers here. If
-  # the stream runs over its bitrate, set maxQp to 51. See "When the camera
-  # exceeds the bitrate you set".
+  # maxQp is the important one: set it too low and the encoder runs out of room
+  # to compress and exceeds `bitrate` instead of meeting it. The defaults are
+  # per-vendor and maxQp's has risen, to 42 in September 2026 and later to 51,
+  # but a default only applies to a key you have not set — a config written
+  # before then keeps what it holds, and updating the firmware will not change
+  # it. Read them back from /api/v1/config.json rather than assuming the numbers
+  # here. If the stream runs over its bitrate, set maxQp to 51. See "When the
+  # camera exceeds the bitrate you set".
   #minQp: 28                    # 18 for vbr/avbr on the Hi3516EV200 family
                                 # from 2026-10-05 builds — see "Majestic
                                 # encoder tuning"
