@@ -8,7 +8,9 @@ An outdoor bullet camera on the Rockchip RV1109 SoC with a Sony IMX335 5 MP
 sensor, sold as **MBK-IP4510A** (case marking `MBK-ip-4510A`, also listed as
 **MVK-IP-4510-A**; ODM HeroSpeed / Longse, board
 `LS-RV1126/1109-EMMC-3PHY-V1.0`). Stock firmware is Longse
-`v24.1.31.1_MBK_IP_4510_BASE`.
+`v24.1.31.1_MBK_IP_4510_BASE`. The same board is also sold as **BS-F 015**
+(Cintron / BestIP, stock firmware `BS_F015_BASE_v24.1.25.2`); the same image
+and procedure were tested on it.
 
 This camera is unlike most OpenIPC targets in two ways that shape the whole
 procedure:
@@ -44,18 +46,19 @@ frames),
 left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141)
 (rootfs auto-resize and `alsa-utils`).
 
-A device profile `rv1109_lite_mbk-ip4510a`
-([builder#300](https://github.com/OpenIPC/builder/pull/300), **not merged at
-the time of writing**) adds the slot-maintenance scripts and a per-device
-artifact. Until it merges, do the one-time slot marking from
+The device profile `rv1109_ultimate_mbk-ip4510a`
+([builder#300](https://github.com/OpenIPC/builder/pull/300), merged) adds the
+slot-maintenance scripts (`S39slot`, `switch-to-vendor`) and publishes
+`rv1109_ultimate_mbk-ip4510a-emmc.tgz` with them. The generic
+`openipc.rv1109-emmc-ultimate.tgz` does not carry `S39slot`; when installing
+that one, do the one-time slot marking from
 [below](#mark-the-slot-successful) after the first boot.
 
 ### Requirements
 
 | Item | Details |
 |---|---|
-| Power | 12 V DC (±10%) or **active** PoE IEEE 802.3af. A passive 24 V PoE injector does not power this camera properly — it may fail to boot or cycle. Use the supplied 12 V adapter or a standards-compliant 802.3af switch/injector. |
-| Network | A DHCP server is the easiest way to reach the camera. Have a computer on the same subnet. |
+| Power | 12 V DC (±10%) or **active** PoE IEEE 802.3af. |
 | Files | `flash.fls.rv1109` from the `openipc.rv1109-emmc-ultimate.tgz` release bundle (see below). |
 | Access | The stock web interface login (factory default `admin` / `admin` unless it was changed). |
 | Time | ~10 minutes plus the first boot, which runs longer while the root filesystem grows. |
@@ -80,13 +83,11 @@ artifact. Until it merges, do the one-time slot marking from
    contains the raw `zboot.img.rv1109` and `rootfs.ext2.rv1109` (with
    `.md5sum` files); you do not need them for this method.
 
-> **Note**: uploads of a 36,930,072-byte `flash.fls` (2026-12-07 image) are
-> verified to go through the stock web server. The `flash.fls.rv1109` in the
-> current ultimate bundle is 53,713,432 bytes (~51 MiB) and that size has not
-> been verified against this web server yet. If the upload is rejected or
-> stalls, build a 32 MiB lite image locally from
-> [OpenIPC/firmware](https://github.com/OpenIPC/firmware) (the builder profile
-> does this too) and flash that instead.
+> **Note**: the stock web server has been tested with both the older
+> 36,930,072-byte `flash.fls` and the current ~51 MiB image: the
+> 53,711,384-byte `flash.fls.rv1109` from
+> `rv1109_ultimate_mbk-ip4510a-emmc.tgz` was accepted, and OpenIPC booted on
+> both an MBK-IP4510A and a BS-F 015.
 
 ### Flashing through the stock web interface
 
@@ -107,8 +108,10 @@ artifact. Until it merges, do the one-time slot marking from
 
 ### First boot and access
 
-- With a DHCP server on the network the camera takes a lease. If there is no
-  answer, current images fall back to the static address **192.168.2.10**.
+- The camera gets its address over DHCP at boot. There is no automatic
+  static fallback on this wired board: without a DHCP server on the link it
+  keeps retrying DHCP and gets no address. Connect it to a router that runs
+  DHCP, or run a DHCP server on the direct link.
 - Claim the camera: `ssh root@<camera-ip>` and confirm the empty-password
   prompt by choosing a password. That password is used by the web interface,
   SSH, RTSP, and ONVIF clients that authenticate with HTTP Basic or WSSE
@@ -127,9 +130,10 @@ artifact. Until it merges, do the one-time slot marking from
 The vendor bootloader keeps a "current slot is good" flag. The stock installer
 points the boot at the newly written slot but nothing marks it *successful*,
 and after several reboots the A/B retry logic can switch the camera back to
-the vendor slot. Until the builder profile
-([builder#300](https://github.com/OpenIPC/builder/pull/300)) ships with the
-`S39slot` script that does this on every boot, set the flag once by hand:
+the vendor slot. The `rv1109_ultimate_mbk-ip4510a-emmc.tgz` builder image
+ships `S39slot`, which does this on every boot; the generic
+`openipc.rv1109-emmc-ultimate.tgz` does not, so for it set the flag once by
+hand:
 
 ```sh
 # Which slot are we on?
