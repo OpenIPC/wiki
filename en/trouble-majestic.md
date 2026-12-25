@@ -46,8 +46,8 @@ Almost always this is the compression ceiling: `video0.maxQp` is set low enough
 that rate control runs out of room to compress and exceeds the bitrate instead
 of meeting it. A config written before the default rose in September 2026 still
 carries the old value, and updating the firmware does not change a key that has
-been set. The newer default of 42 can be too low as well, on a large picture of
-a dark or busy scene. Set it to 51:
+been set. The 42 that followed can be too low as well, on a large picture of a
+dark or busy scene. The default is now 51; if yours reads lower, set it:
 
 ```
 curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=51'
