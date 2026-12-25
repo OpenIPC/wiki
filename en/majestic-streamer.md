@@ -2200,10 +2200,11 @@ and on a small board it is the usual way into
 | `avbr` | a ceiling, as in `vbr`. It uses less on a still scene and rises towards the number when something moves |
 
 All three are held to their number, and the camera reports any of them that
-stays over it. A peak of a few seconds is normal in every mode.
+stays over it. Builds before 2026-12-26 did not report `avbr`. A peak of a few
+seconds is normal in every mode.
 
-A stream that stays more than about 20% over is also brought back by the camera
-itself. It first asks the encoder for less than you set. If that is not enough,
+From 2026-12-26 builds, a stream that stays more than about 20% over is also
+brought back by the camera itself. It first asks the encoder for less than you set. If that is not enough,
 it repeats every second picture, so motion looks less smooth until the scene
 quiets down. Repeating pictures works on HiSilicon (except the Hi3516CV100
 family), Goke, SigmaStar and Rockchip, and needs `isp.lowDelay` off.
@@ -2236,7 +2237,7 @@ A healthy constant-bitrate channel stays at or under about 118% of its target;
 that was measured across three very different scenes, from a smooth out-of-focus
 gradient to foliage moving in wind.
 
-42, the default until it rose to 51, is not always enough either. A large
+42, the default before 2026-12-26 builds, is not always enough either. A large
 picture of a dark, noisy scene can need more compression than that. Measured at
 night with `rcMode: vbr`, over 20 seconds each, once the encoder had settled on
 the new setting:
@@ -2252,8 +2253,8 @@ Where the bitrate is enough for the scene, as at 4096 here, the ceiling is never
 reached and raising it changes nothing.
 
 > **A camera that has been updated may still carry the old ceiling.** The
-> default rose to 42 in September 2026 and later to 51 (48 on SigmaStar), but a
-> default only applies to a setting you have not set. A `majestic.yaml` written
+> default rose to 42 in September 2026 and to 51 (48 on SigmaStar) in 2026-12-26
+> builds, but a default only applies to a setting you have not set. A `majestic.yaml` written
 > before then — or one saved by an older web interface, which writes the whole
 > form back — keeps whatever it holds, and updating the firmware will not change
 > it. Read it back rather than assuming:

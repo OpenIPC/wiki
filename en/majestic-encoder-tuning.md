@@ -350,10 +350,10 @@ video0:
 | `max` | `archive`, plus frames skipped at a low threshold day and night, the stream held to about a third of `bitrate`, QP floor of 28, and still scenes allowed to go soft | 13-25 fps by day, about 6 of 11 at night |
 
 The measurements in this section were taken with the earlier ceilings: `maxQp`
-42 for the defaults and `archive`, 44 for `strong`, 51 for `max`. It is now 51
-at every level. Where
-the bitrate is enough for the scene the ceiling is not reached and the figures
-stand; at the lowest bitrates they have not been measured again.
+42 for the defaults and `archive`, 44 for `strong`, 51 for `max`. From 2026-12-26
+builds it is 51 at every level. Where the bitrate is enough for the scene the
+ceiling is not reached and the figures stand; at the lowest bitrates they have
+not been measured again.
 
 Bitrate needed for the same picture, against the defaults above (1 s GOP),
 as BD-BR by VMAF, with PSNR in brackets — see
@@ -642,7 +642,7 @@ How these particular numbers were produced:
 Two features of the curves matter in practice:
 - **The defaults of the time could not go lower.** Their two lowest points sit
   almost on top of each other: asked for 256 kbps, they still delivered about
-  435. Rate control was already at its QP ceiling, 42 then and 51 now, and with
+  435. Rate control was already at its QP ceiling, 42 at the time, and with
   a keyframe every second that was as few bits as the picture could take. With a
   10 s interval there is room to go much lower.
 - **`archive` tops out on H.264 at night.** The quality floor of 24 caps how

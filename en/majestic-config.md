@@ -267,8 +267,8 @@ video0:
   # Quantiser bounds — how much compression rate control is allowed to use.
   # maxQp is the important one: set it too low and the encoder runs out of room
   # to compress and exceeds `bitrate` instead of meeting it. The defaults are
-  # per-vendor and maxQp's has risen, to 42 in September 2026 and later to 51,
-  # but a default only applies to a key you have not set — a config written
+  # per-vendor and maxQp's has risen, to 42 in September 2026 and to 51 in
+  # 2026-12-26 builds, but a default only applies to a key you have not set — a config written
   # before then keeps what it holds, and updating the firmware will not change
   # it. Read them back from /api/v1/config.json rather than assuming the numbers
   # here. If the stream runs over its bitrate, set maxQp to 51. See "When the
@@ -276,7 +276,7 @@ video0:
   #minQp: 28                    # 18 for vbr/avbr on the Hi3516EV200 family
                                 # from 2026-10-05 builds — see "Majestic
                                 # encoder tuning"
-  #maxQp: 51                    # 48 on SigmaStar
+  #maxQp: 51                    # 48 on SigmaStar; 42 before 2026-12-26 builds
 
 video1:
   enabled: false
