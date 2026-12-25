@@ -36,11 +36,16 @@ setup for video — plus the slot scripts (`S39slot`,
 `/usr/local/sbin/switch-to-vendor.sh`). The ext4 root filesystem is shipped
 small and grows to fill its 736 MiB partition on the first boot.
 
-Autofocus is not supported under OpenIPC yet: the lens driver (`lens_drv.ko`)
-exists only in the vendor slot, and `majestic`/rkaiq has no working AF for
-this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
-its fixed/manual focus position; it can be moved in steps from the vendor
-slot with the vendor `lensctl` tool.
+**Not working yet:**
+
+- **Autofocus.** It is not supported under OpenIPC yet: the lens driver
+  (`lens_drv.ko`) exists only in the vendor slot, and `majestic`/rkaiq has no
+  working AF for this module (the IMX335 IQ file has no `zoomfocus_tbl`). The
+  lens stays at its fixed/manual focus position; it can be moved in steps from
+  the vendor slot with the vendor `lensctl` tool.
+- **Updating through `sysupgrade`.** It is not supported: install the firmware
+  only through the stock web interface, as described in "Updating OpenIPC
+  later".
 
 Relevant merged work:
 
