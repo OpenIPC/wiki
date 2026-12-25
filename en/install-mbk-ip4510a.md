@@ -79,11 +79,6 @@ left to majestic), [firmware#3141](https://github.com/OpenIPC/firmware/pull/3141
    contains the raw `zboot.img.rv1109` and `rootfs.ext2.rv1109` (with
    `.md5sum` files); you do not need them for this method.
 
-> **Note**: the stock web server accepts both the older 36.9 MB `flash.fls`
-> and the current ~51 MiB `flash.fls.rv1109` from
-> `rv1109_ultimate_mbk-ip4510a-emmc.tgz`; OpenIPC was flashed and booted on
-> both an MBK-IP4510A and a BS-F 015.
-
 ### Flashing through the stock web interface
 
 1. Power the camera (12 V or 802.3af PoE), wait for it to boot, and find its
