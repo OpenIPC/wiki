@@ -2324,6 +2324,8 @@ nothing, which is different from showing that everything is fine.
 | `venc0_encoded_frames_total` | complete pictures encoded — the delta over time is the frame rate the camera is really achieving |
 | `venc0_keyframes_total` | how many of those were keyframes |
 | `venc0_rcvd_bytes` | bytes produced; the delta over time is the rate the Encoder out tile shows |
+| `venc0_asked_kbps` | the rate the encoder is asked for now. Below `venc0_bitrate_kbps` while the camera is bringing a stream back, or a WebRTC viewer's link is slower. From 2026-12-26 builds |
+| `venc0_skipping_frames` | `1` while pictures are repeated to hold the bitrate. From 2026-12-26 builds |
 | `venc0_mean_qp`, `venc0_max_qp` | where compression is sitting against its ceiling, on the parts that can report it |
 
 `venc1_*` says the same about the sub stream.
