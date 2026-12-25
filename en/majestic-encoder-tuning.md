@@ -759,11 +759,17 @@ in the config as a number the encoder was never going to use.
 | `adaptiveQp` | Hi3516CV500, AV300, DV300; Hi3516EV200, EV300, DV200, Hi3518EV300; Goke GK7205V200, V210, V300, GK7605V100 — per channel | — |
 | `ipQpDelta` | the chips above, and Hi3516CV610 — per channel | — |
 | `storageSaver` | the chips listed for `adaptiveQp` — per channel | — |
+| `minQp`, `maxQp` | the chips listed for `ipQpDelta` — per channel | per channel, 12 to 48 |
 | `noiseLevel`, `intraLine`, `intraQp`, `bypass` | — | `video0` only |
 | `roiRect`, `roiQp` | where the chip's encoder has ROI — per channel | per channel |
 
 \* Hi3516CV100, Hi3518AV100, Hi3518CV100 and Hi3518EV100. Every other HiSilicon
 and Goke chip has these keys.
+
+`minQp` and `maxQp` are also on Ingenic, Fullhan, Xiongmai, Anyka and Axera, per
+channel, up to 51. Rockchip and Novatek do not have them. For what `maxQp` does
+to a stream that runs over its bitrate, see
+[When the camera exceeds the bitrate you set](majestic-streamer.md#when-the-camera-exceeds-the-bitrate-you-set).
 
 `roiRect` and `roiQp` are also on Novatek NT9856x, per channel. They are not
 part of the FPV set: on every platform they apply live, without restarting the

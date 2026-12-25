@@ -2224,6 +2224,20 @@ A healthy constant-bitrate channel stays at or under about 118% of its target;
 that was measured across three very different scenes, from a smooth out-of-focus
 gradient to foliage moving in wind.
 
+42 is not always enough either. A large picture of a dark, noisy scene can need
+more compression than that. Measured at night with `rcMode: vbr`, over 20
+seconds each, once the encoder had settled on the new setting:
+
+| stream | `bitrate` | `maxQp: 42` | `maxQp: 51` |
+|---|---|---|---|
+| hi3516av300 with an imx415, 3840x2160 H.264, 8 fps | 1024 | 2092 kbit/s | 919 kbit/s |
+| the same | 4096 | 3730 kbit/s | 3795 kbit/s |
+| hi3516ev300 with an imx335, 2592x1944 H.265, about 9 fps | 1024 | 1893 kbit/s | 1187 kbit/s |
+| the same | 512 | 862 kbit/s | 593 kbit/s |
+
+Where the bitrate is enough for the scene, as at 4096 here, the ceiling is never
+reached and raising it changes nothing.
+
 > **A camera that has been updated may still carry the old ceiling.** The
 > default rose to 42 in September 2026, but a default only applies to a setting
 > you have not set. A `majestic.yaml` written before then — or one saved by an
@@ -2235,16 +2249,22 @@ gradient to foliage moving in wind.
 > curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/config.json' | grep -A1 maxQp
 > ```
 >
-> If it says 30 and the stream is over its rate, raising it is the fix:
+> If the stream is over its rate, raising the ceiling is the fix. 51 is the most
+> it goes to, 48 on SigmaStar:
 >
 > ```
-> curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=42'
+> curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=51'
 > ```
+>
+> A `404` means the chip has no such setting:
+> [Platform support](majestic-encoder-tuning.md#platform-support) lists which do.
 
 Raising the ceiling costs picture quality on the scenes that need it, and that
 is the trade: the alternative is a stream that ignores the rate you set. If the
-ceiling is already at 51 there is nothing left to give it, and the bitrate, the
-frame size or the frame rate has to move instead.
+ceiling is already at its highest there is nothing left to give it, and the
+bitrate, the frame size, the frame rate or the keyframe interval has to move
+instead. On a large picture at a very low bitrate the keyframes alone can fill
+the limit, and a longer `gopSize` is what helps.
 
 #### The other direction: fewer frames than you asked for
 
