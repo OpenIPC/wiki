@@ -191,9 +191,10 @@ exists, but never shows it.
 
 ### Troubleshooting
 
-**404.** `mcp.enabled` is off, or the image does not have the feature.
+**404.** `mcp.enabled` is off.
 
-**401.** The token is missing or wrong. If you made a new one, the old one has
+**401.** The image does not have the feature (there is no `mcp` in the settings),
+or the token is missing or wrong. If you made a new one, the old one has
 stopped working: remove the camera with `claude mcp remove --scope user cam` and
 add it again. A new camera that has no root password yet also answers 401; set
 the password first.
@@ -212,6 +213,10 @@ status. Usual reasons:
 **It cannot follow.** Object recognition did not start. On boards with 64 MB of
 RAM there is not enough memory for it. If the answer says that recognition could
 not be started, switch `objectDetect.enabled` on and try again.
+
+**The pictures are large and slow.** On Novatek and Rockchip the assistant gets
+the camera's normal snapshot, whatever size it asks for. Set a smaller
+`jpeg.size`.
 
 **It turns, but the position it reports is wrong.** The head has no sensor for
 its position; the camera counts steps from the end stops. If the configured
