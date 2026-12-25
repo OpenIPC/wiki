@@ -104,14 +104,15 @@ that one, do the one-time slot marking from
    it writes — there is no UART to recover with.
 5. The first OpenIPC boot takes longer than usual: once, on the first start,
    the root filesystem grows to fill its 736 MiB partition. Give it a couple
-   of minutes and find the camera again in the DHCP lease list.
+   of minutes and find the camera again in the DHCP lease list (or at
+   `192.168.1.10` if there is no DHCP server).
 
 ### First boot and access
 
-- The camera gets its address over DHCP at boot. There is no automatic
-  static fallback on this wired board: without a DHCP server on the link it
-  keeps retrying DHCP and gets no address. Connect it to a router that runs
-  DHCP, or run a DHCP server on the direct link.
+- The camera gets its address over DHCP at boot. If no DHCP server answers
+  (for example on a direct link to a laptop), it falls back to the static
+  address **192.168.1.10/24** (`ipaddr` from the environment when set,
+  otherwise `192.168.1.10`) and keeps asking for DHCP in the background.
 - Claim the camera: `ssh root@<camera-ip>` and confirm the empty-password
   prompt by choosing a password. That password is used by the web interface,
   SSH, RTSP, and ONVIF clients that authenticate with HTTP Basic or WSSE
