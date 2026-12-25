@@ -201,10 +201,33 @@ ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
 ```
 
-The camera reboots into the vendor firmware. The OpenIPC slot keeps your
-settings. To switch forward again, run `updateEngine --misc=other --reboot`
-from the vendor shell or flash through the vendor web interface. The builder
-profile ships the switch command as `switch-to-vendor`.
+The camera reboots into the vendor firmware (the builder profile ships this
+switch as `switch-to-vendor`). The OpenIPC slot keeps your settings, but
+flashing through the vendor web interface again overwrites the OpenIPC slot
+and loses them. To switch back to the OpenIPC slot without reflashing, enable
+a temporary root telnet in the vendor firmware first, from OpenIPC over SSH:
+
+1. The vendor settings partition is the shared `var` partition, mounted on
+   OpenIPC as `/mnt/mmcblk0p9` (check the mount with `blkid` if the name
+   differs). Back up the vendor init script and prepend a root telnet line:
+   ```sh
+   cp -a /mnt/mmcblk0p9/cfg/S99longse /mnt/mmcblk0p9/cfg/S99longse.bak
+   sed -i '1a\/usr/sbin/telnetd -l /bin/sh &' /mnt/mmcblk0p9/cfg/S99longse
+   sync
+   ```
+2. Switch to the vendor slot as above. When the vendor firmware boots,
+   connect over the network: `telnet 192.168.1.88` (the stock camera address)
+   gives a root shell without a password.
+3. From that shell, switch the boot back to OpenIPC:
+   ```sh
+   LD_LIBRARY_PATH=/usr/lib /usr/bin/updateEngine --misc=other --reboot
+   ```
+   The camera boots OpenIPC from slot A again with all its settings intact.
+4. Restore the vendor script so the temporary root telnet does not remain:
+   ```sh
+   cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
+   sync
+   ```
 
 ### Notes after installation
 

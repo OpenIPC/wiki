@@ -201,10 +201,33 @@ ln -sf /dev/mmcblk0p3 /dev/block/by-name/misc
 LD_LIBRARY_PATH=/mnt/vendor/usr/lib /mnt/vendor/usr/bin/updateEngine --misc=other --reboot
 ```
 
-Камера перезагрузится в вендорскую прошивку. Слот OpenIPC сохранит настройки.
-Вернуться обратно можно командой `updateEngine --misc=other --reboot` из
-вендорской оболочки или прошивкой через вендорский веб-интерфейс. В профиле
-builder эта команда оформлена как `switch-to-vendor`.
+Камера перезагрузится в вендорскую прошивку (в профиле builder это команда
+`switch-to-vendor`). Слот OpenIPC сохранит настройки, но повторная прошивка
+через вендорский веб-интерфейс перезапишет слот OpenIPC и потеряет их. Чтобы
+вернуться на слот OpenIPC без перепрошивки, сначала включите временный
+root-telnet в вендорской прошивке из OpenIPC по SSH:
+
+1. Настройки вендора лежат в общем разделе `var`, смонтированном в OpenIPC как
+   `/mnt/mmcblk0p9` (проверьте `blkid`, если имя другое). Сделайте резервную
+   копию вендорского init-скрипта и добавьте строку root-telnet:
+   ```sh
+   cp -a /mnt/mmcblk0p9/cfg/S99longse /mnt/mmcblk0p9/cfg/S99longse.bak
+   sed -i '1a\/usr/sbin/telnetd -l /bin/sh &' /mnt/mmcblk0p9/cfg/S99longse
+   sync
+   ```
+2. Переключитесь на вендорский слот (как выше). После загрузки вендора
+   подключитесь по сети: `telnet 192.168.1.88` (штатный адрес камеры) даёт
+   root-оболочку без пароля.
+3. Из неё переключите загрузку обратно на OpenIPC:
+   ```sh
+   LD_LIBRARY_PATH=/usr/lib /usr/bin/updateEngine --misc=other --reboot
+   ```
+   Камера снова загрузит OpenIPC со слота A со всеми настройками.
+4. Верните исходный вендорский скрипт, чтобы временный root-telnet не остался:
+   ```sh
+   cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
+   sync
+   ```
 
 ### Примечания после установки
 
