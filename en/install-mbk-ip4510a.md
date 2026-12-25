@@ -40,8 +40,7 @@ Autofocus is not supported under OpenIPC yet: the lens driver (`lens_drv.ko`)
 exists only in the vendor slot, and `majestic`/rkaiq has no working AF for
 this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
 its fixed/manual focus position; it can be moved in steps from the vendor
-slot with the vendor `lensctl` tool. Tracking issue:
-https://github.com/OpenIPC/majestic-af/issues/87.
+slot with the vendor `lensctl` tool.
 
 Relevant merged work:
 
