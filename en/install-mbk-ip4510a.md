@@ -38,11 +38,6 @@ small and grows to fill its 736 MiB partition on the first boot.
 
 **Not working yet:**
 
-- **Autofocus.** It is not supported under OpenIPC yet: the lens driver
-  (`lens_drv.ko`) exists only in the vendor slot, and `majestic`/rkaiq has no
-  working AF for this module (the IMX335 IQ file has no `zoomfocus_tbl`). The
-  lens stays at its fixed/manual focus position; it can be moved in steps from
-  the vendor slot with the vendor `lensctl` tool.
 - **Updating through `sysupgrade`.** It is not supported: install the firmware
   only through the stock web interface, as described in "Updating OpenIPC
   later".
@@ -55,6 +50,12 @@ Relevant merged work:
 - https://github.com/OpenIPC/linux/pull/397 — 184 MiB ISP reserve on the rv1109 eMMC device tree — without it majestic receives no frames
 - https://github.com/OpenIPC/linux/pull/396 — IR-cut and IR lamp left to majestic
 - https://github.com/OpenIPC/firmware/pull/3141 — rootfs auto-resize and `alsa-utils`
+
+
+Autofocus (draft PRs in progress):
+
+- https://github.com/OpenIPC/linux/pull/872 — MS41929 driver and lens DTS node
+- https://github.com/OpenIPC/firmware/pull/3357 — enable the driver and fix the IMX335 IQ
 
 ### Requirements
 
