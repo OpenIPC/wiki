@@ -163,19 +163,19 @@ OpenIPC. Nothing needs to be done by hand.
 
 ### Going back to the vendor firmware
 
-If the vendor slot is still intact, run the switch script from the builder
-image:
+If you want to return to the stock firmware and still be able to switch back
+to OpenIPC later with all its settings and data intact, run the switch script
+from the builder image:
 
 ```sh
 /usr/local/sbin/switch-to-vendor.sh
 ```
 
 It mounts the vendor slot read-only, runs `updateEngine --misc=other --reboot`
-in place and reboots into the vendor firmware. The OpenIPC slot keeps your
-settings, but flashing through the vendor web interface again overwrites the
-OpenIPC slot and loses them. To switch back to the OpenIPC slot without
-reflashing, enable a temporary root telnet in the vendor firmware first, from
-OpenIPC over SSH:
+in place and reboots into the vendor firmware; the OpenIPC slot itself is not
+changed. Before going back, enable a temporary root telnet in the vendor
+firmware from OpenIPC over SSH, so that you can switch the boot back without
+reflashing:
 
 1. The vendor settings partition is the shared `var` partition, mounted on
    OpenIPC as `/mnt/mmcblk0p9` (check the mount with `blkid` if the name
@@ -198,6 +198,11 @@ OpenIPC over SSH:
    cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
    sync
    ```
+
+If the OpenIPC settings and data do not matter, skip this preparation and
+simply install the image again through the stock web interface. The installer
+writes the inactive slot, overwriting the OpenIPC slot with its data, and the
+camera comes back unclaimed.
 
 ### Notes after installation
 
