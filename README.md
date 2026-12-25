@@ -63,6 +63,7 @@ OpenIPC Wiki
 - [Majestic cinema capture: log footage, metadata, timecode, ACES](en/majestic-cinema.md)
 - [Majestic utility meters: water, gas and electricity readings from the picture](en/majestic-meters.md)
 - [Majestic licence plate reading: plates of nine countries on the camera's NPU](en/majestic-lpr.md)
+- [Majestic and AI assistants: ask Claude to look, turn the camera and follow the cat](en/majestic-ai-assistant.md)
 - [Majestic image stabilisation (`isp.dis`)](en/majestic-stabilisation.md)
 - [Majestic AI noise reduction (`isp.aibnr`)](en/majestic-ai-noise-reduction.md)
 - [Majestic usage research](en/majestic-research.md)
