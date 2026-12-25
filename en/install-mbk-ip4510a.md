@@ -1,5 +1,5 @@
 # OpenIPC Wiki
-[Table of Content](../README.md)
+Table of Content — https://github.com/OpenIPC/wiki/blob/master/README.md
 
 MBK-IP4510A / BS-F 015
 ---
@@ -29,7 +29,7 @@ Every step below works over the network.
 OpenIPC supports the board through the Rockchip eMMC target
 `rv1109_emmc_ultimate` (device tree `rv1109-38x38-v10-emmc`). The
 `rv1109_ultimate_mbk-ip4510a-emmc.tgz` image from the
-[builder profile](https://github.com/OpenIPC/builder/pull/300) (merged)
+builder profile — https://github.com/OpenIPC/builder/pull/300 (merged)
 carries the full stack: kernel with the eMMC fixes, `majestic` with the web
 UI, the IMX335 IQ file and the on-board NPU object-detection stack — no extra
 setup for video — plus the slot scripts (`S39slot`,
@@ -60,11 +60,11 @@ Relevant merged work:
 > interface. The practical safety net is the A/B layout itself: the installer
 > writes OpenIPC into the **inactive** slot and leaves the vendor firmware on
 > the other one, untouched. See
-> [Backing up stock firmware](backup-stock-firmware.md) for background.
+> https://github.com/OpenIPC/wiki/blob/master/en/backup-stock-firmware.md for background.
 
 ### Download the image
 
-1. Go to the [builder's latest release](https://github.com/OpenIPC/builder/releases/tag/latest)
+1. Go to the builder's latest release — https://github.com/OpenIPC/builder/releases/tag/latest
    and download `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. This is the image
    built for this board; it carries `S39slot` and the slot switch script.
 2. Unpack it:
@@ -111,9 +111,9 @@ Relevant merged work:
   SSH, RTSP, and ONVIF clients that authenticate with HTTP Basic or WSSE
   PasswordText. Clients using digest authentication (WSSE PasswordDigest or
   HTTP Digest) need separate `onvif.username` and `onvif.password` settings —
-  see [Web interface](web-interface.md). Current images ship with **no
+  see Web interface — https://github.com/OpenIPC/wiki/blob/master/en/web-interface.md. Current images ship with **no
   default password** — see
-  [Factory reset and the unclaimed camera](first-boot.md).
+  Factory reset and the unclaimed camera — https://github.com/OpenIPC/wiki/blob/master/en/first-boot.md.
 - Open `http://<camera-ip>/` — the majestic web interface. Check
   `http://<camera-ip>/image.jpg` for a live frame.
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
@@ -132,7 +132,7 @@ OpenIPC. Nothing needs to be done by hand.
 
 - **Do not run `sysupgrade`.** It targets NOR/NAND cameras and would pull a
   package for the wrong layout — see
-  [Upgrading firmware](sysupgrade.md).
+  Upgrading firmware — https://github.com/OpenIPC/wiki/blob/master/en/sysupgrade.md.
 - Flashing a new `flash.fls` replaces the OpenIPC root filesystem, so it
   **erases the OpenIPC settings and the root password**. After the update the
   camera comes back unclaimed and has to be set up again. Save
@@ -206,7 +206,7 @@ camera comes back unclaimed.
   this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
   its fixed/manual focus position; it can be moved in steps from the vendor
   slot with the vendor `lensctl` tool. Tracking issue:
-  [majestic-af#87](https://github.com/OpenIPC/majestic-af/issues/87).
+  https://github.com/OpenIPC/majestic-af/issues/87.
 - Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
   builds could crash at night when the IR lamp was enabled
-  ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
+  (https://github.com/OpenIPC/majestic/issues/427).

@@ -1,5 +1,5 @@
 # OpenIPC Wiki
-[Оглавление](../README.md)
+Оглавление — https://github.com/OpenIPC/wiki/blob/master/README.md
 
 MBK-IP4510A / BS-F 015
 ---
@@ -30,7 +30,7 @@ IMX335. Статья общая минимум для двух торговых 
 Плата поддерживается через Rockchip eMMC-таргет `rv1109_emmc_ultimate`
 (дерево устройств `rv1109-38x38-v10-emmc`). Образ
 `rv1109_ultimate_mbk-ip4510a-emmc.tgz` из
-[профиля builder](https://github.com/OpenIPC/builder/pull/300) (смержен)
+профиля builder — https://github.com/OpenIPC/builder/pull/300 (смержен)
 несёт полный стек: ядро с eMMC-фиксами, `majestic` с веб-интерфейсом,
 IQ-файл IMX335 и стек детекции объектов на встроенном NPU — для видео ничего
 дополнительно ставить не нужно — плюс скрипты слотов (`S39slot`,
@@ -60,12 +60,12 @@ IQ-файл IMX335 и стек детекции объектов на встро
 > **Примечание**: полный бэкап заводской прошивки через штатный веб-интерфейс
 > снять нельзя. Практическая страховка — сама раскладка A/B: установщик пишет
 > OpenIPC в **неактивный** слот и не трогает вендорскую прошивку во втором.
-> Подробнее — [Backing up stock firmware](../en/backup-stock-firmware.md)
+> Подробнее — https://github.com/OpenIPC/wiki/blob/master/en/backup-stock-firmware.md
 > (англ.).
 
 ### Скачивание образа
 
-1. Откройте [последний релиз builder](https://github.com/OpenIPC/builder/releases/tag/latest)
+1. Откройте последний релиз builder — https://github.com/OpenIPC/builder/releases/tag/latest
    и скачайте `rv1109_ultimate_mbk-ip4510a-emmc.tgz`. Это образ, собранный для
    этой платы; в нём есть `S39slot` и скрипт переключения слотов.
 2. Распакуйте:
@@ -111,9 +111,9 @@ IQ-файл IMX335 и стек детекции объектов на встро
   RTSP и клиентами ONVIF с HTTP Basic или WSSE PasswordText. Клиентам с
   digest-аутентификацией (WSSE PasswordDigest или HTTP Digest) нужны
   отдельные значения `onvif.username` и `onvif.password` — см.
-  [Веб-интерфейс](../en/web-interface.md) (англ.). В текущих образах
+  Веб-интерфейс — https://github.com/OpenIPC/wiki/blob/master/en/web-interface.md (англ.). В текущих образах
   **пароля по умолчанию нет** — см.
-  [Сброс к заводским настройкам и «непринятая» камера](first-boot.md).
+  Сброс к заводским настройкам и «непринятая» камера — https://github.com/OpenIPC/wiki/blob/master/ru/first-boot.md.
 - Откройте `http://<адрес-камеры>/` — веб-интерфейс majestic. Проверьте
   `http://<адрес-камеры>/image.jpg` — должен отдаваться живой кадр.
 - `ipctool` по SSH должен показать `rv1109`, 512 МБ RAM и сенсор IMX335.
@@ -131,7 +131,7 @@ builder-образе при каждой загрузке помечает те�
 
 - **Не запускайте `sysupgrade`.** Он рассчитан на камеры с NOR/NAND и здесь
   может записать прошивку по неверной раскладке флеша — см.
-  [Upgrading firmware](../en/sysupgrade.md) (англ.).
+  Upgrading firmware — https://github.com/OpenIPC/wiki/blob/master/en/sysupgrade.md (англ.).
 - Прошивка нового `flash.fls` заменяет корневую файловую систему OpenIPC,
   поэтому **сбрасывает настройки OpenIPC и пароль root**. После обновления
   камера снова «непринятая» (unclaimed), её нужно настроить заново. Сохраните
@@ -205,7 +205,7 @@ builder-образе при каждой загрузке помечает те�
   модуля (в IQ-файле IMX335 нет `zoomfocus_tbl`). Линза остаётся в
   фиксированном/ручном положении; её можно подвинуть шагами из вендорского
   слота вендорской утилитой `lensctl`. Подробности и статус:
-  [majestic-af#87](https://github.com/OpenIPC/majestic-af/issues/87).
+  https://github.com/OpenIPC/majestic-af/issues/87.
 - Используйте сборку от **2026-12-10 или новее**: в старых сборках majestic
   rv1126 был сбой в ночном режиме при включённой ИК-лампе
-  ([majestic#427](https://github.com/OpenIPC/majestic/issues/427)).
+  (https://github.com/OpenIPC/majestic/issues/427).
