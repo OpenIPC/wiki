@@ -128,6 +128,57 @@ Relevant merged work:
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
   sensor.
 
+### MAC address
+
+OpenIPC keeps the MAC in `/etc/mbk.env` (a file-backed environment, see
+`/etc/fw_env.config`) and applies it when `eth0` comes up
+(`/etc/network/interfaces.d/eth0` → `get_mac`). On the first boot the firmware
+assigns a random `02:xx:xx:xx:xx:xx` address; it is not the factory MAC printed
+on the label, which lives in the `param` partition (`/mnt/mmcblk0p8/net.conf`,
+partition 8) and is not overwritten by flashing.
+
+Show the current MAC:
+
+```sh
+fw_printenv ethaddr
+ip link show eth0
+```
+
+Show the factory MAC of the camera:
+
+```sh
+grep -i '^MAC=' /mnt/mmcblk0p8/net.conf
+```
+
+If the `param` partition is not mounted at `/mnt/mmcblk0p8`, mount it read-only:
+
+```sh
+mkdir -p /mnt/param
+mount -t ext4 -o ro /dev/mmcblk0p8 /mnt/param
+grep -i '^MAC=' /mnt/param/net.conf
+umount /mnt/param
+```
+
+Restore the factory MAC (use the address from `net.conf`):
+
+```sh
+fw_setenv ethaddr XX:XX:XX:XX:XX:XX
+reboot
+```
+
+Or use the validating helper: `extutils set_mac XX:XX:XX:XX:XX:XX`. A reboot is
+required after `fw_setenv`: the MAC is applied at `ifup` and does not change
+live (alternatively run `ifdown eth0 && ifup eth0`).
+
+- Format: six hex pairs separated by colons, a unicast address.
+  `fw_setenv ethaddr ""` does not clear — it **deletes** the variable, and the
+  camera gets a new random MAC at the next boot.
+- Flashing a new `flash.fls` overwrites the rootfs including `/etc/mbk.env`, so
+  the MAC becomes a random `02:` address again after an update. The `param`
+  partition and the factory MAC survive — restore it with the command above.
+- Never copy a MAC from another camera: each unit has its own. Change the MAC
+  only when needed (for example, for a DHCP reservation or replacing a camera).
+
 ### Slot flag
 
 The vendor bootloader keeps a "current slot is good" flag and falls back to
