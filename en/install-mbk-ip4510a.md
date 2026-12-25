@@ -52,7 +52,7 @@ Relevant merged work:
 - https://github.com/OpenIPC/firmware/pull/3141 — rootfs auto-resize and `alsa-utils`
 
 
-Autofocus (draft PRs in progress):
+Autofocus (PRs under review):
 
 - https://github.com/OpenIPC/linux/pull/872 — MS41929 driver and lens DTS node
 - https://github.com/OpenIPC/firmware/pull/3357 — enable the driver and fix the IMX335 IQ
@@ -110,7 +110,7 @@ Autofocus (draft PRs in progress):
    of minutes and find the camera again in the DHCP lease list (or at
    `192.168.1.10` if there is no DHCP server).
 
-> **Slow connection.** `flash.fls.rv1109` is about 54 MiB. If the camera is
+> **Slow connection.** `flash.fls.rv1109` is about 51 MiB (54 MB). If the camera is
 > reachable only through a slow VPN or WAN link, the stock web server may drop
 > the upload after about a minute: the web interface stops responding and the
 > camera reboots back into the stock firmware after several minutes. In that
@@ -224,18 +224,8 @@ OpenIPC. Nothing needs to be done by hand.
 ### Going back to the vendor firmware
 
 If you want to return to the stock firmware and still be able to switch back
-to OpenIPC later with all its settings and data intact, run the switch script
-from the builder image:
-
-```sh
-/usr/local/sbin/switch-to-vendor.sh
-```
-
-It mounts the vendor slot read-only, runs `updateEngine --misc=other --reboot`
-in place and reboots into the vendor firmware; the OpenIPC slot itself is not
-changed. Before going back, enable a temporary root telnet in the vendor
-firmware from OpenIPC over SSH, so that you can switch the boot back without
-reflashing:
+to OpenIPC later with all its settings and data intact, prepare a temporary
+root telnet in the vendor firmware first and switch the slot afterwards.
 
 1. The vendor settings partition is the shared `var` partition, mounted on
    OpenIPC as `/mnt/mmcblk0p9` (check the mount with `blkid` if the name
@@ -245,17 +235,29 @@ reflashing:
    sed -i '1a\/usr/sbin/telnetd -l /bin/sh &' /mnt/mmcblk0p9/cfg/S99longse
    sync
    ```
-2. Switch to the vendor slot as above. When the vendor firmware boots,
-   connect over the network: `telnet 192.168.1.88` (the stock camera address)
-   gives a root shell without a password.
-3. From that shell, switch the boot back to OpenIPC:
+   > **Warning:** this line starts a **passwordless root shell** on the network
+   > interface on every vendor boot until `S99longse` is restored. Do not leave
+   > the camera in that state longer than needed for switching back.
+2. Switch to the vendor slot with the script from the builder image:
+   ```sh
+   /usr/local/sbin/switch-to-vendor.sh
+   ```
+   It mounts the vendor slot read-only, runs `updateEngine --misc=other --reboot`
+   in place and reboots into the vendor firmware; the OpenIPC slot itself is not
+   changed.
+3. When the vendor firmware boots, connect over the network:
+   `telnet 192.168.1.88` (the stock camera address) gives a root shell without a
+   password.
+4. From that shell, switch the boot back to OpenIPC:
    ```sh
    LD_LIBRARY_PATH=/usr/lib /usr/bin/updateEngine --misc=other --reboot
    ```
-   The camera boots OpenIPC from slot A again with all its settings intact.
-4. Restore the vendor script so the temporary root telnet does not remain:
+   The camera boots OpenIPC again with all its settings intact.
+5. **Restore the vendor script** so the temporary root telnet does not start
+   again (from OpenIPC over SSH):
    ```sh
    cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
+   rm /mnt/mmcblk0p9/cfg/S99longse.bak
    sync
    ```
 
