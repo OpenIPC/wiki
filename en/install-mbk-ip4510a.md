@@ -14,16 +14,15 @@ sensor. This guide is shared by at least two trade names of the same board
 
 The same image and procedure were tested on both boards.
 
-This camera is unlike most OpenIPC targets in two ways that shape the whole
-procedure:
+The main difference from most OpenIPC cameras is that there is no NOR or
+NAND flash, and that shapes the whole procedure:
 
 - **No NOR/NAND flash.** It boots from an 8 GB eMMC with two firmware slots
   (A/B, `system_a`/`system_b`). The OpenIPC `sysupgrade` tool does not support
   this layout — installing and updating is done with a vendor `.fls` file
   through the **stock web interface**, and OpenIPC builds exactly such a file.
-- **No usable UART.** A fully assembled camera has no serial console to fall
-  back on (the module has a `J2` header with a 1.5 Mbaud UART2, reachable only
-  with the camera disassembled). Every step below works over the network.
+
+Every step below works over the network.
 
 ### Support status
 
