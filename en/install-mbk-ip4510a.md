@@ -36,6 +36,13 @@ setup for video — plus the slot scripts (`S39slot`,
 `/usr/local/sbin/switch-to-vendor.sh`). The ext4 root filesystem is shipped
 small and grows to fill its 736 MiB partition on the first boot.
 
+Autofocus is not supported under OpenIPC yet: the lens driver (`lens_drv.ko`)
+exists only in the vendor slot, and `majestic`/rkaiq has no working AF for
+this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
+its fixed/manual focus position; it can be moved in steps from the vendor
+slot with the vendor `lensctl` tool. Tracking issue:
+https://github.com/OpenIPC/majestic-af/issues/87.
+
 Relevant merged work:
 
 - https://github.com/OpenIPC/firmware/pull/3115 — eMMC target and `flash.fls` packaging
@@ -44,8 +51,6 @@ Relevant merged work:
 - https://github.com/OpenIPC/linux/pull/397 — 184 MiB ISP reserve on the rv1109 eMMC device tree — without it majestic receives no frames
 - https://github.com/OpenIPC/linux/pull/396 — IR-cut and IR lamp left to majestic
 - https://github.com/OpenIPC/firmware/pull/3141 — rootfs auto-resize and `alsa-utils`
-
-
 
 ### Requirements
 
@@ -201,12 +206,3 @@ camera comes back unclaimed.
   (`irCutPin1: 105`, `irCutPin2: 104` on this board) and toggle night mode
   once; majestic then drives the filter itself. In the builder image
   `customizer.sh` already seeds these pins and the lamp channel.
-- Autofocus is not supported under OpenIPC yet: the lens driver (`lens_drv.ko`)
-  exists only in the vendor slot, and `majestic`/rkaiq has no working AF for
-  this module (the IMX335 IQ file has no `zoomfocus_tbl`). The lens stays at
-  its fixed/manual focus position; it can be moved in steps from the vendor
-  slot with the vendor `lensctl` tool. Tracking issue:
-  https://github.com/OpenIPC/majestic-af/issues/87.
-- Use a firmware build from **2026-12-10 or newer**: older rv1126 majestic
-  builds could crash at night when the IR lamp was enabled
-  (https://github.com/OpenIPC/majestic/issues/427).
