@@ -35,7 +35,7 @@ Turn on LED, Dim ON: Set PWM Channel 3 enabled, Period to 1000000, min Duty 0, m
 #### Enable full engineering debugging  
 
 Enable: Run `switch_debug on` to enable debugging  
-Disable: Run `switch debug off` or `switch_debug` to suppress debugging output
+Disable: Run `switch_debug off` or `switch_debug` to suppress debugging output
 
 Enabling will enable **FULL** engineering debugging output in dmesg. 
 
