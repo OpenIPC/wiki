@@ -19,9 +19,9 @@ motion** in [Majestic streamer](majestic-streamer.md).
 
 | detector | reported as | where it runs |
 |---|---|---|
-| motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar — wherever `motionDetect` works |
+| motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar, Fullhan — wherever `motionDetect` works |
 | face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
-| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0 and RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; XM530V200, people only unless a vehicle model is given. People only, on the CPU around what moves: HiSilicon/Goke ultimate builds and XM530/XM550. `objectDetect.enabled`, off by default |
+| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0 and RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; XM530V200, people only unless a vehicle model is given. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds and XM530/XM550. `objectDetect.enabled`, off by default |
 | licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](majestic-lpr.md) has the models and settings. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per
@@ -98,6 +98,14 @@ number: `0` when the detector does not classify, which is what the motion
 detector always reports, `1` human, `2` vehicle, `3` face, `4` animal, `5`
 other. Face and object detections carry a `score` from 1 to 100; a tracked
 box has a seventh element, its tracking id.
+
+An `object` event also says which classes are **moving**: `"moving":[1]`
+while a person in view has moved lately, `[]` while nothing has. That, not
+the boxes, is what presence goes by: ONVIF's events, `motion.sh` and
+`records.mode: motion`. The boxes also hold what stands still, such as a
+parked car or a coat on a chair taken for a person, and that is shown but
+raises nothing. The numbers are the boxes' classes; no other source carries
+the key.
 
 **Coordinates are main-stream pixels.** That is the space every detector
 normalises to, and the one an application decoding the main stream can crop
@@ -191,6 +199,7 @@ than assuming:
 | **`t`** | **`total`** | boxes found — **not a timestamp** |
 | `r` | `r` | the boxes, same `[x, y, w, h, class, score]` order (and the tracking id, where there is one) |
 | `text` | `text` | a plate's number, in `"s":8` samples only |
+| `moving` | `moving` | the classes that moved lately, in `"s":4` samples only |
 
 A fragment in which nothing was detected still carries one sample saying so,
 which is how a reader tells "the camera saw nothing" from "the camera stopped
@@ -406,6 +415,90 @@ detector, and the browser overlay is where face boxes are meant to be seen.
 What "MVP" means here, plainly: one SoC, one detector, no tracking, no
 identification, no recognition — it reports that a face-shaped thing is in a
 place, with a confidence, and nothing about whose it is.
+
+## People on Fullhan FH885xV200
+
+FH8852V200, FH8856V200 and FH8858V200 have no neural processor. Majestic
+runs the vendor's own people detector instead, on the chip's ARC
+co-processor, the way the stock firmware's application does. Detections are
+ordinary `object` events with class `1` on every channel above.
+
+**The model comes from your camera's stock firmware.** The vendor's model
+files are not OpenIPC's to ship. Before flashing OpenIPC, save the stock
+firmware's `/usr/app/model/model_human_<id>.bin`, or take it from a backup of
+the stock flash. Then copy it to the camera:
+
+```console
+$ scp model_human_86185770.bin root@CAMERA:/etc/majestic/
+```
+
+```yaml
+objectDetect:
+  enabled: true
+  #npuModel: /etc/majestic/model_human_86185770.bin   # optional, see below
+motionDetect:
+  enabled: true        # needed for "moving", see below
+```
+
+Majestic takes the first people model it finds in `/etc/majestic/`, or the
+file `objectDetect.npuModel` names. It reads which model a file is from the
+file itself:
+
+| id | model | notes |
+|---|---|---|
+| 86185770 | body 2 | **use this one**: it is what owners' cameras were tuned on |
+| 73733930 | body | the vendor's older person model |
+| 73733582 | head | head and shoulders |
+| 86185422 | head 2 | head and shoulders |
+
+Anything else is refused, and the reason is in the log and in
+`/api/v1/analytics`'s `detection`. That includes a face model, and the
+SDK's **"YS" person models** (89724714, 91952938, 93787946; one copy is
+named 89855786). Those need a separate mode of the ARC. On an FH8856V200,
+two of them were refused. With the third, the top of the main stream turned
+to block garbage, the date OSD disappeared and the bitrate went up about
+fourteen times. That lasted until a reboot, and the model found nobody.
+Majestic now refuses them before the ARC sees them. A camera with no model
+at all reports `"No people model on the camera; ..."`.
+
+**What to expect.** The ARC looks at a 640x360 picture about three times a
+second. It is a sliding-window detector, so it finds whole, upright people
+best. Someone cut off by the frame edge or hidden behind a car may score
+too low to be found at all. `objectDetect.sensitivity` moves the threshold
+as on other cameras. The body 2 presets are 0.35 for balanced, half again
+above that for fewer false alarms, and two thirds of it for catch
+everything.
+
+**A box is not an alarm; movement is.** The detector's box around a door
+edge or a bush can jump between the window's sizes from one look to the
+next. On this chip a person counts as `moving` only when their box steps
+*and* the motion detector sees motion under it at that moment. Light
+sweeping over a zone at dawn, or a box that only jumps, raises nothing. So
+keep `motionDetect` on. Its sensitivity and regions apply here too, and the
+log's `Motion detection: ...` line ends with "a finer map for object
+detection" when it is in use. Something standing still stays listed in the
+boxes, with a score, and never moves.
+
+**Finding out why someone was or was not counted.** With
+`objectDetect.debug: true` the log shows two kinds of line:
+- every box the ARC returns at half the threshold or above, such as
+  `ARC detect: person 0.62 at 1728,64 160x400`;
+- one line per followed person once they have gone, such as
+  `Object detection: track 1, 5.3 s, seen 21 times (21 with motion under
+  it), stepped 10 times (10 with motion), ...`.
+
+Someone who never counted as moving shows which half was missing: the
+steps, or the motion. Someone with no `ARC detect` line at all was never
+seen by the detector. The box lines fill the in-memory log quickly, so copy
+them somewhere with space:
+
+```console
+$ logread -f | grep -E 'Object detection: |ARC detect: ' >> /mnt/sd/detect.log &
+```
+
+**Memory.** Detection takes about a megabyte of the media pool. On a 64 MB
+FH8852V200 that is the room a full-size snapshot had, so with detection on
+there, `/image.jpg` comes from the sub stream.
 
 ## Settings
 
