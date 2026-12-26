@@ -138,6 +138,10 @@ isp:
                                 # (HiSilicon/Goke, not the oldest hi3518 parts
                                 #  and not hi3516cv6xx; Fullhan, Novatek,
                                 #  Xiongmai)
+  #aeCompensation: 0            # -4 to 4, in stops (EV): a brighter or darker
+                                # picture, with auto-exposure still following
+                                # the light. The nearest third or half of a
+                                # stop is used. Applies at once (Novatek)
   # Dehaze, a contrast stretch. Sharpening and noise reduction have no keys:
   # they come from the sensor's image profile (the old sharpen and nr lines
   # are ignored if still present). September 2026 or newer.
@@ -502,6 +506,7 @@ nightMode:                      # see en/ircut-filter.md for how the filter is
                                 # night the white lamp lights (colorNight)
                                 # stays in colour
   #overrideDrc: 300
+  #overrideAeCompensation: 0    # isp.aeCompensation at night instead (Novatek)
   #minThreshold: 2000           # compared against isp_again, whose units are
   #maxThreshold: 5000           # per-SoC: read your own before choosing
   #lightSensorPin: 62
