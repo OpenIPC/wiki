@@ -110,14 +110,74 @@ IQ-файл IMX335 и стек детекции объектов на встро
    Подождите пару минут и снова найдите камеру в списке аренд DHCP на роутере
    (или на `192.168.1.10`, если DHCP-сервера нет).
 
-> **Медленный канал.** Файл `flash.fls.rv1109` весит около 51 МиБ (54 МБ). Если
-> камера доступна через медленный VPN или WAN, штатный веб-сервер может
-> оборвать загрузку примерно через минуту: веб-интерфейс зависает, а камера
-> через несколько минут перезагружается обратно в сток. В этом случае
-> загрузите файл с машины в той же локальной сети, что и камера (например,
-> с локального роутера OpenWrt) — при загрузке с LAN обновление занимает
-> секунды и проходит штатно. После успешной заливки камера получает
-> DHCP-адрес, который может отличаться от адреса стоковой прошивки.
+> **Медленный канал.** Файл `flash.fls.rv1109` весит около 51 МиБ (54 МБ). При
+> медленном или нестабильном соединении штатный веб-интерфейс плохо
+> переживает обновление: после окна подтверждения прошивки крутится серый
+> индикатор, строка состояния не появляется, а через минуту веб-интерфейс
+> перестаёт отвечать — камера через несколько минут сама перезагружается
+> обратно в сток. Подробный обходной путь — в разделе «Обновление с терминала
+> через соседнее устройство» ниже.
+
+### Обновление с терминала через соседнее устройство
+
+Если камера доступна по медленному или нестабильному каналу (VPN, WAN),
+прошивайте её с машины в той же локальной сети — например, с роутера
+OpenWrt. На роутере понадобятся `curl` и `jq` (на OpenWrt установите их
+пакетным менеджером, если их нет). В примере ниже `<путь>` — это путь к
+скачанному `flash.fls.rv1109`, `<login>` и `<pass>` — логин и пароль
+веб-интерфейса камеры.
+
+1. Скачайте образ на роутер и распакуйте `flash.fls.rv1109`:
+   ```sh
+   cd /tmp
+   wget -O rv1109_ultimate_mbk-ip4510a-emmc.tgz \
+     https://github.com/OpenIPC/builder/releases/download/latest/rv1109_ultimate_mbk-ip4510a-emmc.tgz
+   tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz flash.fls.rv1109
+   ```
+   Если `wget` не поддерживает HTTPS, используйте `curl -L -o
+   rv1109_ultimate_mbk-ip4510a-emmc.tgz <URL>`.
+2. Задайте параметры камеры и путь к файлу:
+   ```sh
+   CAMERA=192.168.1.88
+   LOGIN=admin
+   PASS=admin
+   FLS=/tmp/flash.fls.rv1109
+   ```
+3. Выполните вход в API камеры и загрузите файл:
+   ```sh
+   cap=$(curl -sS -X POST "http://$CAMERA/api/session/login-capabilities" \
+     -H 'Content-Type: application/json' \
+     -d "$(jq -cn --arg u "$LOGIN" '{action:"get",data:{username:$u}}')")
+   sid=$(printf '%s' "$cap" | jq -r '.data.sessionID')
+   salt=$(printf '%s' "$cap" | jq -r '.data.param.salt')
+   challenge=$(printf '%s' "$cap" | jq -r '.data.param.challenge')
+   enc=$(printf '%s' "$cap" | jq -r '.data.encryptionType[0]')
+   iterations=$(printf '%s' "$cap" | jq -r '.data.param.iterations // 0')
+   enable_iteration=$(printf '%s' "$cap" | jq -r '.data.param.enableIteration // false')
+   dt=$(date '+%Y-%m-%dT%H:%M:%S')
+   b64dt=$(printf '%s' "$dt" | jq -Rr @base64)
+   h=$(printf '%s' "${LOGIN}${salt}${b64dt}${PASS}" | sha256sum | cut -d' ' -f1)
+   h=$( { printf '%b' "$(printf '%s' "$h" | sed 's/../\\x&/g')"; printf '%s' "$challenge"; } | sha256sum | cut -d' ' -f1)
+   if [ "$enable_iteration" = true ]; then
+     i=0
+     while [ "$i" -lt "$iterations" ]; do
+       h=$(printf '%b' "$(printf '%s' "$h" | sed 's/../\\x&/g')" | sha256sum | cut -d' ' -f1)
+       i=$((i + 1))
+     done
+   fi
+   resp=$(curl -sS -X POST "http://$CAMERA/api/session/login" \
+     -H 'Content-Type: application/json' \
+     -d "$(jq -cn --arg u "$LOGIN" --arg e "$enc" --arg p "$h" --arg s "$sid" --arg d "$dt" \
+       '{action:"set",data:{username:$u,loginEncryptionType:$e,password:$p,sessionID:$s,datetime:$d}}')")
+   sid=$(printf '%s' "$resp" | jq -r '.data.cookie' | sed 's/^sessionID=//')
+   curl -sS --max-time 300 \
+     -H "Cookie: sessionID=$sid; cookie=sessionID%3D$sid" \
+     -F "file=@$FLS;filename=flash.fls" \
+     "http://$CAMERA/api/upgrade/upgrade-file"
+   ```
+   Ответ `{"code":0}` означает, что файл принят. Камера запишет неактивный
+   слот и перезагрузится; подождите пару минут и найдите её в списке аренд
+   DHCP — адрес после OpenIPC может отличаться от адреса стоковой прошивки.
 
 ### Первая загрузка и доступ
 

@@ -110,14 +110,73 @@ Autofocus (PRs under review):
    of minutes and find the camera again in the DHCP lease list (or at
    `192.168.1.10` if there is no DHCP server).
 
-> **Slow connection.** `flash.fls.rv1109` is about 51 MiB (54 MB). If the camera is
-> reachable only through a slow VPN or WAN link, the stock web server may drop
-> the upload after about a minute: the web interface stops responding and the
-> camera reboots back into the stock firmware after several minutes. In that
-> case, upload the file from a host on the camera's local network (for
-> example, the local OpenWrt router): a LAN upload takes only seconds and
-> completes normally. After a successful upload the camera gets a DHCP
-> address, which may differ from the stock firmware's address.
+> **Slow connection.** `flash.fls.rv1109` is about 51 MiB (54 MB). On a slow or
+> unstable link the stock web upgrade is unreliable: after the firmware
+> confirmation dialog a grey spinner runs with no status line, then the web
+> interface stops responding and the camera reboots back into the stock
+> firmware after several minutes. See "Updating from a terminal through a local
+> host" below for the workaround.
+
+### Updating from a terminal through a local host
+
+If the camera is reachable only through a slow or unstable link (VPN, WAN),
+flash it from a host on the same local network, for example an OpenWrt router.
+The router needs `curl` and `jq` (install them with the OpenWrt package manager
+if missing). In the example below `<path>` is the path to the downloaded
+`flash.fls.rv1109`, and `<login>` and `<pass>` are the camera web UI
+credentials.
+
+1. Download the image on the router and unpack `flash.fls.rv1109`:
+   ```sh
+   cd /tmp
+   wget -O rv1109_ultimate_mbk-ip4510a-emmc.tgz \
+     https://github.com/OpenIPC/builder/releases/download/latest/rv1109_ultimate_mbk-ip4510a-emmc.tgz
+   tar -xzf rv1109_ultimate_mbk-ip4510a-emmc.tgz flash.fls.rv1109
+   ```
+   If `wget` does not support HTTPS, use `curl -L -o
+   rv1109_ultimate_mbk-ip4510a-emmc.tgz <URL>` instead.
+2. Set the camera address and file path:
+   ```sh
+   CAMERA=192.168.1.88
+   LOGIN=admin
+   PASS=admin
+   FLS=/tmp/flash.fls.rv1109
+   ```
+3. Log in to the camera API and upload the file:
+   ```sh
+   cap=$(curl -sS -X POST "http://$CAMERA/api/session/login-capabilities" \
+     -H 'Content-Type: application/json' \
+     -d "$(jq -cn --arg u "$LOGIN" '{action:"get",data:{username:$u}}')")
+   sid=$(printf '%s' "$cap" | jq -r '.data.sessionID')
+   salt=$(printf '%s' "$cap" | jq -r '.data.param.salt')
+   challenge=$(printf '%s' "$cap" | jq -r '.data.param.challenge')
+   enc=$(printf '%s' "$cap" | jq -r '.data.encryptionType[0]')
+   iterations=$(printf '%s' "$cap" | jq -r '.data.param.iterations // 0')
+   enable_iteration=$(printf '%s' "$cap" | jq -r '.data.param.enableIteration // false')
+   dt=$(date '+%Y-%m-%dT%H:%M:%S')
+   b64dt=$(printf '%s' "$dt" | jq -Rr @base64)
+   h=$(printf '%s' "${LOGIN}${salt}${b64dt}${PASS}" | sha256sum | cut -d' ' -f1)
+   h=$( { printf '%b' "$(printf '%s' "$h" | sed 's/../\\x&/g')"; printf '%s' "$challenge"; } | sha256sum | cut -d' ' -f1)
+   if [ "$enable_iteration" = true ]; then
+     i=0
+     while [ "$i" -lt "$iterations" ]; do
+       h=$(printf '%b' "$(printf '%s' "$h" | sed 's/../\\x&/g')" | sha256sum | cut -d' ' -f1)
+       i=$((i + 1))
+     done
+   fi
+   resp=$(curl -sS -X POST "http://$CAMERA/api/session/login" \
+     -H 'Content-Type: application/json' \
+     -d "$(jq -cn --arg u "$LOGIN" --arg e "$enc" --arg p "$h" --arg s "$sid" --arg d "$dt" \
+       '{action:"set",data:{username:$u,loginEncryptionType:$e,password:$p,sessionID:$s,datetime:$d}}')")
+   sid=$(printf '%s' "$resp" | jq -r '.data.cookie' | sed 's/^sessionID=//')
+   curl -sS --max-time 300 \
+     -H "Cookie: sessionID=$sid; cookie=sessionID%3D$sid" \
+     -F "file=@$FLS;filename=flash.fls" \
+     "http://$CAMERA/api/upgrade/upgrade-file"
+   ```
+   A `{"code":0}` response means the file was accepted. The camera writes the
+   inactive slot and reboots; wait a couple of minutes and look for it in the
+   DHCP lease list — the OpenIPC address may differ from the stock one.
 
 ### First boot and access
 
