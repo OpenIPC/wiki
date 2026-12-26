@@ -184,6 +184,7 @@ OpenIPC Wiki
 - [ATOM Cam / Hualai / Wyze](en/device-wyze-integration.md)
 - [Digitus DN-16048 Optizoom](en/device-digitus-dn16048.md)
 - [XiongMai IPG-53H20AF](en/device-ipg-53h20af.md)
+- [NVR3520D-V1.1 / MN801WN NVR (Hi3520D V100)](en/device-nvr3520d-v1.1.md)
 - [XiongMai NBD6808T-PL NVR (Hi3520DV200)](en/device-xm-nbd6808t-pl.md)
 - [XiongMai NBD88X09S-KL NVR (XM8536D)](en/device-xm-nbd88x09s-kl.md)
 - [LSC Smart Connect Video Doorbell (2021)](en/device-lsc-smart-connect-video-doorbell-2021.md)
