@@ -79,14 +79,11 @@ make BOARD=ssc335_lite
 When the build is complete, you will find the output in the `output/images/` directory:
 
 ```
-./rootfs.ssc335_lite.cpio
-./openipc.ssc335-nor-lite.tgz
-./rootfs.squashfs.ssc335
-./rootfs.ssc335.tar
-./uImage.ssc335
+./firmware.bin.ssc335
+./openipc.ssc335-nor-lite-split.tgz
 ```
 
-You can now use `rootfs.squashfs.*` and `uImage.*` with [sysupgrade](./sysupgrade.md) or your preferred update mechanism.
+Install the package with [sysupgrade](./sysupgrade.md#installing-a-local-package) (`--archive=`), or write `firmware.bin.ssc335` [from U-Boot](./nor-split-layout.md#writing-the-image-from-u-boot).
 
 After launching, you need to run the commands `modprobe sd_mod` and `modprobe scsi_mod`
  

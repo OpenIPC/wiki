@@ -136,18 +136,18 @@ When working with a hot air soldering gun it is desirable to remove the lens and
 </p>
 
 * Fill [U-Boot](https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-gk7205v200-nor.bin) into a new 16 megabyte flash (at the beginning of the memory) and solder it to the board. Verify that U-Boot starts and you get to the prompt.
-* On the workstation, install a TFTP server, download and unzip to the [archive](https://github.com/OpenIPC/firmware/releases/download/latest/openipc.gk7205v200-nor-fpv.tgz) directory with the FPV firmware
+* On the workstation, install a TFTP server, download the [archive](https://github.com/OpenIPC/builder/releases/download/latest/openipc.gk7205v200-nor-wfbng-split.tgz) with the FPV firmware and extract `firmware.bin.gk7205v200` from it into the server's directory
 * Give commands in U-Boot (where `192.168.1.17` is your TFTP server and `192.168.1.33` is the temporarily assigned address to the camera):
 
 ```
   setenv ipaddr 192.168.1.33; setenv serverip 192.168.1.17; saveenv
-  run ur; run uk
+  run fwupd
   reset
 ```
 
-  This U-Boot finds the flash layout itself: `run ur` writes the root
-  filesystem first, and a rootfs over 5 MiB selects the 16 MB slots, then
-  `run uk` writes the kernel (see the note further down).
+  `run fwupd` downloads `firmware.bin.gk7205v200`, the kernel and the root
+  filesystem in one image, and writes it. There is no partition layout to set: see
+  [NOR split layout](nor-split-layout.md).
 
 ### Installation on the camera (general finalization)
 
@@ -271,16 +271,15 @@ reset
 setenv ipaddr 192.168.0.200
 setenv serverip 192.168.0.8
 
-run ur ; run uk
+run fwupd
 
 saveenv
 reset
 ```
 
-`run ur` writes `rootfs.squashfs.gk7205v200` first: a rootfs over 5 MiB selects
-the 16 MB slots (kernel 3 MiB at `0x50000`, rootfs 10 MiB at `0x350000`), and
-`run uk` then writes `uImage.gk7205v200`. This U-Boot finds the layout on the
-flash at every boot, so there is no `setnor16m` to run.
+`run fwupd` needs `firmware.bin.gk7205v200` on the TFTP server, from the package named
+above. This U-Boot finds the layout on the flash at every boot, so there is nothing to
+set for a 16 MB chip.
 
 ### Further refinements
 

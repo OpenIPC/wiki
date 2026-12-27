@@ -140,11 +140,12 @@ the update hangs or crashes before it writes anything.
 
 **Cameras installed with the older version of this page** have the kernel and
 root filesystem in fixed slots (`fw_printenv bootargs` shows
-`2048k(kernel),5120k(rootfs)`). They stay that way: `sysupgrade` writes the new
-image into the same slots and keeps the settings. Their `run uk` and `run ur`
-need `uImage.<soc>` and `rootfs.squashfs.<soc>`, which are no longer published.
-To move such a camera to the split layout, install it again from step 5; this
-erases its settings.
+`2048k(kernel),5120k(rootfs)`). That layout is retired. `sysupgrade -k -r` moves
+such a camera to the split layout where its bootloader allows it, and otherwise
+writes the new image into the same slots; the settings are kept either way. Do not
+use the old `run uk` and `run ur`: the files they need, `uImage.<soc>` and
+`rootfs.squashfs.<soc>`, are no longer published. Installing again from step 5
+always moves the camera to the split layout, and erases its settings.
 
 **On Xiongmai's own U-Boot, check the script's version first.** This applies if
 `fw_printenv -n bootcmd` reads `sf probe 0;sf read 0x03100000 0x40000 0x200000;nvt_boot`

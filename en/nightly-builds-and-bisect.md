@@ -12,7 +12,7 @@ This article is for users who need to:
 - **Pin** to a specific dated build (downgrade after a bad update, or pin a known-good version on a fleet).
 - **Bisect** to find which nightly broke a feature (no image at all, broken device driver, missing UI element, anything).
 
-For the more traditional flag set (offline `--archive`, `--kernel`/`--rootfs` from TFTP/SD/scp), see the [Upgrade firmware](sysupgrade.md) article. This document only covers the manifest-aware additions in `sysupgrade ≥ 1.0.50`.
+For the more traditional flag set (offline `--archive` from TFTP/SD/scp), see the [Upgrade firmware](sysupgrade.md) article. This document only covers the manifest-aware additions in `sysupgrade ≥ 1.0.50`.
 
 __ATTENTION! Upgrading firmware can lead to "bricking" your camera. Have a UART adapter and a rescue SD card ready before you start a bisect. The bisect tool itself stores state on your workstation, so a brick during bisect does not lose progress — but you still need to get the camera back online.__
 
@@ -70,6 +70,12 @@ hi3520dv200_lite
 That string is what `sysupgrade --list-builds` and `--build=` will look up in the manifest.
 
 ---
+
+> **Going back past the split layout.** NOR builds up to 2026-11-21 (later on a few boards)
+> also came as, or only as, a package with a separate kernel and root filesystem,
+> `openipc.<soc>-nor-<variant>.tgz` without `-split`. A camera already on the
+> [NOR split layout](nor-split-layout.md) refuses such a package and writes nothing. It can go
+> back only as far as the first build with a `-split` package for its board.
 
 ## sysupgrade: new flags
 
@@ -255,7 +261,7 @@ gh workflow run build-one.yml \
     -f commit=<sha>
 
 # Then on the camera (one-off, manifest-bypass):
-sysupgrade --url=https://github.com/OpenIPC/firmware/releases/download/nightly-bisect-<short>/openipc.hi3520dv200-nor-lite.tgz
+sysupgrade --url=https://github.com/OpenIPC/firmware/releases/download/nightly-bisect-<short>/openipc.hi3520dv200-nor-lite-split.tgz
 ```
 
 Combined with `git bisect run` this gives true commit-level resolution, at the cost of one ~5-minute CI job per iteration.

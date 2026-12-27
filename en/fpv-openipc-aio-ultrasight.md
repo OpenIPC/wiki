@@ -44,20 +44,28 @@ OpenIPC AIO "UltraSight"
 - Log into the system as `root` (a camera that has not been set up asks you to choose a password first).
 - Run the following commands:
 ```
-fw_setenv upgrade https://github.com/OpenIPC/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor.tgz
+fw_setenv upgrade https://github.com/OpenIPC/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor-split.tgz
 sysupgrade -k -r -n
 ```
 
 ### Manual system update
 - Prepare a sdcard formatted in FAT32 with 1GB size.
-- Download and extract [this package](https://github.com/openipc/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor.tgz).
-- Copy uImage.ssc338q and rootfs.squashfs.ssc338q to the sdcard.
+- Download and extract [this package](https://github.com/openipc/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor-split.tgz).
+- Copy `firmware.bin.ssc338q` to the sdcard.
 - Interrupt uboot by holding the enter key.
 - Run the following commands:
 ```
-run setsdcard
-run uknor
-run urnor
+run srcmmc
+run fwupd
+reset
+```
+- This erases the settings. If uboot answers `"fwupd" not defined`, it is an older one: load the file and write it by hand:
+```
+fatload mmc 0:1 0x21000000 firmware.bin.ssc338q
+sf probe 0
+sf erase 0x50000 0xfb0000
+sf write 0x21000000 0x50000 ${filesize}
+reset
 ```
 
 ### Connect to wireless router

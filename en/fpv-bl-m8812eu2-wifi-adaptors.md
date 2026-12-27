@@ -43,7 +43,7 @@ This macro has been set in SigmaStar, but you should check it when using Hisilic
 ```
 make
 ```
-Then you can use ```output/images/rootfs.squashfs.*``` and ```output/images/uImage.*``` with ```sysupgrade```.
+Then copy the package ```output/images/openipc.*-split.tgz``` to the camera and install it with ```sysupgrade --archive=```, see [Installing a local package](sysupgrade.md#installing-a-local-package).
 
 ### Usage
 It's almost the same as RTL8812AU adaptors. 

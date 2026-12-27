@@ -4,11 +4,11 @@
 For XM boards with SoC GK7202V300, GK7205V200, GK7205V300 ONLY!!!
 -----------------------------------------------------------------
 
-These SoCs can also run the [NOR split layout](nor-split-layout.md): kernel and
-root filesystem in one partition, with no 2 MiB kernel slot to outgrow. Any
-U-Boot that loads the kernel from `0x50000` boots it, the factory one with a
-changed `bootcmd` included; the OpenIPC `u-boot-<soc>-nor.bin` adds the layout
-scan, `fwupd` and recovery for it.
+> For a guide with every command filled in for your camera, open your SoC's page on
+> [openipc.org](https://openipc.org/supported-hardware/). This page keeps the vendor
+> U-Boot and does the same by hand. It installs the current
+> [NOR split layout](nor-split-layout.md): one `firmware.bin.<soc>` in place of the
+> separate kernel and root filesystem of older guides.
 
 ### Supported sensors
 
@@ -17,10 +17,8 @@ Please look up your sensor in [the list of supported devices][1].
 ### Initial device firmware updates
 
 ```
-setenv bootargs 'mem=${osmem:-32M} console=ttyAMA0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=sfc:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
+setenv bootargs 'mem=${osmem:-32M} console=ttyAMA0,115200 panic=20 rootfstype=squashfs init=/init mtdparts=sfc:256k(boot),64k(env),-(firmware)'
 setenv bootcmd 'setenv setargs setenv bootargs ${bootargs}; run setargs; sf probe 0; sf read 0x42000000 0x50000 0x200000; bootm 0x42000000'
-setenv uk 'mw.b 0x42000000 ff 1000000; tftp 0x42000000 uImage.${soc} && sf probe 0; sf erase 0x50000 0x200000; sf write 0x42000000 0x50000 ${filesize}'
-setenv ur 'mw.b 0x42000000 ff 1000000; tftp 0x42000000 rootfs.squashfs.${soc} && sf probe 0; sf erase 0x250000 0x500000; sf write 0x42000000 0x250000 ${filesize}'
 saveenv
 
 setenv soc gk7xxxxxxx            # Set your SoC. gk7202v300, gk7205v200, or gk7205v300.
@@ -29,15 +27,32 @@ setenv totalmem 64M              # 64M for gk7202v300, gk7205v200, 128M for gk72
 setenv ipaddr 192.168.1.10
 setenv serverip 192.168.1.254    # Your TFTP server IP address.
 saveenv
+```
 
-run uk; run ur; reset            # Flash kernel, rootfs and reboot device
+Extract `firmware.bin.<soc>` from `openipc.<soc>-nor-lite-split.tgz`, in the
+[firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest), into the
+root of your TFTP server. Then download it to the camera's memory:
+
+```
+mw.b 0x42000000 ff 1000000
+tftp 0x42000000 firmware.bin.${soc}
+```
+
+If the bootloader has no `tftp` command, use `tftpboot` in its place. Go on only if the
+download ended with `Bytes transferred = ...`. Write it to the flash, one line at a time;
+on a 16 MB flash use `0xfb0000` in place of `0x7b0000`:
+
+```
+sf probe 0
+sf erase 0x50000 0x7b0000
+sf write 0x42000000 0x50000 ${filesize}
+reset
 ```
 
 ### Follow-up quick updates
 
-```
-run uk; run ur; reset
-```
+On the camera, run `sysupgrade -k -r`, or update from the web interface. Both keep your
+settings. Writing `firmware.bin` from U-Boot again, as above, erases them.
 
 ### A trick for GK7205V300+IMX335 users
 
@@ -58,7 +73,7 @@ Full list is [here](https://github.com/OpenIPC/firmware/releases/tag/latest).
 
 ```
 mw.b 0x42000000 ff 1000000
-tftp 0x42000000 u-boot-gk7xxxxxxxx-beta.bin
+tftp 0x42000000 u-boot-gk7xxxxxxxx-nor.bin
 sf probe 0
 sf erase 0x0 0x50000
 sf write 0x42000000 0x0 ${filesize}
