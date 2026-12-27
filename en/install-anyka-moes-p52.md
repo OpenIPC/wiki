@@ -64,22 +64,16 @@ credentials can also be set with a QR code if the image includes the scanner —
 see [Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
 
 The camera also announces itself over mDNS as `ak3918av100-sc3336.local`
-(with `sensor sc3336` in the environment) and `openipc.local`; its address
-can also be found in the router's DHCP lease table. The WebUI is at
-`http://<camera-address>/`.
+and `openipc.local`; its address can also be found in the router's DHCP
+lease table. The WebUI is at `http://<camera-address>/`.
 
 ## 4. Updates
 
 Once OpenIPC is running, use the standard [sysupgrade](sysupgrade.md) from the
-WebUI or the command line. The camera keeps its settings across updates.
+WebUI or the command line.
 
 ## If something goes wrong
 
-- **The camera does not pass the installer or you want to return to the
-  stock firmware:** restore the stock images from your backup with the same
-  SD-card method — the vendor bootloader writes the stock DTB, kernel,
-  rootfs and application from the card. Do not interrupt power during a
-  write.
 - **The bootloader is damaged:** restore it with an external SPI programmer —
   see [SPI flash chip interfacing](flash-chip-interfacing.md) and
   [Equipment for flashing](equipment-flashing.md). Keep your full backup
