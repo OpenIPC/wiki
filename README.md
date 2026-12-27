@@ -37,6 +37,7 @@ OpenIPC Wiki
 
 - [Detailed installation guide](en/installation.md)
 - [Installation on Anyka oQo ICF001 (AK3918AV100)](en/install-anyka-oqo-icf001.md)
+- [Installation on Anyka Rollei IPC-88 (AK3918EV330)](en/install-anyka-rollei-ipc88.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
 - [Installation on HiSilicon](https://openipc.org/cameras/vendors/hisilicon?ref=readme)
