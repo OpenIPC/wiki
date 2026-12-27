@@ -22,27 +22,24 @@ Use this board's own image from [OpenIPC/builder](https://github.com/OpenIPC/bui
 
 This camera was flashed with a CH341A programmer on the SPI flash. **Before connecting a CH341A, check that its SPI data lines really run at 3.3 V.** Some CH341A Mini boards drive 5 V on the data lines even with the jumper set to 3.3 V, which can damage the camera. See [CH341A voltage fix](hardware-programmer-ch341a-voltage-fix.md). Back up the full 8 MB first ([backing up the stock firmware](backup-stock-firmware.md)). The serial console (115200 8N1) is useful for debugging.
 
-Build an 8 MB image from OpenIPC's U-Boot and the board's kernel and rootfs:
+Build an 8 MB image from OpenIPC's U-Boot and the board's firmware:
 
 ```
 wget https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-fh8852v200-nor.bin
-wget https://github.com/OpenIPC/builder/releases/download/latest/fh8852v200_lite_tuya-f1602-d2-nor.tgz
-tar -xzf fh8852v200_lite_tuya-f1602-d2-nor.tgz
-md5sum -c uImage.fh8852v200.md5sum rootfs.squashfs.fh8852v200.md5sum
+wget https://github.com/OpenIPC/builder/releases/download/latest/fh8852v200_lite_tuya-f1602-d2-nor-split.tgz
+tar -xzf fh8852v200_lite_tuya-f1602-d2-nor-split.tgz
+md5sum -c firmware.bin.fh8852v200.md5sum
 
 tr '\000' '\377' < /dev/zero | head -c 8M > openipc-f1602-d2.bin
 dd if=u-boot-fh8852v200-nor.bin of=openipc-f1602-d2.bin conv=notrunc
-dd if=uImage.fh8852v200 of=openipc-f1602-d2.bin bs=64k seek=5 conv=notrunc
-dd if=rootfs.squashfs.fh8852v200 of=openipc-f1602-d2.bin bs=64k seek=37 conv=notrunc
+dd if=firmware.bin.fh8852v200 of=openipc-f1602-d2.bin bs=64k seek=5 conv=notrunc
 ```
 
 | Offset | Size | Contents |
 |---|---|---|
 | 0x000000 | 256 KB | U-Boot |
 | 0x040000 | 64 KB | U-Boot environment, left erased |
-| 0x050000 | 2 MB | kernel (`uImage.fh8852v200`) |
-| 0x250000 | 5 MB | rootfs (`rootfs.squashfs.fh8852v200`) |
-| 0x750000 | 704 KB | overlay (settings), left erased |
+| 0x050000 | the rest | `firmware.bin.fh8852v200`: the kernel and the rootfs. What it leaves free, up to the end of the flash, stays erased and holds the settings ([NOR split layout](nor-split-layout.md)) |
 
 Write `openipc-f1602-d2.bin` to the whole chip and verify it, for example with `flashrom -p ch341a_spi -w openipc-f1602-d2.bin`.
 
@@ -68,10 +65,10 @@ The network is kept in the U-Boot environment, so a factory reset (`firstboot`, 
 
 ### Updating
 
-Copy the kernel and rootfs from a newer `fh8852v200_lite_tuya-f1602-d2-nor.tgz` to `/tmp` on the camera, then:
+Run on the camera:
 
 ```
-sysupgrade --kernel=/tmp/uImage.fh8852v200 --rootfs=/tmp/rootfs.squashfs.fh8852v200 -z
+sysupgrade -k -r
 ```
 
 This keeps the settings; add `-n` to reset them too. The image points `sysupgrade` at this board's builder release (the `upgrade` U-Boot variable), not at the generic firmware.

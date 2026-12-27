@@ -33,12 +33,12 @@ The flat form has one line per `<build, platform, flash>` triple plus channel po
 
 ```
 # columns: build_id platform flash size url
-nightly-20260520-887328c hi3520dv200_lite nor 4823040 https://github.com/OpenIPC/firmware/releases/download/nightly-20260520-887328c/openipc.hi3520dv200-nor-lite.tgz
-nightly-20260520-887328c gk7205v200_lite  nor 7049210 https://github.com/OpenIPC/firmware/releases/download/nightly-20260520-887328c/openipc.gk7205v200-nor-lite.tgz
+nightly-20261226-69a0349 hi3520dv200_lite nor_split 10548107 https://github.com/OpenIPC/firmware/releases/download/nightly-20261226-69a0349/openipc.hi3520dv200-nor-lite-split.tgz
+nightly-20261226-69a0349 gk7205v200_lite nor_split 7331739 https://github.com/OpenIPC/firmware/releases/download/nightly-20261226-69a0349/openipc.gk7205v200-nor-lite-split.tgz
 ...
 # channels
-@channel nightly nightly-20260520-887328c
-@channel latest  nightly-20260520-887328c
+@channel nightly nightly-20261226-69a0349
+@channel latest  nightly-20261226-69a0349
 ```
 
 The rich JSON form adds `sha`, `branch`, `built_at`, and `release_url` per build. Both files are regenerated every time a nightly build completes (the workflow that publishes them is `manifest.yml`).

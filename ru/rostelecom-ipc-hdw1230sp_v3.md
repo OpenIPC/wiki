@@ -10,11 +10,11 @@
 - Сенсор GalaxyCore GC2053
 
 ## Дампы 
-Качаем с GitHub архивы с загрузчиком и образами ядра и файловой системы для имеющегося процессора.
+Качаем с GitHub загрузчик и архив с прошивкой для имеющегося процессора.
 - [u-boot-ssc335de-nor.bin](https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-ssc335de-nor.bin)
-- [openipc.ssc335de-nor-lite.tgz](https://github.com/OpenIPC/firmware/releases/download/latest/openipc.ssc335de-nor-lite.tgz)
+- [openipc.ssc335de-nor-lite-split.tgz](https://github.com/OpenIPC/firmware/releases/download/latest/openipc.ssc335de-nor-lite-split.tgz)
 
-Загрузчик кладём в папку tftp-сервера как есть, а образы ядра и файловой системы нужно предварительно распаковать. 
+Загрузчик кладём в папку tftp-сервера как есть, а из архива нужно извлечь `firmware.bin.ssc335de`: в нём одним образом лежат ядро и файловая система. 
 Для прошивки понадобится подключиться через UART, что соответственно, потребует адаптер USB-TTL, коннектор к нему и программу-терминал.
 
 ### Подключение
@@ -34,11 +34,10 @@ sf erase 0x0 0x50000; sf write 0x21000000 0x0 0x50000
 reset
 ```
 Если всё прошло успешно, после перезапуска системы нужно будет снова остановить запуск для попадания уже в загрузчик OpenIPC.
-Шьём ядро и файловую систиему с помощью макросов.
+Шьём ядро и файловую систему одной командой. Разметку флешки настраивать не нужно.
 ```
 setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.254
-run uknor
-run urnor
+run fwupd
 reset
 ```
 ### Первый запуск

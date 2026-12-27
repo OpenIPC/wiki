@@ -101,7 +101,9 @@ setenv bootargs mem=128M console=ttyAMA0,115200 panic=20 root=/dev/ram0 rootfsty
 bootm 0x82000000 0x83000000
 ```
 
-`rootfs-initrd.img` is `rootfs.squashfs.hi3520dv200` wrapped as a U-Boot
+The release package has both files in one, `firmware.bin.hi3520dv200`; your own build
+leaves them beside it in `output/images/`. `rootfs-initrd.img` is
+`rootfs.squashfs.hi3520dv200` wrapped as a U-Boot
 ramdisk image (`mkimage -A arm -O linux -T ramdisk -C none -d rootfs.squashfs.hi3520dv200 rootfs-initrd.img`).
 Marking the whole flash read-only in `mtdparts` keeps anything from writing to
 it during the test.
