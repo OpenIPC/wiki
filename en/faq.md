@@ -82,26 +82,38 @@ tail -c +65 inputfile.img > outputfile.bin
 
 Sometimes improper settings make the camera unstable to the point where it is
 impossible to log in or not enough time before rebooting to fix the settings.
-Here's how to completely erase the overlay partition in the OpenIPC firmware,
-right from the bootloader shell, to bring the camera back to its pristine state:
+Here's how to erase the settings partition (the overlay) of a NOR camera right
+from the bootloader shell, to bring the camera back to its pristine state. You
+need a [serial console](serial_pins_uart.md).
 
-> __only for 8MB flash partitioning__
+**There is no fixed address to erase.** The settings start wherever the installed
+firmware ends ([NOR split layout](nor-split-layout.md)), so the address differs
+between builds. The `sf erase 0x750000 ...` and `sf erase 0xd50000 ...` commands
+found in older guides are for a retired layout: on a current camera they can
+erase a part of the root filesystem, and it then stops with a kernel panic.
 
-```
-sf probe 0; sf erase 0x750000 0xb0000; reset
-```
+1. Let the camera boot with the console open, and find the line where the kernel
+   prints the settings partition:
 
-> __a Fullhan PB1 installed with a `factory` partition ([install-fullhan.md](install-fullhan.md)), which this keeps__
+   ```
+   0x0000007a0000-0x000000800000 : "rootfs_data"
+   ```
 
-```
-sf probe 0; sf erase 0x750000 0xa0000; reset
-```
+   The first number is where it starts, the second where it ends.
+2. Restart the camera and press Ctrl-C to get into the bootloader shell.
+3. Erase from the start, for the length of the partition: the end minus the
+   start, here `0x800000 - 0x7a0000 = 0x60000`. Use the numbers **your** camera
+   printed, and read them again after every upgrade:
 
-> __only for 16MB flash partitioning__
+   ```
+   sf probe 0; sf erase 0x7a0000 0x60000; reset
+   ```
 
-```
-sf probe 0; sf erase 0xd50000 0x2b0000; reset
-```
+If the kernel prints no such line, or does not start at all, install the firmware
+again: [writing the image from U-Boot](nor-split-layout.md#writing-the-image-from-u-boot)
+erases the settings too.
+
+A camera that still gives you a shell needs none of this: run `firstboot`.
 
 ### How to sign in into camera via SSH?
 
@@ -127,27 +139,11 @@ authenticate with a digest need `onvif.password` set separately — see
 
 ### How to reset password for SSH/Web UI?
 
-Create a serial connection to the camera using a UART adapter and a terminal
-program. After turning on the camera, press Ctrl-C to interrupt the boot
-sequence and enter the bootloader shell.
-
-For a camera with 8MB flash chip, run
-
-```bash
-sf probe 0; sf erase 0x750000 0xb0000; reset
-```
-
-On a Fullhan PB1 installed with a `factory` partition ([install-fullhan.md](install-fullhan.md)), run this instead, which keeps it:
-
-```bash
-sf probe 0; sf erase 0x750000 0xa0000; reset
-```
-
-For a camera with 16MB flash chip, run
-
-```bash
-sf probe 0; sf erase 0xd50000 0x2b0000; reset
-```
+The password is kept with the rest of the settings, so it is reset by erasing
+them all. Connect a UART adapter and follow
+[How to reset camera settings from U-Boot](#how-to-reset-camera-settings-from-u-boot).
+The camera then has no password and asks you to choose one, see
+[Factory reset and the unclaimed camera](first-boot.md).
 
 ### How to connect to camera with SSH using keys / no password 
 
@@ -202,23 +198,24 @@ chmod 755 ${FILE}
 Commands are executed separately by each line with a wait for the end of execution.
 The first command updates a utility whose algorithm was changed in February 2023. 
 If you need to update the utility on T31 processors, please add the -mips suffix to the URL of the downloaded utility.
-The second command updates the firmware components themselves. 
+The other commands download the current `sysupgrade` and run it. It updates the firmware itself,
+moves the camera to the [NOR split layout](nor-split-layout.md), and erases the settings (`-n`).
 
 ```
 curl -L -o /tmp/ipcinfo https://github.com/OpenIPC/ipctool/releases/download/latest/ipcinfo && chmod +x /tmp/ipcinfo; /tmp/ipcinfo -csF
-curl -s https://raw.githubusercontent.com/OpenIPC/firmware/master/general/overlay/usr/sbin/sysupgrade | sh -s -- -k -r -n
+curl -L -o /tmp/sysupgrade https://raw.githubusercontent.com/OpenIPC/firmware/master/general/overlay/usr/sbin/sysupgrade
+chmod +x /tmp/sysupgrade
+/tmp/sysupgrade -k -r -n
 ```
 
 ### Is it possible to switch from “lite” to “ultimate” via “Over the Air”?
 
-On Ingenic and Sigmastar it is possible to split the ultimate rootfs.squashfs and flash it to the rootfs (mtd3) and overlay (mtd4) partition.
+Yes, on a camera with 16 MB of NOR flash, with `sysupgrade`. It keeps your settings. See
+[Moving between lite and ultimate without a UART](lite-ultimate-migration.md).
 
-```
-dd if=rootfs.squashfs of=mtd3.bin bs=1k count=5120
-dd if=rootfs.squashfs of=mtd4.bin bs=1k skip=5120
-flashcp mtd3.bin /dev/mtd3 -v
-flashcp mtd4.bin /dev/mtd4 -v
-```
+Do not write a `rootfs.squashfs` to `/dev/mtd3` and `/dev/mtd4` by hand, as older guides
+suggested. Those numbers belong to a retired layout: today they are other partitions, and
+the camera will not boot.
 
 ### How to dump full firmware to an NFS share
 
@@ -244,12 +241,16 @@ strings dumpfile.bin | grep ^ethaddr
 
 ### How to build an image and firmware components ?
 
-To build an image to upload via TFTP or a programmer, you will need several components:
-- U-Boot bootloader for your device type
-- Linux kernel taken from the firmware archive
-- root file system in squashfs format taken from the firmware archive
+Ready full images for many SoCs are in the
+[image release](https://github.com/OpenIPC/firmware/releases/tag/image), and
+[openipc.org](https://openipc.org/supported-hardware/) builds one for your SoC.
 
-You can use either the full build script from the Firmware archive:
+To make one yourself, for TFTP or a programmer, you need two files:
+- the U-Boot bootloader for your SoC
+- `firmware.bin.<soc>` from the firmware package (`...-nor-split.tgz`). It holds the kernel and
+  the root filesystem in one image, see [NOR split layout](nor-split-layout.md)
+
+You can use the full build script from the Firmware archive:
 https://raw.githubusercontent.com/OpenIPC/firmware/refs/heads/master/general/scripts/repack_firmware.sh
 
 Or its simplified copy with an example here:
@@ -258,33 +259,39 @@ Or its simplified copy with an example here:
 #!/bin/sh
 
 uboot=u-boot-ssc338q-nor.bin      # Get from https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-ssc338q-nor.bin
-kernel=uImage.ssc338q             # Get from https://github.com/OpenIPC/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor.tgz
-rootfs=rootfs.squashfs.ssc338q    # Get from https://github.com/OpenIPC/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor.tgz
+firmware=firmware.bin.ssc338q     # Get from https://github.com/OpenIPC/builder/releases/download/latest/ssc338q_fpv_openipc-urllc-aio-nor-split.tgz
+flash=16                          # Size of the flash chip in MB: 8 or 16
 output=fullflash-openipc-ssc338q-openipc-fpv-nor.bin
 
-dd if=/dev/zero bs=1K count=5000 status=none | tr '\000' '\377' > ${output}
+dd if=/dev/zero bs=1M count=${flash} status=none | tr '\000' '\377' > ${output}
 dd if=${uboot} of=${output} bs=1K seek=0 conv=notrunc status=none
-dd if=${kernel} of=${output} bs=1K seek=320 conv=notrunc status=none
-dd if=${rootfs} of=${output} bs=1K seek=2368 conv=notrunc status=none
+dd if=${firmware} of=${output} bs=1K seek=320 conv=notrunc status=none
 ```
+
+320 KB (`0x50000`) is where the firmware starts on nearly every SoC. The few that differ are
+listed in [NOR split layout](nor-split-layout.md#where-the-firmware-starts).
 
 ### How to restore kernel or root file system from SD card ?
 
-Please note that this method is currently only suitable for SigmaStar and Ingenic devices in which the SD card is initialized in the bootloader.
+This needs a camera with the current OpenIPC U-Boot (`u-boot-<soc>-nor.bin`), on a SoC whose U-Boot
+can read SD cards. It **erases the settings**.
 
-Download the files of the firmware you need, unzip them, put them on the SD card. 
-Also put the file with instructions for the U-Boot bootloader on the SD card. 
-You can take my ready-made file or create your own in Linux using the mkimage command:
+1. Format the card as FAT32.
+2. Copy `firmware.bin.<soc>` to it, from your SoC's `...-nor-split.tgz` package. Keep the name as it is.
+3. Create a text file `script.txt` beside it with these two lines:
 
-```bash
-echo -e "setenv updatetool fatload mmc 0\nrun uknor\nrun urnor" >./bootcmd.txt
-mkimage -A arm -T script -d ./bootcmd.txt ./boot.scr
-```
+   ```
+   run srcmmc
+   run fwupd
+   ```
 
-The principle of operation is very simple:
-at startup, the bootloader searches for a file with commands on the SD card, if it is found, the commands will be executed and the device will be flashed.
-In this example, this is firmware from the SD card, but no one forbids modifying the script for advanced functions and introducing new variables, such as WiFi settings, and other things that we use now in the any firmware.
+4. Insert the card and power the camera on. At startup the bootloader finds `script.txt` and runs it,
+   and `fwupd` writes the firmware. Do not power off while it is writing.
+5. **Remove the card once the camera has started.** The script runs at every power-on, so with the
+   card left in, the camera is flashed again and loses its settings each time.
 
+The script can hold any other U-Boot commands, one per line, for example to set Wi-Fi variables
+(`setenv ...` and then `saveenv`).
 
 ### Majestic
 

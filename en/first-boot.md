@@ -105,4 +105,5 @@ There is no recovery over the network, and that is the point of it. Reset the
 camera to factory state and claim it again — from the web interface, from a
 shell with `firstboot`, or, if you cannot reach the camera at all, by erasing
 the overlay partition from the bootloader over a serial console. The FAQ entry
-[How to reset password for SSH/Web UI?](faq.md) has the `sf erase` addresses.
+[How to reset camera settings from U-Boot](faq.md#how-to-reset-camera-settings-from-u-boot)
+shows how to find its address, which differs between builds.
