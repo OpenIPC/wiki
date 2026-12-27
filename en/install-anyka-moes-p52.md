@@ -30,7 +30,7 @@ Ingenic T31 — that is a different SoC and a different OpenIPC port; check
 | IR-cut / light | IR-cut GPIO 65/66 (day: 66 high, 65 low); IR LED GPIO 2, white LED GPIO 55 |
 | Status LEDs | green GPIO 26, red GPIO 58 (both active low) |
 | Pan/tilt | two HZF-24BYJ48 steppers, GPIO 7/6/4/8 and 10/9/5/11, no limit switches |
-| Audio | AK3918 codec (`ak_pcm`), speaker amplifier GPIO 69 active low |
+| Audio | AK3918 codec (`ak_pcm`), speaker amplifier GPIO 69 active high |
 | Button | GPIO 56 is a door-bell button in the stock application; the stock firmware has no factory-reset button |
 | Ethernet | none |
 
