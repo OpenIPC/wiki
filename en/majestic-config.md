@@ -436,6 +436,15 @@ audio:
   #gain: 0                                                # 0-31, analogue gain
   srate: 8000                                             # 8000|16000|32000|48000
   codec: opus                   # opus | aac | pcm | alaw | ulaw (| mp3, Ultimate)
+  # The next four need a build newer than 2026-12-27. See "Audio encoding in
+  # Majestic" for what each value sounds like and costs
+  #opusBitrate: 0               # kbit/s, up to 256; 0 = automatic: 16 at 8000,
+                                # 24 at 16000, about 50 at 48000
+  #opusLowDelay: false          # saves about 4 ms, speech sounds worse at 8000
+  #aacBitrate: 0                # constant kbit/s, up to 320; 0 = automatic,
+                                # follows the sound
+  #aacBandwidth: 0              # highest frequency kept, Hz; 0 = automatic,
+                                # 20000 at 48000. 15750 there saves 10-15%
   outputEnabled: false
   outputVolume: 30
   #outputGain: 0

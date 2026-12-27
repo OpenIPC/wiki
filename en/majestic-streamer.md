@@ -3158,6 +3158,9 @@ being told the rate, and `/audio.mp3` in Ultimate builds. `/audio.html` is a
 small player page for them. All of them answer `501` while `audio.enabled` is
 off.
 
+Which codec, sampling rate and bitrate to choose, and what each costs, is in
+[Audio encoding in Majestic](majestic-audio.md).
+
 ### Enabling the speaker
 
 Audio output needs both switches, not just the second one — the speaker is
