@@ -2202,18 +2202,30 @@ and on a small board it is the usual way into
 | `vbr` | a ceiling. The stream is free to use less on an easy scene, which most of the time it does |
 | `avbr` | a ceiling, as in `vbr`. It uses less on a still scene and rises towards the number when something moves |
 
-All three are held to their number, and the camera reports any of them that
-stays over it. Builds before 2026-12-26 did not report `avbr`. A peak of a few
-seconds is normal in every mode.
+The camera reports any of the three that stays far over its number. Builds
+before `nightly-20261225` did not report `avbr`. A peak of a few seconds is
+normal in every mode.
 
-From 2026-12-26 builds, a stream that stays more than about 20% over is also
-brought back by the camera itself. It first asks the encoder for less than you set. If that is not enough,
-it repeats every second picture, so motion looks less smooth until the scene
-quiets down. Repeating pictures works on HiSilicon (except the Hi3516CV100
-family), Goke, SigmaStar and Rockchip, and needs `isp.lowDelay` off.
+From `nightly-20261226` on, the camera also tries to bring such a stream back,
+as long as that does not ruin the picture for nothing:
 
-It does not act in the first half minute after a stream starts or its bitrate
-changes, because the encoder needs that long to settle.
+1. A stream that stays more than about 20% over for 24 seconds is asked for
+   less than you set.
+2. If the encoder does not follow, it has no compression left to give. The
+   whole rate goes back at once, and the stream is left to run over.
+3. If the stream is more than 50% over and asking for less does not help, the
+   camera repeats every second picture, so motion looks less smooth. It stops
+   if that saves less than a quarter of the rate, and otherwise when the scene
+   quiets down. Repeating pictures works on HiSilicon (except the Hi3516CV100
+   family), Goke GK7205/GK7605, SigmaStar (except infinity3), Rockchip and
+   XMedia. On HiSilicon and Goke it needs `isp.lowDelay` off.
+
+So a noisy scene can stay over its bitrate, by up to about half without any
+pictures being repeated. If you need the number held whatever the picture looks
+like, set `maxQp` to 51, as described below.
+
+It does not act in the first 48 seconds after a stream starts or its bitrate
+changes: the encoder gets 24 to settle, and is then watched for 24 more.
 
 Two things it cannot fix: a `maxQp` you have set too low for the bitrate, and a
 limit that the keyframes fill by themselves.
@@ -2240,10 +2252,10 @@ A healthy constant-bitrate channel stays at or under about 118% of its target;
 that was measured across three very different scenes, from a smooth out-of-focus
 gradient to foliage moving in wind.
 
-42, the default before 2026-12-26 builds, is not always enough either. A large
-picture of a dark, noisy scene can need more compression than that. Measured at
-night with `rcMode: vbr`, over 20 seconds each, once the encoder had settled on
-the new setting:
+42, the default on HiSilicon and Goke GK7205/GK7605, is not always enough
+either. A large picture of a dark, noisy scene can need more compression than
+that. Measured at night with `rcMode: vbr`, over 20 seconds each, once the
+encoder had settled on the new setting:
 
 | stream | `bitrate` | `maxQp: 42` | `maxQp: 51` |
 |---|---|---|---|
@@ -2255,19 +2267,32 @@ the new setting:
 Where the bitrate is enough for the scene, as at 4096 here, the ceiling is never
 reached and raising it changes nothing.
 
-> **A camera that has been updated may still carry the old ceiling.** The
-> default rose to 42 in September 2026 and to 51 (48 on SigmaStar) in 2026-12-26
-> builds, but a default only applies to a setting you have not set. A `majestic.yaml` written
-> before then — or one saved by an older web interface, which writes the whole
-> form back — keeps whatever it holds, and updating the firmware will not change
-> it. Read it back rather than assuming:
+The default depends on the chip:
+
+| chip | default `maxQp` | highest |
+|---|---|---|
+| HiSilicon, Goke GK7205/GK7605, Fullhan | 42 | 51 |
+| Ingenic | 45 | 51 |
+| Xiongmai | 45, or 51 with `rcMode: cbr` | 51 |
+| SigmaStar | 48, or 45 on infinity3 | 48 |
+
+> **A camera that has been updated may still carry another ceiling.** A default
+> only applies to a setting you have not set. A `majestic.yaml` that names
+> `maxQp`, or one saved by an older web interface, which writes the whole form
+> back, keeps whatever it holds, and updating the firmware will not change it.
+> That can be a ceiling of 30 from before September 2026, which is too low, or
+> a 51 that makes noisy scenes blocky. `nightly-20261225` alone had 51 as
+> the default on every chip that takes it. Read it back rather than assuming:
 >
 > ```
 > curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/config.json' | grep -A1 maxQp
 > ```
 >
-> If the stream is over its rate, raising the ceiling is the fix. 51 is the most
-> it goes to, 48 on SigmaStar:
+> If it is below the default in the table and the stream is over its rate,
+> setting the default is the fix.
+>
+> If it is already the default and you would rather keep the bitrate than the
+> picture, raise it to the highest value the chip takes:
 >
 > ```
 > curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=51'
@@ -2276,8 +2301,9 @@ reached and raising it changes nothing.
 > A `404` means the chip has no such setting:
 > [Platform support](majestic-encoder-tuning.md#platform-support) lists which do.
 
-Raising the ceiling costs picture quality on the scenes that need it, and that
-is the trade: the alternative is a stream that ignores the rate you set. If the
+Raising the ceiling costs picture quality on the scenes that need it: at 51 a
+dark, noisy picture can break up into squares. The alternative is a stream that
+runs over the rate you set, or a higher `bitrate`. If the
 ceiling is already at its highest there is nothing left to give it, and the
 bitrate, the frame size, the frame rate or the keyframe interval has to move
 instead. On a large picture at a very low bitrate the keyframes alone can fill
@@ -2327,8 +2353,8 @@ nothing, which is different from showing that everything is fine.
 | `venc0_encoded_frames_total` | complete pictures encoded — the delta over time is the frame rate the camera is really achieving |
 | `venc0_keyframes_total` | how many of those were keyframes |
 | `venc0_rcvd_bytes` | bytes produced; the delta over time is the rate the Encoder out tile shows |
-| `venc0_asked_kbps` | the rate the encoder is asked for now. Below `venc0_bitrate_kbps` while the camera is bringing a stream back, or a WebRTC viewer's link is slower. From 2026-12-26 builds |
-| `venc0_skipping_frames` | `1` while pictures are repeated to hold the bitrate. From 2026-12-26 builds |
+| `venc0_asked_kbps` | the rate the encoder is asked for now. Below `venc0_bitrate_kbps` while the camera is bringing a stream back, or a WebRTC viewer's link is slower. From `nightly-20261225` |
+| `venc0_skipping_frames` | `1` while pictures are repeated to hold the bitrate. From `nightly-20261225` |
 | `venc0_mean_qp`, `venc0_max_qp` | where compression is sitting against its ceiling, on the parts that can report it |
 
 `venc1_*` says the same about the sub stream.
