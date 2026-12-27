@@ -195,7 +195,7 @@ cat my-root-ca.pem >> /etc/ssl/certs/ca-certificates.crt
 #### Нет сети в uboot
 Светодиод наличия сетевого соединения на рутере/свитче для порта, куда подключена камера, не горит. Это может сопровождаться следующим сообщением
 ```
-OpenIPC # run uknor8m
+OpenIPC # run fwupd
 Hisilicon ETH net controler
 MAC:   00-12-12-xx-xx-xx
 PHY not link.

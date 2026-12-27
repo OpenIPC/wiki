@@ -7,7 +7,7 @@
 Бутлоадер на пароле, flash залочена.
 
 1. Скачайте и установите у себя [tftpd сервер](https://bitbucket.org/phjounin/tftpd64/wiki/Download%20Tftpd64.md).
-2. Скачайте и распакуйте в отдельную папку [прошивку](https://github.com/OpenIPC/firmware/releases/download/latest/openipc.gk7205v300-br.tgz), в настройках tftpd укажите путь к папке с прошивкой.
+2. Скачайте и распакуйте в отдельную папку [прошивку](https://github.com/OpenIPC/firmware/releases/download/latest/openipc.gk7205v300-nor-lite-split.tgz), в настройках tftpd укажите путь к папке с прошивкой.
 3. Найдите в Telegram канале [OpenIPC Users (Ru)][t1] сообщение с тэгом #GkTool, установите на компьютер ToolPlatform-1.0.0-win32-x86_64.zip
 4. Скачайте u-boot.bin.img_cut из Telegram канала [OpenIPC Users (Ru)][t1].
 5. Подключите камеру и компьютер через Ethernet к одному роутеру, чтобы компьютер и камера были в одной подсети.
@@ -58,20 +58,23 @@ setenv serverip 192.168.1.15      // IP адрес компьютера на к�
 setenv ethaddr 05:68:31:be:da:38  // MAC адрес IP камеры (обязательно!)
 saveenv
 
-setenv bootargs 'mem=${osmem:-32M} console=ttyAMA0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=sfc:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
+setenv bootargs 'mem=${osmem:-32M} console=ttyAMA0,115200 panic=20 rootfstype=squashfs init=/init mtdparts=sfc:256k(boot),64k(env),-(firmware)'
 setenv bootcmd 'setenv setargs setenv bootargs ${bootargs}; run setargs; sf probe 0; sf read 0x42000000 0x50000 0x200000; bootm 0x42000000'
-setenv uk 'mw.b 0x42000000 ff 1000000; tftp 0x42000000 uImage.${soc} && sf probe 0; sf erase 0x50000 0x200000; sf write 0x42000000 0x50000 ${filesize}'
-setenv ur 'mw.b 0x42000000 ff 1000000; tftp 0x42000000 rootfs.squashfs.${soc} && sf probe 0; sf erase 0x250000 0x500000; sf write 0x42000000 0x250000 ${filesize}'
 saveenv
 
-run uk
-run ur
+mw.b 0x42000000 ff 1000000
+tftp 0x42000000 firmware.bin.${soc}
+```
+Дальше -- только если загрузка закончилась строкой `Bytes transferred = ...`. Команды вводить по одной, размер указан для флешки 16 МБ:
+```
+sf probe 0
+sf erase 0x50000 0xfb0000
+sf write 0x42000000 0x50000 ${filesize}
 reset
 ```
 
 Если перезагрузка не помогла, и в консоли проходят пробелы, то повторите 2 шаг.
 После него камера работает.
 
-После загрузки, выполнить `firstboot` в консоли Putty.
 
 [t1]: https://openipc.org/our-channels

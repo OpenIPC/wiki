@@ -235,9 +235,9 @@ sf write ${baseaddr} 0x0 ${filesize}
 reset
 ```
 
-Then interrupt the boot once more and
-[set the partition layout](#setting-the-partition-layout-after-a-full-image) —
-without it a 16MB image boots to a kernel panic.
+The bootloader and the kernel find the layout in the image by themselves, so there is
+nothing to set afterwards. `run setnor8m` and `run setnor16m` from older guides are
+gone from the current bootloader.
 
 ### Flashing full image from TFTP
 
@@ -277,46 +277,8 @@ sf probe 0; sf erase 0x0 ${flashsize}; sf write ${baseaddr} 0x0 ${filesize}
 reset
 ```
 
-At the first boot, interrupt the boot again and
-[set the partition layout](#setting-the-partition-layout-after-a-full-image).
-
-### Setting the partition layout after a full image
-
-A full image carries the bootloader with it, and the bootloader's compiled-in
-default is the 8MB partition map:
-
-```
-mtdparts=hi_sfc:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)
-```
-
-The 16MB map is a separate macro, and it does not merely make the rootfs
-longer — it moves it, to 0x350000 from 0x250000, with 10240k rather than 5120k.
-The images openipc.org builds for a 16MB chip are laid out that way, so a 16MB
-image left on the 8MB default has its rootfs where the kernel does not look:
-
-```
-0x000000250000-0x000000750000 : "rootfs"
-No filesystem could mount root, tried:  squashfs
-Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(31,3)
-Rebooting in 20 seconds..
-```
-
-The kernel starts either way, because it sits at 0x50000 in both maps, so the
-camera looks like it is booting right up to the panic — and then loops every
-20 seconds.
-
-Interrupt the boot and run the macro for the layout you flashed:
-
-```shell
-run setnor8m     # 8MB layout
-run setnor16m    # 16MB layout
-run setnand      # NAND
-```
-
-Each of them sets the partition map, points `bootcmd` at it, saves the
-environment and resets, so there is nothing to type afterwards. Nothing needs
-re-flashing either — the image on the chip is already correct, only the map it
-is read with was wrong.
+Use the name of the file you downloaded. There is no partition layout to set at the
+first boot, see the note [above](#flashing-full-image-via-serial-connection).
 
 ### Reading binary image from SD card.
 
@@ -325,8 +287,10 @@ Before you start, [prepare the environment](#prepare-the-environment).
 If your camera supports SD card and you have `fatload` command in bootloader,
 then you can read firmware binary files from an SD card.
 
-First, prepare the card: format it into FAT filesystem and place bootloader,
-kernel, and rootfs binary files there. Insert the card into camera and boot
+First, prepare the card: format it into FAT filesystem and place the bootloader
+and `firmware.bin.<soc>` there. The latter comes from the firmware package
+`openipc.<soc>-nor-<variant>-split.tgz` and holds both the kernel and the root
+filesystem. Insert the card into camera and boot
 into bootloader console.
 
 Check that you have access to the card.
@@ -352,25 +316,20 @@ fatload mmc 0:1 ${baseaddr} u-boot-with-spl.bin
 sf write ${baseaddr} 0x0 ${filesize}
 ```
 
-Flash kernel.
+Flash the firmware. This also **erases the settings**. The erase size is the flash
+size minus `0x50000`: `0x7b0000` on an 8MB chip, `0xfb0000` on 16MB. A few SoCs start
+the firmware at another address, see
+[Where the firmware starts](nor-split-layout.md#where-the-firmware-starts).
 
 ```shell
-mw.b ${baseaddr} 0xff 0x200000
+fatload mmc 0:1 ${baseaddr} firmware.bin.${soc}
 sf probe 0
-sf erase 0x50000 0x200000
-fatload mmc 0:1 ${baseaddr} uImage.${soc}
+sf erase 0x50000 0x7b0000
 sf write ${baseaddr} 0x50000 ${filesize}
+reset
 ```
 
-Flash root filesystem.
-
-```shell
-mw.b ${baseaddr} 0xff 0x500000
-sf probe 0
-sf erase 0x250000 0x500000
-fatload mmc 0:1 ${baseaddr} rootfs.squashfs.${soc}
-sf write ${baseaddr} 0x250000 ${filesize}
-```
+On the current OpenIPC bootloader `run srcmmc; run fwupd` does all of this.
 
 ### Bypassing password-protected bootloader.
 
@@ -549,14 +508,14 @@ try to do that from within Linux using `fw_setenv` instead of `setenv` in U-boot
 __U-boot console:__
 
 ```shell
-hisilicon # setenv uk 'mw.b ${baseaddr} 0xff ${flashsize}; tftp ${baseaddr} uImage.${soc}; sf probe 0; sf erase 0x50000 0x200000; sf write ${baseaddr} 0x50000 ${filesize}'
+hisilicon # setenv uf 'mw.b ${baseaddr} 0xff ${flashsize}; tftp ${baseaddr} firmware.bin.${soc}; sf probe 0; sf erase 0x50000 0x7b0000; sf write ${baseaddr} 0x50000 ${filesize}'
 ** Too many args (max. 16) **
 ```
 
 __OpenIPC Linux:__
 
 ```shell
-root@openipc-hi3518ev100:~# fw_setenv uk 'mw.b ${baseaddr} 0xff ${flashsize}; tftp ${baseaddr} uImage.${soc}; sf probe 0; sf erase 0x50000 0x200000; sf write ${baseaddr} 0x50000 ${filesize}'
+root@openipc-hi3518ev100:~# fw_setenv uf 'mw.b ${baseaddr} 0xff ${flashsize}; tftp ${baseaddr} firmware.bin.${soc}; sf probe 0; sf erase 0x50000 0x7b0000; sf write ${baseaddr} 0x50000 ${filesize}'
 ```
 
 [defib]: https://github.com/OpenIPC/defib

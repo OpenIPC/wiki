@@ -4,17 +4,17 @@
 For XM vendor boards with XM510 SoC ONLY!!!
 -------------------------------------------
 
+> For a guide with every command filled in for your camera, open your SoC's page on
+> [openipc.org](https://openipc.org/supported-hardware/). This page keeps the vendor
+> U-Boot and does the same by hand. It installs the current
+> [NOR split layout](nor-split-layout.md): one `firmware.bin.<soc>` in place of the
+> separate kernel and root filesystem of older guides.
+
 ### Initial device firmware update
 
 ```
-setenv bootargs 'mem=18M console=ttyAMA0,115200 panic=20 root=/dev/mtdblock3 rootfstype=squashfs init=/init mtdparts=xm_sfc:256k(boot),64k(env),2048k(kernel),5120k(rootfs),-(rootfs_data)'
+setenv bootargs 'mem=18M console=ttyAMA0,115200 panic=20 rootfstype=squashfs init=/init mtdparts=xm_sfc:256k(boot),64k(env),-(firmware)'
 setenv bootcmd 'sf probe 0; sf read 0x80007fc0 0x50000 0x200000; bootm 0x80007fc0'
-setenv uk1 'mw.b 0x80007fc0 ff 1000000; tftp 0x80007fc0 uImage.${soc}'
-setenv uk2 'sf probe 0; sf erase 0x50000 0x200000; sf write 0x80007fc0 0x50000 ${filesize}'
-setenv uk 'run uk1 ; run uk2'
-setenv ur1 'mw.b 0x80007fc0 ff 1000000; tftp 0x80007fc0 rootfs.squashfs.${soc}'
-setenv ur2 'sf probe 0; sf erase 0x250000 0x500000; sf write 0x80007fc 0x250000 ${filesize}'
-setenv ur 'run ur1 ; run ur2'
 saveenv
 
 setenv soc xm510                 # Your SoC. xm510.
@@ -23,19 +23,37 @@ setenv totalmem 32M              # 32M for xm510.
 setenv ipaddr 192.168.1.10       # Your camera IP address.
 setenv serverip 192.168.1.254    # Your TFTP server IP address.
 saveenv
+```
 
-run uk; run ur; reset            # Flash kernel, rootfs and reboot device
+Extract `firmware.bin.<soc>` from `openipc.<soc>-nor-lite-split.tgz`, in the
+[firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest), into the
+root of your TFTP server. Then download it to the camera's memory:
+
+```
+mw.b 0x80007fc0 ff 1000000
+tftp 0x80007fc0 firmware.bin.${soc}
+```
+
+If the bootloader has no `tftp` command, use `tftpboot` in its place. Go on only if the
+download ended with `Bytes transferred = ...`. Write it to the flash, one line at a time;
+on a 16 MB flash use `0xfb0000` in place of `0x7b0000`:
+
+```
+sf probe 0
+sf erase 0x50000 0x7b0000
+sf write 0x80007fc0 0x50000 ${filesize}
+reset
 ```
 
 ### Follow-up quick updates
 
-```
-run uk; run ur; reset
-```
+On the camera, run `sysupgrade -k -r`, or update from the web interface. Both keep your
+settings. Writing `firmware.bin` from U-Boot again, as above, erases them.
 
 ### Notes
 
-After you have finished flashing new firmware, please run `firstboot` command
-to format jffs2 partition used to store settings.
+The install erases the rest of the flash, so there is no settings partition to format
+afterwards. A freshly installed camera has no password: see
+[Factory reset and the unclaimed camera](first-boot.md).
 
 ### Known issues

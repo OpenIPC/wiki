@@ -130,7 +130,7 @@ If U-Boot itself still runs (only the kernel or root filesystem is damaged):
   [known bootloader passwords](help-uboot.md#known-bootloader-passwords).
 - From the vendor prompt or the stock Linux shell, back up and repair.
   [Installation on Novatek](install-novatek.md) covers XM NT98562 and NT98566
-  boards with NOR flash only, and uses their fixed partition offsets. On any
+  boards with NOR flash only, and uses their flash offsets. On any
   other board, check your own layout before you erase anything.
 
 If U-Boot itself is damaged behind an intact loader, no method is verified
@@ -192,10 +192,11 @@ Ways to take the backup:
   [Backing up stock firmware](backup-stock-firmware.md) instead.
 - **With a flash programmer.**
 
-The flash layout on XM NOR boards:
+The flash layout on XM NOR boards with OpenIPC installed
+([NOR split layout](nor-split-layout.md)):
 
 ```
-64k(loader) 256k(boot) 2048k(kernel) 5120k(rootfs) -(rootfs_data)
+64k(loader) 256k(boot) -(firmware)
 ```
 
 ### UART recovery (boards with the straps at UART)

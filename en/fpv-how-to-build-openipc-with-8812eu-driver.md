@@ -36,11 +36,10 @@ make
 
 - Select your board and type eg ssc338q fpv and build the firmware
 - Navigate to /home/YourUser/yourOpenipc/output/images
-- Find your appropriate output .tgz archive ie openipc.ssc338q-nor-fpv.tgz and extract the rootfs and uboot files
-- Copy those 2 files to the OpenIPC camera /tmp
-    - ssh to the camera
+- Find your package, ie `openipc.ssc338q-nor-fpv-split.tgz`
+- Copy it to the OpenIPC camera: `scp -O openipc.ssc338q-nor-fpv-split.tgz root@<camera-ip>:/tmp/`
+- ssh to the camera and install it:
+
 `cd /tmp`
 
-`sysupgrade --kernel=uImage.ssc338q --rootfs=rootfs.squashfs.ssc338q`
-or
-`sysupgrade --kernel=uImage.ssc30kq --rootfs=rootfs.squashfs.ssc30kq`
+`sysupgrade --archive=/tmp/openipc.ssc338q-nor-fpv-split.tgz`

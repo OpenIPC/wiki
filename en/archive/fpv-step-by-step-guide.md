@@ -1,5 +1,8 @@
 # A step-by-step installation guide for an FPV setup
 
+> **Archived, no longer maintained.** File names and commands here are from the time it was
+> written. For current instructions see [FPV](../fpv.md).
+
 When considering installing OpenIPC for FPV use, we can basically break the process down into 6 key steps.
 
 1. Flashing the Camera and groundstation with OpenIPC

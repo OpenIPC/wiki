@@ -37,6 +37,5 @@ tftpboot 0x42000000 openipc-FULL-FIRMWARE-IMAGE.bin
 sf probe 0; sf lock 0;
 sf erase 0x0 0x800000; sf write 0x42000000 0x0 0x800000
 reset
-Ctrl + c quickly during booting
-# Enter commands line by line! Do not copy and paste multiple lines at once!run setnor8m
 ```
+- There is nothing more to set: the camera finds the partition layout in the image. `run setnor8m` from older instructions is gone from the bootloader.
