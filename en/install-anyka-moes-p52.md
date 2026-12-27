@@ -9,6 +9,12 @@ This guide covers the **Anyka AK3918AV100** variant of the Moes WCM-P52
 Ingenic T31 — that is a different SoC and a different OpenIPC port; check
 `/proc/cpuinfo` or the stock firmware before flashing.
 
+> [!WARNING]
+> The installation method below is a draft: it has not been verified on a real
+> device yet, and the SD installation package has not been published yet.
+> Do not flash the camera until the package is released and the method is
+> verified on hardware.
+
 ## Hardware
 
 | | |

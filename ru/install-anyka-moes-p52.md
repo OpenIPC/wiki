@@ -9,6 +9,11 @@
 Ingenic T31 — это другой SoC и другой порт OpenIPC; перед прошивкой проверьте
 `/proc/cpuinfo` или стоковую прошивку.
 
+> [!WARNING]
+> Способ установки ниже — черновик: он ещё не проверен на реальном устройстве,
+> а SD-пакет установки ещё не опубликован. Не прошивайте камеру, пока пакет
+> не выйдет и способ не будет проверен на железе.
+
 ## Железо
 
 | | |
@@ -32,7 +37,7 @@ Ingenic T31 — это другой SoC и другой порт OpenIPC; пер
 - стабильное питание — не прерывайте питание во время записи прошивки
   (подойдёт power bank);
 - полный бэкап камеры до первой записи — см.
-  [Бэкап стоковой прошивки](backup-stock-firmware.md).
+  [Бэкап стоковой прошивки](../en/backup-stock-firmware.md).
 
 ## 1. Подготовьте карту
 
@@ -61,7 +66,7 @@ Ingenic T31 — это другой SoC и другой порт OpenIPC; пер
 настройте Wi-Fi по инструкции
 [Настройка точки доступа (Wi-Fi onboarding)](setup-access-point.md).
 Учётные данные Wi-Fi можно также задать QR-кодом, если в образе есть
-сканер — см. [Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
+сканер — см. [Wireless settings](wireless-settings.md#или-покажите-камере-qr-код).
 
 Камера объявляет себя в mDNS как `ak3918av100-sc3336.local` и
 `openipc.local`; адрес также виден в таблице DHCP-аренд роутера. WebUI — по
@@ -69,21 +74,21 @@ Ingenic T31 — это другой SoC и другой порт OpenIPC; пер
 
 ## 4. Обновления
 
-После запуска OpenIPC используйте штатный [sysupgrade](sysupgrade.md) через
+После запуска OpenIPC используйте штатный [sysupgrade](../en/sysupgrade.md) через
 WebUI или командную строку.
 
 ## Если что-то пошло не так
 
 - **Повреждён загрузчик:** восстановите его внешним SPI-программатором — см.
-  [SPI flash chip interfacing](flash-chip-interfacing.md) и
-  [Equipment for flashing](equipment-flashing.md). Держите полный бэкап под
+  [SPI flash chip interfacing](../en/flash-chip-interfacing.md) и
+  [Equipment for flashing](../en/equipment-flashing.md). Держите полный бэкап под
   рукой.
 
 ## Ссылки
 
-- [Бэкап стоковой прошивки](backup-stock-firmware.md);
+- [Бэкап стоковой прошивки](../en/backup-stock-firmware.md);
 - [Настройка точки доступа (Wi-Fi onboarding)](setup-access-point.md);
 - [Wireless settings](wireless-settings.md);
 - [Первый запуск](first-boot.md);
 - [Failsafe recovery](failsafe-recovery.md);
-- [sysupgrade](sysupgrade.md).
+- [sysupgrade](../en/sysupgrade.md).
