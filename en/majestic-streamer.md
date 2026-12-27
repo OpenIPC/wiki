@@ -752,8 +752,8 @@ The automatic mode can be tuned, in units that mean the same on every camera
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `nightMode.autoNightGain` | empty | Go to night when gain reaches this multiple. Empty = the exposure-based trigger, no number needed. |
-| `nightMode.autoDayGain` | 2 | Return to day when gain stays at or below this multiple. |
+| `nightMode.autoNightGain` | empty | Go to night when gain reaches this multiple, 1 to 256. Empty = the exposure-based trigger, no number needed. |
+| `nightMode.autoDayGain` | 2 | Return to day when gain stays at or below this multiple, 1 to 128. Keep it well under `autoNightGain`. |
 | `nightMode.autoNightDelay` | 15 | Seconds the scene must stay dark before night. |
 | `nightMode.autoDayDelay` | 60 | Seconds it must stay bright before day. |
 
@@ -1129,6 +1129,9 @@ above worked out at about 1.65.
 Where the camera's ISP cannot report the brightness distribution, `isp_highlight`
 is simply absent and the guard stays inactive rather than guessing; the gamma
 setting works regardless.
+
+On Novatek NT9856x in 2-frame HDR, `isp_highlight` is about the long exposure:
+the short one may still hold detail where the long one has none.
 
 ### Two lamps: infrared and white
 
