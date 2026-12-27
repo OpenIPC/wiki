@@ -4,42 +4,39 @@
 NOR split layout
 ================
 
-A NOR camera normally keeps the kernel and the root filesystem in fixed slots:
-2 MiB for the kernel at `0x50000`, then 5 MiB (8 MB flash) or 10 MiB (16 MB
-flash) for the root filesystem, then the overlay with your settings. Each image
-has to fit its own slot. A kernel that grows past 2 MiB cannot borrow the room
-the root filesystem leaves free, and the other way round.
+This is how OpenIPC lays out a NOR flash. The kernel and the root filesystem sit
+back to back in one partition, `firmware`, as one image, `firmware.bin.<soc>`.
+Only their sum has to fit the chip, and your settings get whatever is left.
 
-The split layout puts kernel and root filesystem back to back in one partition,
-and only their sum has to fit the chip. These SoCs use it:
+Every NOR board uses it, and its package is
+`openipc.<soc>-nor-<variant>-split.tgz`. The one exception is the GM8126, whose
+package is still `openipc.gm8126-nor-lite.tgz`. NAND cameras are laid out
+differently, see [NAND flash layouts](nand-rootfs-layouts.md).
 
-| SoC | Boot area | Firmware from | Bootloader | Packages |
-|-----|-----------|---------------|------------|----------|
-| GK7205V200, GK7205V300, GK7202V300, GK7605V100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3516CV300, Hi3516EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3516EV200, Hi3518EV300, Hi3516DV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3516EV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` (neo: fixed slots) |
-| GK7205V500, GK7205V510, GK7205V530 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split`, `gk7205v500` |
-| GK7201V200 | 256K boot + 64K env | `0x50000` | `u-boot-gk7201v200-nor.bin` | `-split` |
-| Hi3516CV200, Hi3518EV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3516CV500, Hi3516DV300, Hi3516AV300 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3536DV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536dv100-nor.bin` | `-split` |
-| Hi3516AV100, Hi3516DV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` from OpenIPC/u-boot#62 on (earlier builds lack `sf` and boot nothing) | `-split` |
-| Hi3519V101, Hi3516AV200 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` | `-split` |
-| Hi3536CV100 | 256K boot + 64K env | `0x50000` | `u-boot-hi3536cv100-nor.bin` | `-split` |
-| GK7206V12A | 256K boot + 64K env | `0x50000` | the bootloader the camera already runs OpenIPC with: it reads the 2 MiB kernel slot at `0x50000`, which the split kernel fits. No OpenIPC U-Boot is published for it yet | `-split` |
-| Hi3516CV100, Hi3518CV100, Hi3518EV100 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
-| Hi3520DV200 | 256K boot + 64K env | `0x50000` | `u-boot-hi3520dv200-nor.bin`; builds from OpenIPC/u-boot#77 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
-| GK7102, GK7102S | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin`; builds from OpenIPC/u-boot#87 on add the scan, `fwupd` and recovery, and earlier ones boot the split image as well | `-split` |
-| Hi3516CV610, Hi3516CV608 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>[-<board>]-nor.bin` | `-split` |
-| Hi3519DV500 | 512K boot + 256K env | `0xC0000` | `u-boot-hi3519dv500-<board>-nor.bin` | `-split` |
-| Ingenic T10, T20, T21, T23, T30, T31, T40, T41 | 256K boot + 64K env | `0x50000` | `u-boot-<soc>-nor.bin` for the chip's grade (e.g. `u-boot-t31x-nor.bin`); it reads 2 MiB from `0x50000`, which the split kernel fits | `-split` |
-| NT98562, NT98566 | 256K boot + 64K env | `0x50000` | the camera's own Xiongmai U-Boot, set up as in [Installation on Novatek](install-novatek.md#initial-device-firmware-update-spi-nor), or `u-boot-<soc>-nor.bin` | `-split` |
+> **The old fixed slots are retired.** Until late 2026 OpenIPC kept the kernel and
+> the root filesystem in slots of their own, a separate `uImage.<soc>` at `0x50000`
+> and `rootfs.squashfs.<soc>` at `0x250000` or `0x350000`
+> (`2048k(kernel),5120k(rootfs)` in `mtdparts=`). That layout is no longer
+> supported and its packages, `openipc.<soc>-nor-<variant>.tgz`, are no longer
+> published. A guide that names those files, those addresses, `run uknor` or
+> `run setnor16m` is out of date. To move a camera that still runs it, see
+> [Moving a camera to the split layout](#moving-a-camera-to-the-split-layout).
 
-Until 2026-11-21 most of these boards also published the fixed-slot package,
-`openipc.<soc>-nor-<variant>.tgz`, beside the split one. OpenIPC/firmware#2919
-dropped it, so firmware old enough to ask for it by name finds nothing; see
-[Firmware from before the split layout](sysupgrade.md#firmware-from-before-the-split-layout).
+### Where the firmware starts
+
+| SoC | Boot area | Firmware from |
+|-----|-----------|---------------|
+| Every SoC not named below | 256K boot + 64K env | `0x50000` |
+| Axera AX620E | | `0x60000` |
+| Hi3519DV500 | 512K boot + 256K env | `0xc0000` |
+| Ambarella S3L | | `0xf0000` |
+
+Some SoCs share one package: Hi3516CV610 and Hi3516CV608 use `hi3516cv6xx`;
+GK7205V500, GK7205V510 and GK7205V530 use `gk7205v500`; XM550 uses `xm530`. The
+[firmware release](https://github.com/OpenIPC/firmware/releases/tag/latest) lists
+what is published.
+
+### What is on the flash
 
 ```
 0x000000  u-boot    boot      U-Boot (on Hi3516CV6xx/Hi3519DV500 the signed
@@ -70,11 +67,11 @@ Because of that, the kernel ignores whatever `mtdparts=` and `root=` the
 bootloader passes when the flash holds a split image. Any U-Boot that can read
 a uImage from the start of the firmware partition boots it, the factory one
 included. When the flash holds the fixed slots instead, the command line is
-honoured as before.
+honoured, so a camera that has not been moved yet keeps booting.
 
 The kernel is still read by the bootloader in one go, so it has a limit of its
-own: 2 MiB on every SoC above but Hi3519DV500, where it is 6 MiB. The build
-refuses a kernel larger than that.
+own: 2 MiB on most SoCs, 3 MiB or a little more on the RV1103, RV1106 and Novatek
+boards, and 6 MiB on Hi3519DV500. The build refuses a kernel larger than that.
 
 ### What it needs
 
@@ -88,7 +85,7 @@ either layout, and checks the uImage CRC before it starts the kernel:
    Verifying Checksum ... OK
 ```
 
-On the GK7205V200 family it is `u-boot-<soc>-nor.bin`. Hi3516CV610, Hi3516CV608
+On most SoCs it is `u-boot-<soc>-nor.bin`. Hi3516CV610, Hi3516CV608
 and Hi3519DV500 boot a signed image -- the first-stage loader, the DDR table and
 U-Boot -- published once per board, because the DDR table is the board's:
 
@@ -181,13 +178,14 @@ at `0xc0000`.
 
    The camera boots its fixed slots as before.
 
-2. **Upgrade with `sysupgrade -k -r`.** `sysupgrade` downloads the `-split`
-   package and writes `firmware.bin` at the firmware offset, which it reads
-   from the camera's partitions. Your settings move with it (see below).
+2. **Upgrade with `sysupgrade -k -r`**, without `-z`. `sysupgrade` first fetches its
+   own newest version, which downloads the `-split` package and writes
+   `firmware.bin` at the firmware offset, which it reads from the camera's
+   partitions. Your settings move with it (see below). Where the bootloader's
+   saved `mtdparts=` has to change, it changes that too.
 
-   No board in the table builds the plain package any more. Unless it is run
-   with `-z`, `sysupgrade` fetches its newest version before an online upgrade,
-   and that one goes straight to the split package; see
+   Do not cut the power during this. If the bootloader's settings are lost, the
+   camera needs a serial console. On firmware too old to do this by itself, see
    [Firmware from before the split layout](sysupgrade.md#firmware-from-before-the-split-layout).
 
 To set a camera up on the split layout from scratch, erasing its settings:
@@ -198,10 +196,8 @@ To set a camera up on the split layout from scratch, erasing its settings:
   Hi3516CV6xx and Hi3519DV500 have a page per board, named for its boot image:
   [Hi3516CV610 DDR3 128 MB](https://openipc.org/cameras/vendors/hisilicon/socs/hi3516cv610-ddr3-128m),
   [Hi3519DV500 dmeb](https://openipc.org/cameras/vendors/hisilicon/socs/hi3519dv500-dmeb)
-  and the rest. The page installs the bootloader, links the `-split` package
-  where it is published, and writes `firmware.bin` at the firmware offset with
-  the rest of the chip erased. Editions without one, such as OpenIPC/builder's
-  FPV builds, keep the two-image install.
+  and the rest. The page installs the bootloader and writes `firmware.bin` at the
+  firmware offset, with the rest of the chip erased.
 - **[defib](https://github.com/OpenIPC/defib):** `defib install` with the
   `-split` package, over UART.
 - **A full flash image** from the
@@ -279,26 +275,25 @@ the following before writing anything, and the camera keeps running:
 
 - a `firmware.bin` for another SoC;
 - an image that leaves no room for the settings;
-- the plain package on a camera already on the split layout.
+- a separate kernel and root filesystem (`--kernel=`, `--rootfs=`, or an old plain
+  package) on a camera already on the split layout.
 
 ### Recovery from U-Boot
 
 The OpenIPC U-Boot recovers a split camera from a TFTP server or an SD card,
-given a build with the split scan: any `u-boot-<soc>-nor.bin` or boot image the
-table names, except that the Hi3516CV100 family and Hi3520DV200 need one from
+given a build with the split scan: any current `u-boot-<soc>-nor.bin` or boot image,
+except that the Hi3516CV100 family and Hi3520DV200 need one from
 OpenIPC/u-boot#77 on, and GK7102 and GK7102S one from #87 on. Earlier builds for
 those boot the split image, but their `fwupd` installs only the fixed-slot pair
-and they do not check the split kernel. GK7206V12A has no OpenIPC U-Boot
-published.
+and they do not check the split kernel.
 
 `run fwupd` fetches `firmware.bin.<soc>` from the TFTP server in `serverip`
 (after `run srcmmc`, from an SD card) and writes it over the whole firmware
-area. Where the SoC also ships the fixed-slot package, a missing file makes it
-install that pair instead, `rootfs.squashfs.<soc>` and `uImage.<soc>`; on GK7102
-and GK7102S so does a file too big for the chip. The split-only SoCs
-(Hi3516EV300, Hi3516CV6xx, Hi3519DV500) need `firmware.bin.<soc>` on the server.
+area. The file must be there under that name. Without it `fwupd` goes on to look
+for `rootfs.squashfs.<soc>` and `uImage.<soc>`, the files of the retired layout: do
+not leave old copies of those on the server or the card.
 
-Either way the settings are gone: the overlay is part of the firmware area. On a
+The settings are gone afterwards: the overlay is part of the firmware area. On a
 camera that still boots, upgrade with `sysupgrade` instead, which carries them.
 
 The bootloader also checks the split kernel's CRC on every boot. A kernel that
@@ -314,7 +309,7 @@ Firmware is absent/corrupt (kernel at 0x50000 fails its CRC)
 This replaces everything after the environment and erases the settings. The
 erase size is the chip size minus the firmware offset: with `0x50000`, `0x7b0000`
 on 8 MB flash and `0xfb0000` on 16 MB; on Hi3519DV500 (`0xc0000`), `0xf40000` on
-16 MB.
+16 MB. Check that the download ended with `Bytes transferred` before you erase.
 
 ```
 tftp ${baseaddr} firmware.bin.gk7205v300
@@ -365,18 +360,3 @@ A Hi3516CV300 or Hi3516EV100 camera still running the older OpenIPC U-Boot
 `0x50000`, and the kernel ignores the `root=` and the fixed `mtdparts=` it
 passes. That U-Boot is no longer published; for the scan, `fwupd` and SD/USB
 recovery, install `u-boot-<soc>-nor.bin` (U-Boot 2022.10).
-
-### Going back to fixed slots
-
-On the GK7205V200 family: write `uImage.<soc>` at `0x50000` and
-`rootfs.squashfs.<soc>` at the fixed rootfs slot, as in
-[Upgrade firmware](sysupgrade.md) (*From U-Boot*). On a U-Boot environment from
-this bootloader, `run ur; run uk` does the same. The bootloader sees the uImage
-at `0x50000` and boots the fixed slots again. Hi3516CV300, Hi3516EV100,
-Hi3516EV200, Hi3518EV300, Hi3516DV200, the GK7205V500 family, GK7201V200,
-Hi3516CV200, Hi3518EV200, the Hi3516CV500 family, Hi3536DV100, the
-Hi3516AV100 family, Hi3519V101, Hi3516AV200, Hi3536CV100, GK7206V12A, the
-Hi3516CV100 family, Hi3520DV200, GK7102 and GK7102S go back the same way. Hi3516CV6xx,
-Hi3519DV500 and Hi3516EV300 (lite and ultimate) are built only for the split
-layout: Hi3516EV300's kernel fills the 2 MiB kernel slot, so no fixed-slot
-package of it can ship beside the split one.

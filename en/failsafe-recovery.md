@@ -149,48 +149,50 @@ Use this when the camera cannot even reach failsafe — for example the kernel o
 root filesystem was **erased or corrupted** (a power cut in the middle of a
 flash). You need a [serial console](serial_pins_uart.md).
 
-**Automatic recovery (easiest).** When the kernel or rootfs is missing or fails
-its integrity check, the bootloader flags the image as bad and tries to recover
-on its own — it looks for a recovery image on an **SD card** first, then a **USB
-stick**, then over **TFTP** (after a DHCP lease), and reflashes from whichever it
-finds. It prints a *"reflashing, do not power off"* banner while it works. So you
-can often recover by just preparing one of these and power-cycling:
+All of these write the whole firmware area, so they **erase your settings**. They
+need one file: `firmware.bin.<soc>`, from your board's package
+`openipc.<soc>-nor-<variant>-split.tgz` (`<soc>` is your board, e.g. `gk7205v200`;
+download the package from the
+[OpenIPC releases](https://github.com/OpenIPC/firmware/releases/tag/latest) and
+extract it). It holds the kernel and the root filesystem in one image, see
+[NOR split layout](nor-split-layout.md).
 
-- **Storage** — format an SD card (or USB stick) as **FAT32** and copy your
-  board's two recovery files to it:
-  - `uImage.<soc>` — the kernel
-  - `rootfs.squashfs.<soc>` — the root filesystem
+**Automatic recovery (easiest).** When the kernel or rootfs is missing or fails its
+integrity check, the bootloader fetches new firmware by itself and tries again until
+it succeeds. Prepare one of these and power-cycle the camera:
 
-  (`<soc>` is your board, e.g. `gk7205v200`; download them from the
-  [OpenIPC releases](https://github.com/OpenIPC/firmware/releases).) Insert it and
-  power-cycle.
-- **Network** — serve the same two files from a TFTP server on the same network
-  (see [TFTP install](installation-tftpd.md)), then power-cycle the camera on
-  that network.
+- **Network** — serve `firmware.bin.<soc>` from a TFTP server (see
+  [TFTP install](installation-tftpd.md)) on the camera's network. Unless you changed
+  them, the bootloader uses `192.168.1.10` for the camera and looks for the server at
+  `192.168.1.107`.
+- **SD card or USB stick** — for boards whose bootloader can read one. Format it as
+  **FAT32** and copy `firmware.bin.<soc>` to it, with a text file `script.txt` holding
+  two lines (for a USB stick, `run srcusb` in place of `run srcmmc`):
+
+  ```
+  run srcmmc
+  run fwupd
+  ```
+
+  **Remove it once the camera has started.** The script runs at every power-on, so
+  a card left in flashes the camera and erases its settings each time.
 
 **Manual recovery.** To drive it yourself, attach the serial console, power on,
 and press **Ctrl-C** when you see `Press Ctrl-c to stop autoboot` to stop at the
-bootloader prompt (`OpenIPC #`). The exact `sf erase` / `sf write` offsets depend
-on whether your camera has **8 MB or 16 MB** of flash, so the reliable, size-aware
-procedure — flashing a full image over TFTP or from an SD card — is documented in
-[U-Boot help](help-uboot.md); set `flashsize` there to `0x800000` for 8 MB or
-`0x1000000` for 16 MB.
-
-On a bootloader new enough to carry failsafe, once the two files above are on a
-TFTP server or SD card, these one-line shortcuts reflash kernel and rootfs
-together — **pick the pair matching your flash size, not your SoC** (a
-gk7205v200, for instance, ships with either 8 MB or 16 MB):
+bootloader prompt (`OpenIPC #`). Then, with your own addresses:
 
 ```
-# over TFTP, 8 MB flash:
-run uknor8m && run urnor8m ; reset
-# over TFTP, 16 MB flash:
-run uknor16m && run urnor16m ; reset
-# from an SD card (8 MB layout):
-run ukmmc && run urmmc ; reset
-# from a USB stick (8 MB layout):
-run ukusb && run urusb ; reset
+# over TFTP:
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.107
+run fwupd
+reset
 ```
+
+From an SD card use `run srcmmc; run fwupd`, from a USB stick `run srcusb; run fwupd`.
+The commands are the same for 8 MB and 16 MB flash.
+
+If the bootloader answers `"fwupd" not defined`, it is an older one: write the file by
+hand, as in [Writing the image from U-Boot](nor-split-layout.md#writing-the-image-from-u-boot).
 
 Do **not** power off while it is writing.
 
