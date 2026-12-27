@@ -72,6 +72,7 @@ OpenIPC Wiki
 - [Dust on the sensor glass: finding it, and proving a clean took it away](en/sensor-dust.md)
 - [Autofocus and manual focus](en/autofocus.md)
 - [Very long exposure: telescopes, X-ray and other dark scenes](en/very-long-exposure.md)
+- [Majestic audio: choosing a codec, sampling rate and bitrate](en/majestic-audio.md)
 - [Soundcheck: setting audio levels by ear](en/audio-soundcheck.md)
 - [What the camera detects, and how to read it](en/analytics-metadata.md)
 - [When something moves: clips, hooks and your own scripts](en/motion-events.md)
