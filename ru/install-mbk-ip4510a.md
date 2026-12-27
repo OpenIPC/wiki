@@ -195,6 +195,10 @@ OpenWrt. На роутере понадобятся `curl` и `jq` (на OpenWrt
   Сброс к заводским настройкам и «непринятая» камера — https://github.com/OpenIPC/wiki/blob/master/ru/first-boot.md.
 - Откройте `http://<адрес-камеры>/` — веб-интерфейс majestic. Проверьте
   `http://<адрес-камеры>/image.jpg` — должен отдаваться живой кадр.
+- Если кадр перевёрнут: нормальная ориентация на этой плате — **FLIP 180°**,
+  включите `Mirror` и `Flip` в разделе изображения (в `/etc/majestic.yaml`:
+  `image.mirror: true` и `image.flip: true`). В свежих образах это уже
+  выставляется customizer-ом профиля.
 - `ipctool` по SSH должен показать `rv1109`, 512 МБ RAM и сенсор IMX335.
 
 ### MAC-адрес

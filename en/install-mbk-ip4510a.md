@@ -194,6 +194,10 @@ credentials.
   Factory reset and the unclaimed camera — https://github.com/OpenIPC/wiki/blob/master/en/first-boot.md.
 - Open `http://<camera-ip>/` — the majestic web interface. Check
   `http://<camera-ip>/image.jpg` for a live frame.
+- If the picture is upside down: the normal orientation on this board is
+  **180° FLIP** — enable `Mirror` and `Flip` in the image settings (in
+  `/etc/majestic.yaml`: `image.mirror: true` and `image.flip: true`). Recent
+  images already set this in the profile customizer.
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
   sensor.
 
