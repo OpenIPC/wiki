@@ -125,12 +125,18 @@ die() {
         log "no flash writes were made -- the stock system is intact"
         log "retry: power-cycle; the stock re-runs test_shell while $MARKER is absent"
     fi
-    # stage B diagnostics: stop feeding and disable the hw watchdog so the
-    # camera is held for inspection instead of rebooting with half a state
+    # push the card state (lock removal above, this log) to the medium NOW:
+    # the hw watchdog reboots out from under the vfat writeback, and an
+    # unsynced lock removal looks like a stale lock on the next boot
+    sync
+    # stage B diagnostics: stop feeding and try the expect-close magic so
+    # the camera is held for inspection; this ak_top_wdt build keeps
+    # rebooting on an unexpected close, so expect the reboot anyway -- the
+    # synced card above is what makes that reboot harmless
     if [ -n "$WDTFEED" ]; then
         kill "$WDTFEED" 2>/dev/null
         echo V > /dev/watchdog 2>/dev/null
-        log "watchdog stopped; the camera is held for diagnostics"
+        log "watchdog feeder stopped (this build ignores expect-close: reboot in ~10 s)"
     fi
     exit 1
 }
@@ -493,6 +499,30 @@ export LD_LIBRARY_PATH=/tmp
 bb()  { /tmp/busybox "$@"; }
 mtd() { /tmp/mtd_debug "$@"; }
 
+# The stock ak_spiflash erase has a cursor bug: after the whole-64 KiB block
+# phase (0xD8) its remaining-4K-sectors loop restarts from the cursor the
+# head phase left (start rounded up to 64 KiB) instead of the block loop's
+# exit, so one big request leaves the range's last 4K sectors unerased (the
+# install twin caught it: the write then programs into stale bytes and the
+# readback verify fails at the tail; the SPI trace shows the tail loop going
+# back to the range's 64 KiB base with the correct count but wrong base).
+# Erase in 64 KiB window pieces instead: each piece is one whole 64 KiB
+# block or lies inside a single 64 KiB window -- the shapes the driver
+# erases completely (a no-block request keeps both loops on one cursor, a
+# whole-block request has no 4K remainder).
+erase_chunked() {
+    # erase_chunked <device> <off> <len>
+    ec_off=$2
+    ec_len=$3
+    while [ "$ec_len" -gt 0 ]; do
+        ec_chunk=$((65536 - ec_off % 65536))
+        [ "$ec_chunk" -gt "$ec_len" ] && ec_chunk=$ec_len
+        mtd erase "$1" "$ec_off" "$ec_chunk" || die "erase $1 at $ec_off ($ec_chunk B) failed"
+        ec_off=$((ec_off + ec_chunk))
+        ec_len=$((ec_len - ec_chunk))
+    done
+}
+
 [ -f "$MARKER" ] && { log "marker appeared between stages -- doing nothing"; rm -rf "$LOCK" 2>/dev/null; exit 0; }
 cd /tmp || die "no /tmp"
 [ -f /tmp/env-openipc-64k.bin ] || die "/tmp/env-openipc-64k.bin is gone (reboot between stages?)"
@@ -586,9 +616,30 @@ else
     log "/etc/config not mounted"
 fi
 if bb grep -q " /usr " /proc/mounts 2>/dev/null; then
-    bb umount /usr 2>>"$LOG" \
-        || die "/usr is mounted and umount failed -- not flashing under a live filesystem"
-    log "umount /usr ok"
+    # apps_main can leave a worker thread stuck in D-state inside an ak
+    # driver wait (bench: wchan playback_pause -- an audio DMA that never
+    # completes); SIGKILL does not reap it and its mmapped /usr libraries
+    # pin the mount, so umount keeps returning EBUSY forever.  Retry for
+    # the transient cases first, then detach lazily; a busybox without -l
+    # gets a read-only freeze and the erase proceeds under it -- every
+    # /usr user is already dead and nothing can exec from the tree.
+    ok=""
+    for i in 1 2 3; do
+        if bb umount /usr 2>>"$LOG"; then ok=1; break; fi
+        for pid in $(bb ps | bb grep /usr | bb grep -v grep | bb awk '{print $1}'); do
+            kill -9 "$pid" 2>/dev/null
+        done
+        bb sleep 2
+    done
+    if [ -n "$ok" ]; then
+        log "umount /usr ok"
+    elif bb umount -l /usr 2>>"$LOG"; then
+        log "umount /usr: lazy-detached (a stuck D-state worker thread was pinning the mount)"
+    elif bb mount -o remount,ro /usr 2>>"$LOG"; then
+        log "umount /usr unsupported: /usr frozen read-only; erasing under it (all /usr users are dead)"
+    else
+        die "/usr is mounted and umount failed -- not flashing under a live filesystem"
+    fi
 else
     log "/usr not mounted"
 fi
@@ -633,33 +684,33 @@ ub3=$(bb wc -c < /tmp/ub-mtd3.bin)
 log "u-boot buffers re-checked: mtd0=$ub0 mtd1=$ub1 mtd2=$ub2 mtd3head=$ub3"
 WROTE=1   # from the first erase on, die() tells the partial-flash truth
 
-mtd erase /dev/mtd0 0 225280 || die "erase mtd0 failed"
+erase_chunked /dev/mtd0 0 225280 || die "erase mtd0 failed"
 bb dd if=/tmp/ub-mtd0.bin of=/dev/mtd0 bs=4096 skip=0 seek=0 count=$((ub0 / 4096)) conv=notrunc 2>>"$LOG" \
     || die "write mtd0 failed"
 bb sync
 vfy mtd0 0 "$ub0" /tmp/ub-mtd0.bin 0 $((ub0 / 4096))
 
 if [ "$ub1" -gt 0 ]; then
-    mtd erase /dev/mtd1 0 4096 || die "erase mtd1 failed"
+    erase_chunked /dev/mtd1 0 4096 || die "erase mtd1 failed"
     bb dd if=/tmp/ub-mtd1.bin of=/dev/mtd1 bs=4096 skip=0 seek=0 count=$((ub1 / 4096)) conv=notrunc 2>>"$LOG" \
         || die "write mtd1 failed"
     bb sync
     vfy mtd1 0 "$ub1" /tmp/ub-mtd1.bin 0 $((ub1 / 4096))
 else
-    mtd erase /dev/mtd1 0 4096 || die "erase mtd1 failed"
+    erase_chunked /dev/mtd1 0 4096 || die "erase mtd1 failed"
     log "mtd1 stays erased 0xFF (u-boot shorter than 0x38000)"
 fi
 if [ "$ub2" -gt 0 ]; then
-    mtd erase /dev/mtd2 0 4096 || die "erase mtd2 failed"
+    erase_chunked /dev/mtd2 0 4096 || die "erase mtd2 failed"
     bb dd if=/tmp/ub-mtd2.bin of=/dev/mtd2 bs=4096 skip=0 seek=0 count=$((ub2 / 4096)) conv=notrunc 2>>"$LOG" \
         || die "write mtd2 failed"
     bb sync
     vfy mtd2 0 "$ub2" /tmp/ub-mtd2.bin 0 $((ub2 / 4096))
 else
-    mtd erase /dev/mtd2 0 4096 || die "erase mtd2 failed"
+    erase_chunked /dev/mtd2 0 4096 || die "erase mtd2 failed"
     log "mtd2 stays erased 0xFF (u-boot shorter than 0x39000)"
 fi
-mtd erase /dev/mtd3 0 28672 || die "erase mtd3 head failed"
+erase_chunked /dev/mtd3 0 28672 || die "erase mtd3 head failed"
 if [ "$ub3" -gt 0 ]; then
     bb dd if=/tmp/ub-mtd3.bin of=/dev/mtd3 bs=4096 skip=0 seek=0 count=$((ub3 / 4096)) conv=notrunc 2>>"$LOG" \
         || die "write mtd3 (u-boot tail) failed"
@@ -673,11 +724,11 @@ fi
 #   mtd4 offset 0      (7 blocks)       <- env blocks 9..15
 # CONFIG_ENV_APPEND is not set: a partial env would replace the defaults
 # wholesale, so the full generated 64K is mandatory.
-mtd erase /dev/mtd3 28672 36864 || die "erase mtd3 (env head) failed"
+erase_chunked /dev/mtd3 28672 36864 || die "erase mtd3 (env head) failed"
 bb dd if=/tmp/env-openipc-64k.bin of=/dev/mtd3 bs=4096 skip=0 seek=7 count=9 conv=notrunc 2>>"$LOG" || die "env write mtd3 failed"
 bb sync
 vfy mtd3 28672 36864 /tmp/env-openipc-64k.bin 0 9
-mtd erase /dev/mtd4 0 1638400 || die "erase mtd4 failed"
+erase_chunked /dev/mtd4 0 1638400 || die "erase mtd4 failed"
 bb dd if=/tmp/env-openipc-64k.bin of=/dev/mtd4 bs=4096 skip=9 seek=0 count=7 conv=notrunc 2>>"$LOG" || die "env write mtd4 failed"
 bb sync
 vfy mtd4 0 28672 /tmp/env-openipc-64k.bin 9 7
@@ -718,7 +769,7 @@ else
     log "mtd4 holds no firmware bytes -- stays erased beyond the env head"
 fi
 
-mtd erase /dev/mtd8 0 3723264 || die "erase mtd8 failed"
+erase_chunked /dev/mtd8 0 3723264 || die "erase mtd8 failed"
 if [ "$c8" -gt 0 ]; then
     bb dd if="$FWSRC" of=/dev/mtd8 bs=4096 skip=1059 seek=0 count=$c8 conv=notrunc 2>>"$LOG" || die "firmware write mtd8 failed"
     bb sync
@@ -727,7 +778,7 @@ else
     log "mtd8 gets no firmware bytes -- stays erased 0xFF"
 fi
 
-mtd erase /dev/mtd7 0 65536 || die "erase mtd7 failed"
+erase_chunked /dev/mtd7 0 65536 || die "erase mtd7 failed"
 if [ "$c7" -gt 0 ]; then
     bb dd if="$FWSRC" of=/dev/mtd7 bs=4096 skip=1043 seek=0 count=$c7 conv=notrunc 2>>"$LOG" || die "firmware write mtd7 failed"
     bb sync
@@ -736,7 +787,7 @@ else
     log "mtd7 (FACTORY) gets no firmware bytes -- stays erased 0xFF"
 fi
 
-mtd erase /dev/mtd6 0 409600 || die "erase mtd6 failed"
+erase_chunked /dev/mtd6 0 409600 || die "erase mtd6 failed"
 if [ "$c6" -gt 0 ]; then
     bb dd if="$FWSRC" of=/dev/mtd6 bs=4096 skip=943 seek=0 count=$c6 conv=notrunc 2>>"$LOG" || die "firmware write mtd6 failed"
     bb sync
@@ -746,7 +797,7 @@ else
 fi
 
 # the running root goes last: past this erase only /tmp and the SD exist
-mtd erase /dev/mtd5 0 2252800 || die "erase mtd5 failed"
+erase_chunked /dev/mtd5 0 2252800 || die "erase mtd5 failed"
 if [ "$c5" -gt 0 ]; then
     bb dd if="$FWSRC" of=/dev/mtd5 bs=4096 skip=393 seek=0 count=$c5 conv=notrunc 2>>"$LOG" || die "firmware write mtd5 failed"
     bb sync
