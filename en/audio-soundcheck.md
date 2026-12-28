@@ -95,12 +95,12 @@ the `audio.volume` field for the ordinary **Save Changes** button to keep.
 Leaving the page keeps nothing.
 
 That needs a camera that can change a level without rebuilding its video
-pipeline, which on current firmware is **HiSilicon/Goke and Ingenic** — on other
-SoCs a volume change drops every stream for a moment. The panel asks the camera
-rather than assuming: where the answer is no it says *the level could not be
-changed for the test* and stops, instead of running a set of rounds that all
-measured the saved value and then recommending one that was never in force. Set
-it by hand there.
+pipeline, which on current firmware is **HiSilicon/Goke, Ingenic, Anyka, Fullhan,
+GrainMedia, Novatek and XMedia** — on other SoCs a volume change drops every
+stream for a moment. The panel asks the camera rather than assuming: where the
+answer is no it says *the level could not be changed for the test* and stops,
+instead of running a set of rounds that all measured the saved value and then
+recommending one that was never in force. Set it by hand there.
 
 How it closes tells you whether to run it again:
 

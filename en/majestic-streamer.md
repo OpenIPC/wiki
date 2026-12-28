@@ -71,7 +71,8 @@ the web interface, the HTTP API and HTTPS.
 written against. See [Microphone processing (VQE)](#microphone-processing-vqe).
 
 ² Except Anyka AK3918EV200/EV300, where Majestic does the processing itself in
-every build.
+every build, and Novatek NT9856x, which has [its own keys](#novatek-nt9856x) in
+every build with audio.
 
 The one thing FPV gains in exchange is room. Measured on a Goke GK7205V200,
 same commit, same toolchain, stripped:
@@ -3191,15 +3192,15 @@ Expect roughly the first tenth of a second of sound after a silence to be lost
 while the amplifier comes up; the exact figure is a property of the board.
 
 Speaker output is available on HiSilicon/Goke, Ingenic, SigmaStar, Allwinner,
-Rockchip, Xiongmai, Novatek, Fullhan V200, Anyka and XMedia. `audio.srate` is shared by input and output; there is no
-separate output rate.
+Rockchip, Xiongmai, Novatek, Fullhan V200, GrainMedia, Anyka and XMedia.
+`audio.srate` is shared by input and output; there is no separate output rate.
 
-On HiSilicon/Goke, Ingenic, Anyka, Fullhan, Novatek and XMedia,
+On HiSilicon/Goke, Ingenic, Anyka, Fullhan, GrainMedia, Novatek and XMedia,
 `audio.volume` and `audio.outputVolume` take effect as soon as they are saved,
 without restarting the video pipeline — so you can find a level by ear without
-interrupting anyone watching the stream. Xiongmai applies `audio.outputVolume`
-live too. On the other SoCs a volume change still rebuilds the pipeline, which
-drops every stream for a moment.
+interrupting anyone watching the stream. Axera applies `audio.volume` live, and
+Xiongmai `audio.outputVolume`. On the other SoCs a volume change still rebuilds
+the pipeline, which drops every stream for a moment.
 
 To find one without walking over to the camera, the web interface has a
 [soundcheck](audio-soundcheck.md) under **Camera → Settings**, in the **Audio**
@@ -3283,7 +3284,8 @@ enhancement block on the audio input channel — noise reduction (ANR),
 automatic gain control (AGC) and a high-pass filter — and Majestic can switch
 it on in Ultimate builds. Anyka AK3918EV200/EV300 cameras have no such block,
 and there Majestic does the same three stages itself, in every build, Lite
-included. Either way the switch is the same:
+included. Novatek NT9856x has its own set of keys,
+[described below](#novatek-nt9856x). On the others the switch is the same:
 
 ```
 audio:
@@ -3319,6 +3321,22 @@ high-pass that also removes the microphone's DC offset, a noise reduction that
 lowers the hiss between words rather than the noise under them, and an AGC.
 There is no echo cancellation.
 
+#### Novatek NT9856x
+
+There is no `audio.vqe` here. Each stage has its own switch and works on its own:
+
+| Key | Default | What it does |
+|---|---|---|
+| `audio.hpf` | on | Cuts rumble and wind below `audio.hpfFreq`, 80 Hz |
+| `audio.alc` | on | Raises the microphone when it is quiet, and its hiss with it |
+| `audio.anr` | off | Lowers steady noise and hiss by `audio.anrLevel` dB |
+| `audio.aec` | off | Removes the speaker's own sound from the microphone, for two-way talk |
+
+`audio.aec` needs the speaker on (`audio.outputEnabled`) and turns `audio.alc`
+off. If noise reduction or echo cancellation does nothing, the firmware image may
+lack its kernel module; the log says so, and sound goes on without it. The rest
+of the keys are in [Majestic example config](majestic-config.md).
+
 #### Which cameras actually have it
 
 | chip | build | VQE |
@@ -3327,6 +3345,7 @@ There is no echo cancellation.
 | GK7205V200 | Ultimate | ✅ |
 | Hi3516CV500 / AV300 / DV300 | Ultimate (the only build) | ✅ |
 | Anyka AK3918EV200 / EV300 | Lite and Ultimate | ✅ (Majestic's own stages) |
+| Novatek NT9856x | Lite and Ultimate | ✅ ([its own keys](#novatek-nt9856x), no `audio.vqe`) |
 | GK7205V500 | Ultimate | — |
 | Hi3516CV200 | Ultimate | — |
 | Hi3516CV300 | Ultimate | — |
