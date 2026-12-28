@@ -37,6 +37,7 @@ OpenIPC Wiki
 
 - [Detailed installation guide](en/installation.md)
 - [Installation on Anyka oQo ICF001 (AK3918AV100)](en/install-anyka-oqo-icf001.md)
+- [Installation on Moes WCM-P52 (AK3918AV100)](en/install-anyka-moes-p52.md)
 - [Installation on Fullhan (FH8856V100, Vatilon PB1)](en/install-fullhan.md)
 - [Installation on Goke](https://openipc.org/cameras/vendors/goke?ref=readme)
 - [Installation on HiSilicon](https://openipc.org/cameras/vendors/hisilicon?ref=readme)
@@ -254,6 +255,7 @@ In Russian
 - [О проекте](ru/about.md)
 - [Установка. Шаг за шагом.](ru/installation.md)
 - [Установка на Anyka oQo ICF001 (AK3918AV100)](ru/install-anyka-oqo-icf001.md)
+- [Установка на Moes WCM-P52 (AK3918AV100)](ru/install-anyka-moes-p52.md)
 - [Настройка.](ru/configuration.md)
 - [Настройки Wi-Fi](ru/wireless-settings.md)
 - [Точка доступа первичной настройки (Wi-Fi онбординг)](ru/setup-access-point.md)
