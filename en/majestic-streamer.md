@@ -70,8 +70,8 @@ the web interface, the HTTP API and HTTPS.
 ¹ Not on every Ultimate camera — the SoC has to have the engines this is
 written against. See [Microphone processing (VQE)](#microphone-processing-vqe).
 
-² Except Anyka AK3918EV200/EV300, where Majestic does the processing itself in
-every build, and Novatek NT9856x, which has [its own keys](#novatek-nt9856x) in
+² Except Anyka AK3918EV200/EV300 and Ingenic, where Majestic does the processing
+itself in every build with audio, and Novatek NT9856x, which has [its own keys](#novatek-nt9856x) in
 every build with audio.
 
 The one thing FPV gains in exchange is room. Measured on a Goke GK7205V200,
@@ -3282,9 +3282,9 @@ ffmpeg -i https://example.org/stream.mp3 -f s16le -ac 1 -ar 44100 - | \
 *Only on some SoCs.* HiSilicon and Goke parts carry a voice quality
 enhancement block on the audio input channel — noise reduction (ANR),
 automatic gain control (AGC) and a high-pass filter — and Majestic can switch
-it on in Ultimate builds. Anyka AK3918EV200/EV300 cameras have no such block,
-and there Majestic does the same three stages itself, in every build, Lite
-included. Novatek NT9856x has its own set of keys,
+it on in Ultimate builds. Anyka AK3918EV200/EV300 and Ingenic cameras have no
+such block, and there Majestic does the same three stages itself, in every build,
+Lite included. Novatek NT9856x has its own set of keys,
 [described below](#novatek-nt9856x). On the others the switch is the same:
 
 ```
@@ -3300,8 +3300,8 @@ disagree.
 
 Off by default: it changes how every stream from the camera sounds, and an
 upgrade should not move that under a camera someone has already tuned by ear.
-The shipped values are the ones a vendor firmware uses on this class of SoC, so
-turning it on lands somewhere known to work.
+On HiSilicon and Goke the shipped values are the ones a vendor firmware uses on
+this class of SoC, so turning it on lands somewhere known to work.
 
 On HiSilicon and Goke, which stages you get depends on `audio.srate`, because
 the SoC has two engines and they are not interchangeable:
@@ -3320,6 +3320,38 @@ On Anyka the stages are Majestic's own and work at any sample rate: a
 high-pass that also removes the microphone's DC offset, a noise reduction that
 lowers the hiss between words rather than the noise under them, and an AGC.
 There is no echo cancellation.
+
+#### Ingenic
+
+*Needs a build newer than 28 December 2026.* The work is done by
+[OpenVQE](https://github.com/OpenIPC/openvqe), at every `audio.srate`:
+
+| Key | Default | What it does |
+|---|---|---|
+| `audio.hpf` | on | Cuts rumble below `audio.hpfFreq`, 80 Hz |
+| `audio.anr` | on | Lowers steady noise by up to `audio.anrIntensity` dB, 20 by default, and takes out clicks that keep coming back |
+| `audio.agc` | **off** | Brings speech to `audio.agcTargetLevel`, by up to `audio.agcMaxGain` dB |
+
+**Clicks.** On some boards the camera's own video leaks into the microphone and is
+heard as a rattle, about twice for every frame. `anr` finds such clicks by
+themselves, at any frame rate. Measured on two T31 cameras in quiet rooms:
+
+| | `audio.vqe` off | on |
+|---|---|---|
+| 16000 Hz, clicks | 30 a second | 3 a second |
+| 48000 Hz, clicks | 40 a second | none in 28 seconds |
+
+Next to a running 3D printer about 10 a second were left on the first camera,
+because loud noise hides the smaller ones. Clicks that ring for long are only
+partly removed.
+
+**Automatic gain is off** because it takes a machine that runs all the time for
+speech: the same printer was turned up by the full 20 dB in about three minutes.
+Turn it on where people talk. A quiet room is not turned up.
+
+Sound arrives about 20 ms later, and picture and sound stay in step. On the first
+camera, at 16000, all of Majestic went from 13% to 17% of the CPU; 48000 costs
+more. There is no echo cancellation, and `anrNoiseThreshold` and `agcNoiseFloor` do not apply.
 
 #### Novatek NT9856x
 
@@ -3345,6 +3377,7 @@ of the keys are in [Majestic example config](majestic-config.md).
 | GK7205V200 | Ultimate | ✅ |
 | Hi3516CV500 / AV300 / DV300 | Ultimate (the only build) | ✅ |
 | Anyka AK3918EV200 / EV300 | Lite and Ultimate | ✅ (Majestic's own stages) |
+| Ingenic | Lite | ✅ ([OpenVQE](#ingenic)) |
 | Novatek NT9856x | Lite and Ultimate | ✅ ([its own keys](#novatek-nt9856x), no `audio.vqe`) |
 | GK7205V500 | Ultimate | — |
 | Hi3516CV200 | Ultimate | — |

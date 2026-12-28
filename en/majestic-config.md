@@ -464,20 +464,23 @@ audio:
                                 # 80 helps over Wi-Fi/WAN
 
 # (build-dependent: Ultimate on some HiSilicon/Goke SoCs, and every Anyka
-# AK3918EV200/EV300 build — see "Microphone processing (VQE)" in Majestic
+# AK3918EV200/EV300 and Ingenic build with audio — see "Microphone processing (VQE)" in Majestic
 # streamer). Runs on the capture channel, so one setting reaches RTSP, SIP,
 # WebRTC, the /audio.* endpoints and recordings
-# alike. All of it is inside the audio: section above.
+# alike. All of it is inside the audio: section above. Ingenic needs a build
+# newer than 2026-12-28.
   #vqe: false                   # master switch for the three stages below
-  #anr: true                    # noise reduction (8/16 kHz only)
-  #anrIntensity: 25             # 0-25
-  #anrNoiseThreshold: 41        # 30-60 dB
-  #agc: true                    # automatic gain control
-  #agcTargetLevel: -1           # -40..-1 dBFS
-  #agcNoiseFloor: -42           # dBFS; -65..-20 at 8/16 kHz, -50..-20 at 48 kHz
+  #anr: true                    # noise reduction (HiSilicon/Goke: 8/16 kHz only)
+  #anrIntensity: 25             # 0-25; Ingenic: default 20
+  #anrNoiseThreshold: 41        # 30-60 dB; not on Ingenic
+  #agc: true                    # automatic gain control; Ingenic: default false
+  #agcTargetLevel: -1           # -40..-1 dBFS; Ingenic: -40..-6, default -20
+  #agcNoiseFloor: -42           # dBFS; -65..-20 at 8/16 kHz, -50..-20 at 48 kHz;
+                                # not on Ingenic
   #agcMaxGain: 20               # 0-30 dB
   #hpf: true                    # high-pass filter
-  #hpfFreq: 80                  # 80 | 120 | 150 Hz; 48 kHz has 80 only
+  #hpfFreq: 80                  # 80 | 120 | 150 Hz; HiSilicon/Goke have 80 only at
+                                # 48 kHz. Ingenic: anything from 80 to 150
 
 # (platform-dependent: Novatek NT9856x). These work without vqe, which does not
 # exist there. Also inside the audio: section above.

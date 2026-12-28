@@ -200,7 +200,7 @@ will remove it:
 
 - **Too quiet, or distorted when loud:** set the level with
   [Soundcheck](audio-soundcheck.md).
-- **Hiss or rumble:** try
+- **Hiss, rumble, or clicks that never stop:** try
   [microphone processing](majestic-streamer.md#microphone-processing-vqe), where
   the camera has it.
 
