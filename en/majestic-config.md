@@ -238,8 +238,9 @@ video0:
   #storageSaver: off            # off | archive | strong | max — trades picture
                                 # for disk; keyframes 10 s apart from archive
                                 # up. See "Majestic encoder tuning"
-  #adjustBitrate: true          # may a WebRTC viewer on a thin link lower this
-                                # channel's rate; turn off for a channel feeding
+  #adjustBitrate: false         # may a WebRTC viewer on a thin link lower this
+                                # channel's rate; off by default on video0, on
+                                # for video1. Leave it off for a channel feeding
                                 # an NVR, a recorder or an outgoing publisher
   #osd: true                    # draw the overlay on THIS stream. The overlay is
                                 # rendered per stream and sized for this stream's
@@ -269,18 +270,20 @@ video0:
   #sliceBytes: 0                # target bytes per slice; wins over sliceUnits
                                 # when both are set          (HiSilicon/Goke)
   # Quantiser bounds — how much compression rate control is allowed to use.
-  # maxQp is the important one: set it too low and the encoder runs out of room
-  # to compress and exceeds `bitrate` instead of meeting it. The defaults are
-  # per-vendor and maxQp's has risen, to 42 in September 2026 and to 51 in
-  # 2026-12-26 builds, but a default only applies to a key you have not set — a config written
-  # before then keeps what it holds, and updating the firmware will not change
-  # it. Read them back from /api/v1/config.json rather than assuming the numbers
-  # here. If the stream runs over its bitrate, set maxQp to 51. See "When the
-  # camera exceeds the bitrate you set".
+  # maxQp is the important one. Too low, and the encoder runs out of room to
+  # compress and exceeds `bitrate` instead of meeting it. Too high, and a dark
+  # or noisy scene breaks up into squares. The defaults are per-vendor, and a
+  # default only applies to a key you have not set: a config that names maxQp
+  # keeps what it holds, and updating the firmware will not change it. Read
+  # them back from /api/v1/config.json rather than assuming the numbers here.
+  # Set 51 only if holding the bitrate matters more than the picture. See "When
+  # the camera exceeds the bitrate you set".
   #minQp: 28                    # 18 for vbr/avbr on the Hi3516EV200 family
                                 # from 2026-10-05 builds — see "Majestic
                                 # encoder tuning"
-  #maxQp: 51                    # 48 on SigmaStar; 42 before 2026-12-26 builds
+  #maxQp: 42                    # HiSilicon, Goke GK7205/GK7605, Fullhan; 45 on
+                                # Ingenic; 45 on Xiongmai, 51 there in cbr; 48
+                                # on SigmaStar, 45 on infinity3
 
 video1:
   enabled: false
@@ -433,6 +436,15 @@ audio:
   #gain: 0                                                # 0-31, analogue gain
   srate: 8000                                             # 8000|16000|32000|48000
   codec: opus                   # opus | aac | pcm | alaw | ulaw (| mp3, Ultimate)
+  # The next four need a build newer than 2026-12-27. See "Audio encoding in
+  # Majestic" for what each value sounds like and costs
+  #opusBitrate: 0               # kbit/s, up to 256; 0 = automatic: 16 at 8000,
+                                # 24 at 16000, about 50 at 48000
+  #opusLowDelay: false          # saves about 4 ms, speech sounds worse at 8000
+  #aacBitrate: 0                # constant kbit/s, up to 320; 0 = automatic,
+                                # follows the sound
+  #aacBandwidth: 0              # highest frequency kept, Hz; 0 = automatic,
+                                # 20000 at 48000. 15750 there saves 10-15%
   outputEnabled: false
   outputVolume: 30
   #outputGain: 0

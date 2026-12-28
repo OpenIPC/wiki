@@ -81,8 +81,9 @@ TFTPD_ROOT="/mnt/tftproot"
 TFTPD_OPTS="--daemon --user nobody --group nobody"
 ```
 
-Obtain a kernel image. Either download the prebuilt OpenIPC release archive for
-your SoC and extract the `uImage`, or build it from source. Place it in the TFTP
+Obtain a kernel image. Build it from source, or take `firmware.bin.<soc>` from the
+prebuilt OpenIPC release archive for your SoC: it starts with the `uImage`, and
+`bootm` ignores what follows. Place it in the TFTP
 root under a recognisable name, e.g. `/mnt/tftproot/uImage.xm530`.
 
 Verify the server serves it:
@@ -102,8 +103,16 @@ Export a directory that will hold the unpacked rootfs (`/etc/exports`):
 sudo exportfs -ra
 ```
 
-Populate it with an OpenIPC rootfs. From a release archive, unpack the SquashFS
-image with `unsquashfs` into `/mnt/nfsroot/`; from a local build, untar
+Populate it with an OpenIPC rootfs. In a release archive the SquashFS image
+is inside `firmware.bin.<soc>`, at the first 64 KiB boundary after the kernel:
+
+```sh
+fw=firmware.bin.xm530
+offset=$(grep -abo hsqs $fw | cut -d: -f1 | awk '$1 % 65536 == 0' | head -1)
+sudo unsquashfs -o $offset -f -d /mnt/nfsroot $fw
+```
+
+From a local build, untar
 `rootfs.tar` there (preserving permissions). Confirm it is writable:
 
 ```sh
@@ -287,8 +296,9 @@ Export it (`/etc/exports`):
 sudo exportfs -ra
 ```
 
-Serve the kernel (`output/images/uImage.<soc>`) over TFTP, or flash only the
-kernel partition while leaving the rootfs on NFS.
+Serve the kernel (`output/images/uImage.<soc>`) over TFTP. A camera that already runs
+OpenIPC from flash can also boot its own kernel with the rootfs on NFS: the kernel
+honours `root=/dev/nfs` on the split layout too.
 
 ### Pointing u-boot at it
 

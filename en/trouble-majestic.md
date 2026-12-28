@@ -45,14 +45,17 @@ help, because the camera was already failing to reach the number it had.
 Almost always this is the compression ceiling: `video0.maxQp` is set low enough
 that rate control runs out of room to compress and exceeds the bitrate instead
 of meeting it. A config written before the default rose in September 2026 still
-carries the old value, and updating the firmware does not change a key that has
-been set. The 42 that followed can be too low as well, on a large picture of a
-dark or busy scene. The default is 51 from 2026-12-26 builds; if yours reads
-lower, set it:
+carries the old value, often 30, and updating the firmware does not change a key
+that has been set. If yours reads lower than 42, set 42:
 
 ```
-curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=51'
+curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/set?video0.maxQp=42'
 ```
+
+At 42 to 48, the defaults, a large picture of a dark or busy scene can still run
+over, usually by less than the several times described here. Raise `bitrate` if
+the network and the storage allow it. Set `maxQp` to 51 only if the bitrate
+matters more than the picture, because such scenes then break up into squares.
 
 On SigmaStar the most is 48. A `404` means the chip has no such setting:
 [Platform support](majestic-encoder-tuning.md#platform-support) lists which do.
@@ -70,3 +73,26 @@ frames than its `fps`, which after dark is the sensor slowing down rather than
 anything to do with the encoder. See
 [When the camera exceeds the bitrate you set](majestic-streamer.md#when-the-camera-exceeds-the-bitrate-you-set)
 for both, the measured effect of the ceiling, and the metrics that show it.
+
+### The picture breaks up into squares and stays that way
+
+The encoder is compressing as hard as it is allowed to. Check these in order:
+
+1. **Update the firmware.** `nightly-20261225` allowed much coarser compression
+   by default, and could keep asking the encoder for less than the bitrate you
+   set. `nightly-20261226` fixes both. It also fixes an older fault on Ingenic,
+   where changing the bitrate while the camera ran could leave the picture in
+   squares until Majestic was restarted.
+2. **Look for a saved `maxQp` of 51.** An update does not remove a value you, or
+   an older web interface, have saved:
+
+   ```
+   curl -s -u root:PASSWORD 'http://192.168.1.10/api/v1/config.json' | grep -A1 maxQp
+   ```
+
+   If it reads 51, put back the default for your chip, 42 on HiSilicon and Goke
+   GK7205/GK7605. The others are in
+   [The compression ceiling](majestic-streamer.md#the-compression-ceiling).
+3. **Raise `video0.bitrate`.** If the picture is still poor in the dark or with
+   a lot of movement, the bitrate is too low for the scene. A smaller picture,
+   fewer frames a second or a longer `gopSize` help too.

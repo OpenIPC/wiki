@@ -24,6 +24,15 @@ username is not `root`; `root` is always rejected.
 
 ### Installing while keeping the vendor U-Boot
 
+> **Outdated.** This recipe needs a separate `uImage` and `rootfs.squashfs`, which are no
+> longer published for this SoC, and its fixed partitions are a retired layout that
+> `sysupgrade` does not know. Current firmware is one `firmware.bin.hi3518ev200`
+> ([NOR split layout](nor-split-layout.md)), and installing that beside this vendor U-Boot has
+> not been tried. With OpenIPC's U-Boot, install the board's own
+> `hi3518ev200_lite_vstarcam-*-nor-split.tgz` from the
+> [builder release](https://github.com/OpenIPC/builder/releases/tag/latest), and back up the
+> whole flash first.
+
 The vendor U-Boot stores its environment at offset `0x80000`, which sits inside
 the kernel region of OpenIPC's standard 16 MB layout — with standard offsets a
 later `saveenv` would write the environment straight through the kernel. Keeping

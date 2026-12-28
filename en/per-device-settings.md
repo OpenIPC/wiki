@@ -335,7 +335,7 @@ gpio set $mmc_pwr
 # Perform basic settings on a known IP camera
 #
 fw_setenv sensor sc2335
-fw_setenv upgrade 'https://github.com/OpenIPC/builder/releases/download/latest/<board>-nor.tgz'
+fw_setenv upgrade 'https://github.com/OpenIPC/builder/releases/download/latest/<board>-nor-split.tgz'
 #
 # Tell the streamer where the IR-cut actuator is
 #

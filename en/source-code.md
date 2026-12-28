@@ -120,18 +120,12 @@ The very first run is the longest as the script will download every source
 bundle required for successful compilation. Consequent runs will take a little
 less time.
 
-After the compilation is done, you'll find the final binary kernel **uImage** and **rootfs**
-images in the `output/images/` directory.
+After the compilation is done, you'll find the result in the `output/images/` directory. For a
+camera with NOR flash these are the two files you need:
 
-```
-~/mylocalOpenIPC/src/openipc-firmware/output/images$ ls -la
-total 39352
--rw-rw-r-- 1 chrisdev chrisdev  6515434 Sep  5 14:52 openipc.v83x-nor-lite.tgz
--rw-r--r-- 1 chrisdev chrisdev 12971008 Sep  5 14:52 rootfs.cpio
--rw-r--r-- 1 chrisdev chrisdev  4464640 Sep  5 14:52 rootfs.squashfs.v83x
--rw-r--r-- 1 chrisdev chrisdev 14274560 Sep  5 14:52 rootfs.v83x.tar
--rw-r--r-- 1 chrisdev chrisdev  2058032 Sep  5 14:50 uImage.v83x
-```
+- `openipc.<soc>-nor-<variant>-split.tgz`: the package to install with `sysupgrade`
+- `firmware.bin.<soc>`: the kernel and the root filesystem in one image, to write from U-Boot
+  (see [NOR split layout](nor-split-layout.md))
 
 
 ** **Note: 'tar: This does not look like a tar archive' error** \
@@ -155,17 +149,17 @@ export WGET := wget --ca-directory=/etc/ssl/certs --show-progress --passive-ftp 
 After you have built your firmware, you need to install it on the camera.
 
 You can do it in multiple ways:
-1) If you have a fully supported camera board then after copying the new uImage and rootfs.squashfs files from your output/images directory to your tftp server use the Advanced Install instructions that were part of the generated guide you would have initially used. If you don't have this available then [simply generate it again](https://openipc.org/supported-hardware/featured). 
+1) If you have a fully supported camera board then after copying the new `firmware.bin.<soc>` file from your output/images directory to your tftp server use the Advanced Install instructions that were part of the generated guide you would have initially used. If you don't have this available then [simply generate it again](https://openipc.org/supported-hardware/featured). 
 
 2) Follow the wiki document on [upgrading firmware](https://github.com/OpenIPC/wiki/blob/master/en/sysupgrade.md) using your own generated files obviously.
    
-3) Manual install: boot up your camera, connect it to your local network and then using scp copy the two files (rootfs and uImage) to your camera /tmp folder (/tmp folder is a temporary storage, as big as your camera free RAM).
+3) Manual install: boot up your camera, connect it to your local network and then using scp (with the `-O` option) copy the package `openipc.<soc>-nor-<variant>-split.tgz` to your camera /tmp folder (/tmp folder is a temporary storage, as big as your camera free RAM).
 Then, run this commands:
 
 ```
-sysupgrade --kernel=/tmp/uImage.... --rootfs=/tmp/rootfs.... -z
+sysupgrade --archive=/tmp/openipc.<soc>-nor-<variant>-split.tgz --force_ver -z
 ```
-Replace uImage... and rootfs... with your actual filenames resulted from the build process.
+Use the actual name of the package from the build process. `-z` keeps the camera from replacing its `sysupgrade` first.
 You can add -n key if you need to clean overlay after update (reset all settings to default).
 After the installation is complete, the camera will reboot automatically.
 Connect again to the camera and run this command (same as -n in the previous command):

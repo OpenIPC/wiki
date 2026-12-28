@@ -1,6 +1,12 @@
 # OpenIPC Wiki
 [Table of Content](../README.md)
 
+> **Obsolete, kept for history.** This page is about the old firmware based on OpenWrt. Its
+> images, addresses and commands do not fit current OpenIPC firmware, and writing to those
+> addresses on a current camera can stop it from booting. To install OpenIPC, start at
+> [openipc.org](https://openipc.org/supported-hardware/); to update a camera, see
+> [Upgrading firmware](sysupgrade.md).
+
 Introduction
 ------------
 

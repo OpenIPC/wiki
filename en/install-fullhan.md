@@ -69,6 +69,11 @@ If it is not put back, the camera comes up with a new MAC address and your route
 When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, and confirm the port is closed or reboot the camera
 
 ### Method 1 Installing over the network via telnet
+> **This method cannot install a current build.** The script needs a separate `uImage`
+> and `rootfs.squashfs`. Since 2026-12-17 the FH8856V100 release has only `firmware.bin`
+> (`openipc.fh8856v100-nor-lite-split.tgz`), which holds both. Use
+> [Method 3](#method-3-install-via-uart) until the script is updated.
+
 [A script by mtrakal](https://github.com/OpenIPC/firmware/issues/1610#issuecomment-7314891866) installs OpenIPC over the network from the stock firmware's telnet shell, without opening the camera. It logs in with `ipc@hs66`. It works as follows:
 - It keeps the stock U-Boot and writes the OpenIPC kernel and root filesystem from Linux.
 - It reads the whole flash back and checks it before rebooting.
@@ -76,8 +81,6 @@ When done:  kill the inetd you started on the camera, rm /tmp/i.conf /tmp/d.sh, 
 - It keeps the camera's MAC address, and updates the boot environment for OpenIPC.
 
 If OpenIPC does not start after the reboot, recover the camera through the UART described in [Method 3](#method-3-install-via-uart), or write the backup back with a [flash programmer](flash-chip-interfacing.md).
-
-Since 2026-12-17 the FH8856V100 release has only `firmware.bin` (`openipc.fh8856v100-nor-lite-split.tgz`), not the separate `uImage` and `rootfs.squashfs` this script takes, so it cannot install a current build until it is updated.
 
 You must have python3 and ncat available for the install to work.
 - Download the [flash_openipc_pb1.py](https://github.com/mtrakal/ipc-vatilon/blob/master/pb1/flash_openipc_pb1.py) script.
@@ -183,6 +186,11 @@ r
 Note the script is out of date, there is no root password set in the latest builds. Connect to the camera with a browser, accept the EULA, set the root password and configure the camera.
 
 ### Method 2 Installing over the network via OEM bootupdate
+> **This method cannot install a current build.** The script needs a separate `uImage`
+> and `rootfs.squashfs`. Since 2026-12-17 the FH8856V100 release has only `firmware.bin`
+> (`openipc.fh8856v100-nor-lite-split.tgz`), which holds both. Use
+> [Method 3](#method-3-install-via-uart) until the script is updated.
+
 At every boot, the stock U-Boot's update check (`bootupdate`) looks on the local network for a few seconds for a PC offering a flash image. [mtrakal's `fh_bootupdate.py`](https://github.com/mtrakal/ipc-vatilon/blob/master/tools/fh_bootupdate.py), run on a PC on the camera's own network segment, can reflash the camera through it. With no such PC, the camera boots as usual.
 
 It has written a whole image on a PB1 (FH8856V100) and PB4 (FH8856V200, the same U-Boot). It works only while the last 64 KB of the flash hold the vendor's factory block, so only on a camera that has not booted OpenIPC yet: OpenIPC's first boot overwrites that block with its settings partition, and the update check does nothing after that. It is a way to install, not to recover.
@@ -190,9 +198,7 @@ It has written a whole image on a PB1 (FH8856V100) and PB4 (FH8856V200, the same
 The camera must be in the same network broadcast domain as the computer that runs the bootupdate script. It must also be power cycled after flashing to pick up the new firmware environment.
 - It is advisable to take a [backup of the OEM firmware](#backup-of-original-firmware) of the camera prior to performing this install. This may not be possible if the root password is unknown. Only use a dump from a camera on the same stock version, because a newer firmware may have a different U-Boot, and the transfer would replace it.
 
-Download openipc.fh8856v100-nor-lite.tgz from the latest [nightly](https://github.com/OpenIPC/firmware/releases).
-
-`build-pb1` takes the separate `uImage` and `rootfs.squashfs`, which the FH8856V100 release no longer has (since 2026-12-17 it is one `firmware.bin`), so it cannot build a current image until it is updated.
+The transcripts below are from the time of the older package, `openipc.fh8856v100-nor-lite.tgz`, and its retired partition layout.
 
 ```
 $ python3 fh_bootupdate.py build-pb1 --backup flash_8M.bin --uimage uImage.fh8856v100 --rootfs rootfs.squashfs.fh8856v100 --out pb1_openipc.bin

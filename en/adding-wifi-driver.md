@@ -137,14 +137,11 @@ Example: you want to build `ultimate` for `hi3516ev200`:
 When the build is complete, you will find the output in the `output/images/` directory:
 
 ```
-./rootfs.hi3516ev200.cpio
-./openipc.hi3516ev200-nor-ultimate.tgz
-./rootfs.squashfs.hi3516ev200
-./rootfs.hi3516ev200.tar
-./uImage.hi3516ev200
+./firmware.bin.hi3516ev200
+./openipc.hi3516ev200-nor-ultimate-split.tgz
 ```
 
-You can now use `rootfs.squashfs.*` and `uImage.*` with [sysupgrade](./sysupgrade.md) or your preferred update mechanism.
+Install the package with [sysupgrade](./sysupgrade.md#installing-a-local-package) (`--archive=`), or write `firmware.bin.hi3516ev200` [from U-Boot](./nor-split-layout.md#writing-the-image-from-u-boot).
 
 *For additional wifi configuration, see [wireless settings](./wireless-settings.md).*
 
