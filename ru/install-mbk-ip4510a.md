@@ -123,8 +123,9 @@ IQ-файл IMX335 и стек детекции объектов на встро
 Если камера доступна по медленному или нестабильному каналу (VPN, WAN),
 прошивайте её с машины в той же локальной сети — например, с роутера
 OpenWrt. На роутере понадобятся `curl` и `jq` (на OpenWrt установите их
-пакетным менеджером, если их нет). В примере ниже `<путь>` — это путь к
-скачанному `flash.fls.rv1109`, `<login>` и `<pass>` — логин и пароль
+пакетным менеджером, если их нет). Архив и распакованный образ вместе
+занимают около 98 МБ в `/tmp` на роутере. В примере ниже `FLS` — это путь к
+скачанному `flash.fls.rv1109`, `LOGIN` и `PASS` — логин и пароль
 веб-интерфейса камеры.
 
 1. Скачайте образ на роутер и распакуйте `flash.fls.rv1109`:
@@ -170,6 +171,7 @@ OpenWrt. На роутере понадобятся `curl` и `jq` (на OpenWrt
      -d "$(jq -cn --arg u "$LOGIN" --arg e "$enc" --arg p "$h" --arg s "$sid" --arg d "$dt" \
        '{action:"set",data:{username:$u,loginEncryptionType:$e,password:$p,sessionID:$s,datetime:$d}}')")
    sid=$(printf '%s' "$resp" | jq -r '.data.cookie' | sed 's/^sessionID=//')
+   [ -n "$sid" ] && [ "$sid" != null ] || { echo "login failed" >&2; exit 1; }
    curl -sS --max-time 300 \
      -H "Cookie: sessionID=$sid; cookie=sessionID%3D$sid" \
      -F "file=@$FLS;filename=flash.fls" \
@@ -197,8 +199,7 @@ OpenWrt. На роутере понадобятся `curl` и `jq` (на OpenWrt
   `http://<адрес-камеры>/image.jpg` — должен отдаваться живой кадр.
 - Если кадр перевёрнут: нормальная ориентация на этой плате — **FLIP 180°**,
   включите `Mirror` и `Flip` в разделе изображения (в `/etc/majestic.yaml`:
-  `image.mirror: true` и `image.flip: true`). В свежих образах это уже
-  выставляется customizer-ом профиля.
+  `image.mirror: true` и `image.flip: true`).
 - `ipctool` по SSH должен показать `rv1109`, 512 МБ RAM и сенсор IMX335.
 
 ### MAC-адрес
@@ -240,7 +241,7 @@ fw_setenv ethaddr XX:XX:XX:XX:XX:XX
 reboot
 ```
 
-Или с проверкой формата: `extutils set_mac XX:XX:XX:XX:XX:XX`. После
+Или с проверкой формата: `set_mac XX:XX:XX:XX:XX:XX`. После
 `fw_setenv` перезагрузка обязательна: MAC применяется при `ifup`, на лету он
 не меняется (можно также `ifdown eth0 && ifup eth0`).
 
@@ -318,10 +319,18 @@ builder-образе при каждой загрузке помечает те�
    ```
    Камера снова загрузит OpenIPC со всеми настройками.
 5. **Обязательно восстановите вендорский скрипт**, чтобы временный root-telnet
-   больше не запускался (из OpenIPC по SSH):
+   больше не запускался. Если вы вернулись в OpenIPC, восстановите его из
+   OpenIPC по SSH:
    ```sh
    cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
    rm /mnt/mmcblk0p9/cfg/S99longse.bak
+   sync
+   ```
+   Если вы остаётесь на вендорской прошивке, восстановите его из вендорской
+   telnet-оболочки (путь в вендоре — `/var/cfg`):
+   ```sh
+   cp -a /var/cfg/S99longse.bak /var/cfg/S99longse
+   rm /var/cfg/S99longse.bak
    sync
    ```
 

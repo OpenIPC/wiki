@@ -122,8 +122,9 @@ Autofocus (PRs under review):
 If the camera is reachable only through a slow or unstable link (VPN, WAN),
 flash it from a host on the same local network, for example an OpenWrt router.
 The router needs `curl` and `jq` (install them with the OpenWrt package manager
-if missing). In the example below `<path>` is the path to the downloaded
-`flash.fls.rv1109`, and `<login>` and `<pass>` are the camera web UI
+if missing). The archive and the unpacked image together need about 98 MB
+free in `/tmp` on the router. In the example below `FLS` is the path to the
+downloaded `flash.fls.rv1109`, and `LOGIN` and `PASS` are the camera web UI
 credentials.
 
 1. Download the image on the router and unpack `flash.fls.rv1109`:
@@ -169,6 +170,7 @@ credentials.
      -d "$(jq -cn --arg u "$LOGIN" --arg e "$enc" --arg p "$h" --arg s "$sid" --arg d "$dt" \
        '{action:"set",data:{username:$u,loginEncryptionType:$e,password:$p,sessionID:$s,datetime:$d}}')")
    sid=$(printf '%s' "$resp" | jq -r '.data.cookie' | sed 's/^sessionID=//')
+   [ -n "$sid" ] && [ "$sid" != null ] || { echo "login failed" >&2; exit 1; }
    curl -sS --max-time 300 \
      -H "Cookie: sessionID=$sid; cookie=sessionID%3D$sid" \
      -F "file=@$FLS;filename=flash.fls" \
@@ -196,8 +198,7 @@ credentials.
   `http://<camera-ip>/image.jpg` for a live frame.
 - If the picture is upside down: the normal orientation on this board is
   **180° FLIP** — enable `Mirror` and `Flip` in the image settings (in
-  `/etc/majestic.yaml`: `image.mirror: true` and `image.flip: true`). Recent
-  images already set this in the profile customizer.
+  `/etc/majestic.yaml`: `image.mirror: true` and `image.flip: true`).
 - `ipctool` over SSH should report `rv1109`, 512 MB of RAM and the IMX335
   sensor.
 
@@ -239,7 +240,7 @@ fw_setenv ethaddr XX:XX:XX:XX:XX:XX
 reboot
 ```
 
-Or use the validating helper: `extutils set_mac XX:XX:XX:XX:XX:XX`. A reboot is
+Or use the validating helper: `set_mac XX:XX:XX:XX:XX:XX`. A reboot is
 required after `fw_setenv`: the MAC is applied at `ifup` and does not change
 live (alternatively run `ifdown eth0 && ifup eth0`).
 
@@ -317,10 +318,17 @@ root telnet in the vendor firmware first and switch the slot afterwards.
    ```
    The camera boots OpenIPC again with all its settings intact.
 5. **Restore the vendor script** so the temporary root telnet does not start
-   again (from OpenIPC over SSH):
+   again. If you switched back to OpenIPC, restore it from OpenIPC over SSH:
    ```sh
    cp -a /mnt/mmcblk0p9/cfg/S99longse.bak /mnt/mmcblk0p9/cfg/S99longse
    rm /mnt/mmcblk0p9/cfg/S99longse.bak
+   sync
+   ```
+   If you stay on the vendor firmware, restore it from the vendor telnet shell
+   (the vendor path is `/var/cfg`):
+   ```sh
+   cp -a /var/cfg/S99longse.bak /var/cfg/S99longse
+   rm /var/cfg/S99longse.bak
    sync
    ```
 
