@@ -11,13 +11,11 @@ Ingenic T31 — that is a different SoC and a different OpenIPC port; check
 
 > [!WARNING]
 > This installation method is experimental and has **not** been verified on a
-> real WCM-P52 yet. The script itself has been checked offline only: the
-> environment generation and the flash write plan were tested against the
-> stock busybox (QEMU cannot model the stock firmware reading an SD card from
-> Linux). Do not flash the camera without a way to recover it — a UART console
-> (115200 8N1) or an external SPI programmer — and keep the backup: the script
-> makes a full flash backup itself, into `p52-backup/` on the card, before the
-> first write; copy that directory off the card.
+> real WCM-P52 yet — the script has been checked offline only. Do not flash
+> the camera without a way to recover it: a UART console (115200 8N1) or an
+> external SPI programmer. The script makes a full flash backup itself, into
+> `p52-backup/` on the card, before the first write; copy that directory off
+> the card.
 
 ## Hardware
 
@@ -45,8 +43,8 @@ Ingenic T31 — that is a different SoC and a different OpenIPC port; check
   SPI programmer — see [SPI flash chip interfacing](flash-chip-interfacing.md)
   and [Equipment for flashing](equipment-flashing.md).
 
-The installation itself needs no disassembly, no TFTP and no UART: everything
-is on the card, and the stock firmware starts the installation by itself.
+No disassembly is needed: everything is on the card, and the stock firmware
+starts the installation by itself.
 
 ## 1. Prepare the card
 
@@ -73,10 +71,8 @@ unpack it and copy `firmware.bin.ak3918av100` and
 `u-boot-ak3918av100-nor.bin` comes from the `latest` release of
 [OpenIPC/firmware](https://github.com/OpenIPC/firmware/releases/tag/latest):
 [u-boot-ak3918av100-nor.bin](https://github.com/OpenIPC/firmware/releases/download/latest/u-boot-ak3918av100-nor.bin).
-Copy it to the card root as well. The script checks it before any write: the
-image must fit the 0x40000 boot area and carry the load address the AV100
-boot ROM starts from (`0x80DFFC00` at file offset `0x20`) — a wrong binary is
-refused, not flashed.
+Copy it to the card root as well. The script checks it before any write: a
+wrong binary is refused, not flashed.
 
 The installation script is plain text. Create a directory named `test_shell`
 in the card root and save into it, as `test_shell/install.sh`, the full text
@@ -84,28 +80,21 @@ of the script from the [appendix](#appendix-test_shellinstallsh) at the end
 of this page:
 
 - the file name is exactly `install.sh` — no `.txt` appended (Windows hides
-  extensions; check in the file manager's address bar; some editors add
-  `.txt` when saving — rename the file if it appears);
+  extensions and some editors add `.txt` when saving; rename the file if it
+  appears);
 - save it with LF line endings (Unix), not CRLF;
 - location: `test_shell/install.sh`, directly under the card root, not in a
   subfolder of `test_shell`.
 
 Leave at least 20 MiB free on the card: before the first write the script
-saves a complete flash backup into `p52-backup/` next to its log — the nine
-partition images (8 MiB) plus the whole chip as one `stock-8M.bin` image
-(8 MiB more).
+saves a complete flash backup into `p52-backup/` — the nine partition images
+(8 MiB) plus the whole chip as one `stock-8M.bin` image (8 MiB more).
 
-**Add nothing else to the card.** The stock U-Boot worker of the P52 looks
-only for its fixed update-file names (`uImage`, `root.sqsh4`, `usr.sqsh4` and
-a DTB) and flashes whatever it finds into its fixed slots.
-With none of them on the card it replaces nothing and the stock firmware
-boots as usual — about five seconds after start the stock `check_test_shell`
-service runs every file from `test_shell/` as root, and that is what starts
-the installation. This is also why the backup it makes is complete: when the
-script reads the flash, nothing on it has been replaced yet. A missing,
-misnamed or wrong-sized file does not break anything either: the script
-checks everything before the first write and refuses to run, leaving the
-stock system intact.
+**Add nothing else to the card.** In particular, never put `uImage`,
+`root.sqsh4`, `usr.sqsh4` or a DTB on it: the stock U-Boot worker flashes
+whatever it finds under these names. With none of them on the card nothing
+is replaced and the stock firmware boots as usual — more on this in
+*What the script does and why this way* below.
 
 <details>
 <summary>What the script does and why this way</summary>
@@ -172,25 +161,10 @@ cannot surface in the middle of writing.
    any button: there is no reset button, and neither telnet nor UART is needed
    for the installation.
 2. The stock firmware starts as usual; about five seconds later the stock
-   service runs `test_shell/install.sh` as root, and the script:
-   - checks the card files (sizes, md5) and the flash layout in `/proc/mtd`;
-   - generates the 64 KiB OpenIPC U-Boot environment on the camera, from the
-     built-in default environment inside `u-boot-ak3918av100-nor.bin`
-     (`strings` plus an `awk` CRC32) — no environment file is downloaded;
-   - saves a full backup into `p52-backup/` on the card: the nine partition
-     images `mtd0`–`mtd8`, the whole chip as one `stock-8M.bin` image, with
-     a `MANIFEST.txt`;
-   - copies a small runtime kit into `/tmp`, stops the stock applications and
-     the hardware watchdog, unmounts `/usr` and `/etc/config`;
-   - writes the OpenIPC U-Boot over the stock partitions (mtd0, mtd1, mtd2
-     and the head of mtd3), without changing the partition table;
-   - writes the environment to `0x40000`–`0x50000`, then
-     `firmware.bin.ak3918av100` from `0x50000` across the stock partitions
-     (the running root filesystem mtd5 last), verifying every chunk by
-     readback;
-   - syncs, releases the watchdog, leaves a `p52-done` marker on the card and
-     reboots the camera.
-
+   service runs `test_shell/install.sh` as root. The script checks the card
+   files and the flash layout, saves a full backup into `p52-backup/` on the
+   card, writes the OpenIPC U-Boot, environment and firmware with readback
+   verification and reboots the camera.
    Everything is logged to `p52-install.log` on the card and to the console.
 3. Do not interrupt power and do not remove the card until the camera reboots
    into OpenIPC — writing takes a few minutes.
@@ -200,9 +174,8 @@ cannot surface in the middle of writing.
 ## 3. First boot
 
 On its first boot the camera has no network yet. The image ships with the
-Wi-Fi onboarding access point (`BR2_PACKAGE_OPENIPC_WIFI_AP=y` in the builder
-profile), so the setup AP is there. Connect to it and set up Wi-Fi as
-described in
+Wi-Fi onboarding access point, so the setup AP is there. Connect to it and
+set up Wi-Fi as described in
 [Setup access point (Wi-Fi onboarding)](setup-access-point.md). Wi-Fi
 credentials can also be set with a QR code if the image includes the scanner —
 see [Wireless settings](wireless-settings.md#or-show-the-camera-a-qr-code).
@@ -218,37 +191,30 @@ WebUI or the command line.
 
 ## If something goes wrong
 
-- **The script stopped with an error.** On error it stops feeding the hardware
-  watchdog and exits, leaving the camera powered on for inspection. The log
-  is in `p52-install.log` on the card and on the UART console; keep the card
-  with the log and the backup.
+- **The script stopped with an error.** The log is in `p52-install.log` on
+  the card and on the UART console; keep the card with the log and the
+  backup.
   - If the log ends with `no flash writes were made`, the stock system is
     intact: reboot the camera, and it will run the script again by itself.
   - After `POINT OF NO RETURN` / `flash writes were ALREADY STARTED` do not
     count on the stock system running `test_shell` again on the next boot.
-- **Restoring the stock firmware.** The backup in `p52-backup/` keeps the
-  genuine stock contents of all nine partitions (`mtd0.bin`–`mtd8.bin`, the
-  md5 of each in `MANIFEST.txt`); the script also saves the whole 8 MiB chip
-  there as one image, `stock-8M.bin` (8 388 608 bytes). With an older backup
-  you can assemble the same whole-chip image by concatenating the nine files
-  in order, `mtd0.bin` through `mtd8.bin`.
-  Restore the **whole 8 MiB image**, not separate partitions:
+- **Restoring the stock firmware.** Restore the **whole 8 MiB image**
+  `p52-backup/stock-8M.bin`, not separate partitions (an older backup without
+  it can be assembled by concatenating `mtd0.bin`–`mtd8.bin` in order):
   - with an external SPI programmer — see
     [SPI flash chip interfacing](flash-chip-interfacing.md) and
     [Equipment for flashing](equipment-flashing.md);
   - or from the U-Boot command line over UART (115200 8N1): with the image
     loaded into RAM, `sf probe; sf erase 0 0x800000` and
     `sf write <address> 0 0x800000`.
-  Do **not** try to restore from a running OpenIPC by writing
-  `p52-backup/mtdN.bin` to `/dev/mtdN`: the OpenIPC partition numbering and
-  layout differ from the stock ones, and `dd` does not erase — the result is
-  a corrupt mix, not the stock firmware.
+  Do **not** write `p52-backup/mtdN.bin` to `/dev/mtdN` from a running
+  OpenIPC: the partition layouts differ and `dd` does not erase — the result
+  is a corrupt mix, not the stock firmware.
 - **Never cut the power while the bootloader is being written** — the log
   prints `POINT OF NO RETURN` at that moment. A camera left without a
   bootloader can only be restored with an external SPI programmer — see
   [SPI flash chip interfacing](flash-chip-interfacing.md) and
-  [Equipment for flashing](equipment-flashing.md). Keep your full backup
-  available for this.
+  [Equipment for flashing](equipment-flashing.md).
 
 ## Links
 
