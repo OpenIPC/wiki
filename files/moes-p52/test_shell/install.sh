@@ -23,25 +23,37 @@
 #
 # Two stages, one boot:
 #   stage A (stock rootfs still intact):
-#     marker check -> SD file checks -> /proc/mtd checks -> env generation
+#     marker check -> install lock (mkdir, atomic on FAT32) -> SD file
+#     checks (the md5 sidecar must name firmware.bin.ak3918av100 and its
+#     md5 must match the file; the expected md5 is saved for stage B)
+#     -> /proc/mtd checks -> env generation
 #     -> u-boot slice buffers built from the ACTUAL file size (every write
 #     buffer exists and is size-checked before the first flash write)
 #     -> full stock backup (mtd0..mtd8 + the whole 8 MiB stock-8M.bin) to
-#     the SD -> runtime kit to /tmp -> re-exec stage B detached (setsid)
-#     from /tmp.
+#     the SD (an existing COMPLETE backup from an interrupted attempt is
+#     kept, never overwritten) -> runtime kit to /tmp -> re-exec stage B
+#     detached (setsid) from /tmp.
 #   stage B (script + tools in /tmp tmpfs; a second tmpfs goes over /lib
 #   holding the loader+libc so execs keep working after the rootfs erase):
-#     kill stock apps (app_watchdog FIRST) -> take over the hw watchdog ->
-#     umount /etc/config and /usr -> write U-Boot (mtd0..mtd3 head), env
-#     (mtd3 tail + mtd4 head), firmware (actual file size: mtd4 after the
-#     env head, then mtd8, mtd7, mtd6, rootfs mtd5 LAST; every stock
-#     partition is erased whole and only the file's blocks are written, so
-#     everything from 0x50000+fsize to 0x800000 -- unused firmware-area
-#     tail AND rootfs_data 0x750000..0x800000 -- stays erased 0xFF) ->
-#     sync -> release the watchdog -> p52-done marker -> reboot.
+#     smoke-test mtd_debug -> snapshot the validated firmware to
+#     /tmp/fw.snapshot (size + md5 checked against stage A's expected
+#     value; every write and verify below reads ONLY this snapshot, the
+#     mutable SD file is no longer trusted) -> kill stock apps
+#     (app_watchdog FIRST) -> take over the hw watchdog -> umount
+#     /etc/config and /usr -> write U-Boot (mtd0..mtd3 head), env (mtd3
+#     tail + mtd4 head), firmware (actual file size: mtd4 after the env
+#     head, then mtd8, mtd7, mtd6, rootfs mtd5 LAST; every stock partition
+#     is erased whole and only the file's blocks are written, so everything
+#     from 0x50000+fsize to 0x800000 -- unused firmware-area tail AND
+#     rootfs_data 0x750000..0x800000 -- stays erased 0xFF) -> sync ->
+#     release the watchdog -> p52-done marker -> reboot.
 #
-# Every flash write is erase+write+verify and can simply be re-run; the
-# p52-done marker on the SD stops automatic re-runs once install completed.
+# Re-run policy: a failure BEFORE the first flash write removes the
+# p52-in-progress lock, so the next boot retries automatically.  A failure
+# AFTER the first write -- or power loss mid-flash -- keeps the lock:
+# further test_shell runs do nothing, which protects the stock backup;
+# recovery is manual (UART console or SPI programmer, see die() below).
+# The p52-done marker stops automatic re-runs once install completed.
 # Log: /tmp/sdcard/p52-install.log (+ /dev/console).
 # Backup: /tmp/sdcard/p52-backup/ (mtd0..mtd8 + stock-8M.bin + MANIFEST.txt).
 #
@@ -49,6 +61,7 @@
 SD=/tmp/sdcard
 LOG=$SD/p52-install.log
 MARKER=$SD/p52-done
+LOCK=$SD/p52-in-progress
 BKDIR=$SD/p52-backup
 FW=$SD/firmware.bin.ak3918av100
 FWMD5=$FW.md5sum
@@ -97,6 +110,8 @@ die() {
     if [ "$WROTE" = "1" ]; then
         log "flash writes were ALREADY STARTED -- the stock system may be gone"
         log "do NOT count on the stock re-running test_shell on the next boot"
+        log "the lock $LOCK stays on the card: further test_shell runs do"
+        log "nothing while it exists (it protects $BKDIR from being replaced)"
         log "keep the camera powered; inspect $LOG and $BKDIR"
         log "recovery: UART console, or an SPI programmer + the stock backup"
         log "restore the WHOLE 8 MiB image $BKDIR/stock-8M.bin: flash it with"
@@ -105,6 +120,8 @@ die() {
         log "NEVER dd a single mtdN.bin onto /dev/mtdN from a running OpenIPC:"
         log "its mtd numbering and layout differ from stock and dd does not erase"
     else
+        # nothing written: drop the lock so the next boot retries cleanly
+        rm -rf "$LOCK" 2>/dev/null
         log "no flash writes were made -- the stock system is intact"
         log "retry: power-cycle; the stock re-runs test_shell while $MARKER is absent"
     fi
@@ -133,6 +150,21 @@ if [ "$1" != "--run" ]; then
         exit 0
     fi
 
+    # ---------------------------------------------------------- install lock
+    # A second run (another test_shell pass, next boot) while this install is
+    # running -- or after a run that already started flash writes -- must
+    # never touch the backup or the flash.  mkdir is the atomic
+    # test-and-create available on FAT32 (vfat has no hard/symlinks and no
+    # reliable O_EXCL through every stock tool).
+    if [ -e "$LOCK" ]; then
+        log "lock $LOCK exists -- an install is (or was) already running; doing nothing"
+        log "(if the previous run failed DURING flash writes, keep the lock: it"
+        log "protects $BKDIR; remove it manually only after checking $LOG)"
+        exit 0
+    fi
+    mkdir "$LOCK" 2>/dev/null || { log "cannot create the lock $LOCK -- refusing to run"; exit 0; }
+    log "lock created: $LOCK"
+
     # ------------------------------------------------------------ SD files
     [ -f "$FW" ]    || die "$FW not found"
     [ -f "$FWMD5" ] || die "$FWMD5 not found"
@@ -148,7 +180,26 @@ if [ "$1" != "--run" ]; then
     [ "$fsize" -le "$FW_MAX" ] || die "firmware is $fsize B -- does not fit the 7168 KiB firmware area (flash 0x50000..0x750000)"
     log "firmware: $fsize B (multiple of 64 KiB, fits 0x50000..$(printf '0x%x' $((0x50000 + fsize))))"
     cd "$SD" || die "cannot cd $SD"
-    md5sum -c "$FW.md5sum" >> "$LOG" 2>&1 || die "firmware md5 mismatch (md5sum -c failed)"
+    # the sidecar must name THIS firmware file: one line "<md5>  firmware.bin.ak3918av100".
+    # md5sum -c alone would happily verify whatever file the sidecar names --
+    # so parse it, require our name, and compare the md5 of $FW explicitly;
+    # the expected value is saved for the stage-B snapshot check.
+    fwlines=$(awk 'END { print NR }' "$FWMD5")
+    [ "$fwlines" -le 1 ] 2>/dev/null \
+        || die "$FWMD5 holds $fwlines lines -- expected exactly one '<md5>  firmware.bin.ak3918av100'"
+    fwexpect=$(awk 'NR == 1 { sub(/\r$/, "", $1); print $1; exit }' "$FWMD5")
+    fwname=$(awk 'NR == 1 { sub(/\r$/, "", $2); print $2; exit }' "$FWMD5")
+    [ "$fwname" = "firmware.bin.ak3918av100" ] \
+        || die "sidecar $FWMD5 names '$fwname', not firmware.bin.ak3918av100 -- refusing to trust it for $FW"
+    case "$fwexpect" in
+        *[!0-9a-f]*|'') die "sidecar md5 '$fwexpect' is not a lowercase hex md5" ;;
+    esac
+    [ "${#fwexpect}" -eq 32 ] || die "sidecar md5 '$fwexpect' is not 32 hex chars"
+    fwgot=$(md5sum "$FW" | awk '{print $1}')
+    [ "$fwgot" = "$fwexpect" ] \
+        || die "firmware md5 mismatch: $FW is $fwgot, the sidecar expects $fwexpect"
+    echo "$fwexpect" > /tmp/fw.expected.md5 || die "cannot write /tmp/fw.expected.md5"
+    log "firmware md5 ok ($fwgot); expected md5 saved for the stage-B snapshot check"
 
     usize=$(wc -c < "$UB")
     [ "$usize" -gt 200000 ] 2>/dev/null || die "u-boot too small ($usize B) -- wrong file?"
@@ -289,19 +340,21 @@ if [ "$1" != "--run" ]; then
             n = length($0)
             for (i = 1; i <= n; i++) {
                 k = index(ORD, substr($0, i, 1))
-                if (k == 0) exit 9
+                if (k == 0) { bad = 1; exit }
                 crc = crc_upd(crc, k + 31)
             }
             crc = crc_upd(crc, 0)
         }
         END {
+            if (bad) exit 1
             crc = crc_upd(crc, 0)
             for (i = 0; i < pad; i++) crc = crc_upd(crc, 0)
             crc = xor(crc, 4294967295)
             printf "%d %d %d %d\n", and(crc, 255), and(rshift(crc, 8), 255), \
                    and(rshift(crc, 16), 255), and(rshift(crc, 24), 255)
         }
-    ' /tmp/env.vars)
+    ' /tmp/env.vars) \
+        || die "CRC computation failed (awk error -- invalid character in the env variables?)"
     [ "$(echo "$CRCDUMP" | wc -w)" = "4" ] || die "CRC computation failed (empty or bad output)"
     read B0 B1 B2 B3 <<EOF
 $CRCDUMP
@@ -315,6 +368,8 @@ EOF
     log "env built: /tmp/env-openipc-64k.bin ($ENV_SIZE B = CRC32 LE + $nvars vars + zero padding)"
 
     # ------------------------------------------------------------ sd space
+    # (checked here, inside the fresh-backup path: when an existing complete
+    # backup is kept below, no large SD write happens in this run)
     avail=$(df -k "$SD" | awk 'NR==2{print $4}')
     [ "$avail" -ge 20480 ] 2>/dev/null \
         || die "only ${avail} KiB free on the SD, need >= 20 MiB: nine partition images (8 MiB) + the whole stock-8M.bin image (8 MiB) + margin"
@@ -324,55 +379,74 @@ EOF
     # stock U-Boot worker finds none of its fixed update-file names on the
     # card and boots as usual, so mtd0..mtd8 below are genuine stock contents.
     # Full 8 MiB backup completes before any kill or flash write.
-    mkdir -p "$BKDIR" || die "cannot create $BKDIR"
-    log "backup: reading mtd0..mtd8 to $BKDIR (stock is still intact)"
-    off=0
-    {
-        echo "# Moes P52 -- full stock flash backup (8 MiB), taken by test_shell/install.sh"
-        echo "# taken $(date) BEFORE any write: in the test_shell method nothing on the"
-        echo "# flash is replaced before this backup, so mtd0..mtd8 are genuine stock."
-        echo "#"
-        echo "# RESTORE THE WHOLE CHIP, never single partitions: stock-8M.bin (hashed"
-        echo "# at the end of this manifest) is the complete 8 MiB stock image --"
-        echo "# mtd0.bin..mtd8.bin concatenated in order, 8388608 bytes.  Flash it"
-        echo "# with an external SPI programmer, or load it into RAM from a U-Boot"
-        echo "# prompt over UART (e.g. fatload mmc 0 <addr> stock-8M.bin) and write:"
-        echo "#   sf probe; sf erase 0 0x800000; sf write <addr> 0 \${filesize}"
-        echo "# NEVER dd a single mtdN.bin onto /dev/mtdN from a running OpenIPC:"
-        echo "# its mtd numbering and layout differ from this stock table and dd"
-        echo "# performs no erase -- that path corrupts the flash."
-        echo "#"
-        echo "# the MAC address lives in FACTORY (mtd7) and is overwritten by the install."
-        echo "# idx offset    size     md5                              name"
-    } > "$BKDIR/MANIFEST.txt"
-    # set -- word-splits the table in the main shell: die and off both work
-    set -- $MTD_TABLE
-    while [ $# -ge 4 ]; do
-        idx=$1; hsize=$2; dsize=$3; name=$4; shift 4
-        dd if=/dev/mtd$idx of="$BKDIR/mtd$idx.bin" bs=4096 count=$((dsize / 4096)) 2>>"$LOG" \
-            || die "backup read mtd$idx failed -- nothing has been written to flash"
-        got=$(wc -c < "$BKDIR/mtd$idx.bin")
-        [ "$got" = "$dsize" ] || die "backup mtd$idx is $got B, expected $dsize"
-        md5=$(md5sum "$BKDIR/mtd$idx.bin" | awk '{print $1}')
-        printf 'mtd%s 0x%06x %8s %s %s\n' "$idx" "$off" "$dsize" "$md5" "$name" >> "$BKDIR/MANIFEST.txt" \
-            || die "cannot write $BKDIR/MANIFEST.txt (SD full or read-only?)"
-        off=$((off + dsize))
-    done
-    [ "$off" = "8388608" ] || die "backup covered $off B, expected 8388608"
-    # the whole-image file a restore actually needs: the nine partitions in
-    # flash order, size-checked and hashed
-    cat "$BKDIR/mtd0.bin" "$BKDIR/mtd1.bin" "$BKDIR/mtd2.bin" "$BKDIR/mtd3.bin" \
-        "$BKDIR/mtd4.bin" "$BKDIR/mtd5.bin" "$BKDIR/mtd6.bin" "$BKDIR/mtd7.bin" \
-        "$BKDIR/mtd8.bin" > "$BKDIR/stock-8M.bin" \
-        || die "assembling stock-8M.bin failed (SD full?) -- nothing has been written to flash"
-    got=$(wc -c < "$BKDIR/stock-8M.bin")
-    [ "$got" = "8388608" ] || die "stock-8M.bin is $got B, expected 8388608"
-    {
-        echo "# full image stock-8M.bin sha256: $(sha256sum "$BKDIR/stock-8M.bin" | awk '{print $1}')"
-        echo "# full image stock-8M.bin md5:    $(md5sum "$BKDIR/stock-8M.bin" | awk '{print $1}')"
-    } >> "$BKDIR/MANIFEST.txt" || die "cannot write $BKDIR/MANIFEST.txt (SD full or read-only?)"
-    sync
-    log "backup: mtd0..mtd8 + stock-8M.bin (whole 8 MiB stock image) + MANIFEST.txt done"
+    # An existing COMPLETE backup (interrupted attempt before any flash
+    # write, or a re-run after an early error) is kept untouched -- never
+    # silently replaced: a fresh "backup" could capture already-flashed
+    # state and destroy the only genuine stock copy.
+    if [ -f "$BKDIR/MANIFEST.txt" ] && grep -q 'full image stock-8M.bin md5:' "$BKDIR/MANIFEST.txt"; then
+        log "backup: $BKDIR already holds a COMPLETE backup -- keeping it untouched (never overwritten)"
+        log "backup: it was taken before ANY flash write of the run that made it;"
+        log "backup: if this card was used on another camera, check its MANIFEST first"
+    else
+        if [ -e "$BKDIR" ]; then
+            # an earlier run died during the backup itself (MANIFEST has no
+            # final hash line) -- that run never reached a flash write, so
+            # the flash right now is still stock and a fresh backup is safe;
+            # keep the incomplete one for diagnostics
+            mv "$BKDIR" "$BKDIR.stale" 2>/dev/null \
+                || die "$BKDIR holds an incomplete backup and $BKDIR.stale is in the way -- resolve manually"
+            log "incomplete backup moved to $BKDIR.stale; taking a fresh one"
+        fi
+        mkdir -p "$BKDIR" || die "cannot create $BKDIR"
+        log "backup: reading mtd0..mtd8 to $BKDIR (stock is still intact)"
+        off=0
+        {
+            echo "# Moes P52 -- full stock flash backup (8 MiB), taken by test_shell/install.sh"
+            echo "# taken $(date) BEFORE any write: in the test_shell method nothing on the"
+            echo "# flash is replaced before this backup, so mtd0..mtd8 are genuine stock."
+            echo "#"
+            echo "# RESTORE THE WHOLE CHIP, never single partitions: stock-8M.bin (hashed"
+            echo "# at the end of this manifest) is the complete 8 MiB stock image --"
+            echo "# mtd0.bin..mtd8.bin concatenated in order, 8388608 bytes.  Flash it"
+            echo "# with an external SPI programmer, or load it into RAM from a U-Boot"
+            echo "# prompt over UART (e.g. fatload mmc 0 <addr> stock-8M.bin) and write:"
+            echo "#   sf probe; sf erase 0 0x800000; sf write <addr> 0 \${filesize}"
+            echo "# NEVER dd a single mtdN.bin onto /dev/mtdN from a running OpenIPC:"
+            echo "# its mtd numbering and layout differ from this stock table and dd"
+            echo "# performs no erase -- that path corrupts the flash."
+            echo "#"
+            echo "# the MAC address lives in FACTORY (mtd7) and is overwritten by the install."
+            echo "# idx offset    size     md5                              name"
+        } > "$BKDIR/MANIFEST.txt"
+        # set -- word-splits the table in the main shell: die and off both work
+        set -- $MTD_TABLE
+        while [ $# -ge 4 ]; do
+            idx=$1; hsize=$2; dsize=$3; name=$4; shift 4
+            dd if=/dev/mtd$idx of="$BKDIR/mtd$idx.bin" bs=4096 count=$((dsize / 4096)) 2>>"$LOG" \
+                || die "backup read mtd$idx failed -- nothing has been written to flash"
+            got=$(wc -c < "$BKDIR/mtd$idx.bin")
+            [ "$got" = "$dsize" ] || die "backup mtd$idx is $got B, expected $dsize"
+            md5=$(md5sum "$BKDIR/mtd$idx.bin" | awk '{print $1}')
+            printf 'mtd%s 0x%06x %8s %s %s\n' "$idx" "$off" "$dsize" "$md5" "$name" >> "$BKDIR/MANIFEST.txt" \
+                || die "cannot write $BKDIR/MANIFEST.txt (SD full or read-only?)"
+            off=$((off + dsize))
+        done
+        [ "$off" = "8388608" ] || die "backup covered $off B, expected 8388608"
+        # the whole-image file a restore actually needs: the nine partitions in
+        # flash order, size-checked and hashed
+        cat "$BKDIR/mtd0.bin" "$BKDIR/mtd1.bin" "$BKDIR/mtd2.bin" "$BKDIR/mtd3.bin" \
+            "$BKDIR/mtd4.bin" "$BKDIR/mtd5.bin" "$BKDIR/mtd6.bin" "$BKDIR/mtd7.bin" \
+            "$BKDIR/mtd8.bin" > "$BKDIR/stock-8M.bin" \
+            || die "assembling stock-8M.bin failed (SD full?) -- nothing has been written to flash"
+        got=$(wc -c < "$BKDIR/stock-8M.bin")
+        [ "$got" = "8388608" ] || die "stock-8M.bin is $got B, expected 8388608"
+        {
+            echo "# full image stock-8M.bin sha256: $(sha256sum "$BKDIR/stock-8M.bin" | awk '{print $1}')"
+            echo "# full image stock-8M.bin md5:    $(md5sum "$BKDIR/stock-8M.bin" | awk '{print $1}')"
+        } >> "$BKDIR/MANIFEST.txt" || die "cannot write $BKDIR/MANIFEST.txt (SD full or read-only?)"
+        sync
+        log "backup: mtd0..mtd8 + stock-8M.bin (whole 8 MiB stock image) + MANIFEST.txt done"
+    fi
 
     # ---------------------------------------------------------- runtime kit
     # After the rootfs (mtd5) erase nothing from /bin or /lib may run: the
@@ -419,7 +493,7 @@ export LD_LIBRARY_PATH=/tmp
 bb()  { /tmp/busybox "$@"; }
 mtd() { /tmp/mtd_debug "$@"; }
 
-[ -f "$MARKER" ] && { log "marker appeared between stages -- doing nothing"; exit 0; }
+[ -f "$MARKER" ] && { log "marker appeared between stages -- doing nothing"; rm -rf "$LOCK" 2>/dev/null; exit 0; }
 cd /tmp || die "no /tmp"
 [ -f /tmp/env-openipc-64k.bin ] || die "/tmp/env-openipc-64k.bin is gone (reboot between stages?)"
 [ "$(bb wc -c < /tmp/env-openipc-64k.bin)" = "$ENV_SIZE" ] || die "env file corrupted"
@@ -443,13 +517,38 @@ echo kit > /lib/.p52-kit 2>/dev/null \
 /tmp/busybox true 2>>"$LOG" || die "the runtime kit does not execute with the /lib bind mount"
 log "/lib is now /tmp/kitlib (tmpfs): execs survive the rootfs erase"
 
-# re-validate the firmware file from the SD: every chunk below is derived from
-# its size, and a surprise must surface here -- before any flash write
-fsize=$(bb wc -c < "$FW")
-[ "$fsize" -gt 0 ] 2>/dev/null || die "firmware file is empty (SD changed between stages?)"
-[ $((fsize % 65536)) -eq 0 ] || die "firmware size $fsize is not a multiple of 65536 -- wrong file?"
-[ "$fsize" -le "$FW_MAX" ] || die "firmware is $fsize B -- does not fit the 7168 KiB firmware area (flash 0x50000..0x750000)"
-log "firmware re-checked: $fsize B, fits 0x50000..$(printf '0x%x' $((0x50000 + fsize)))"
+# smoke-test mtd_debug the same way, while die() can still truthfully say
+# "no flash writes were made": if it cannot exec (loader/library missing
+# from the kit), stop here -- a broken mtd_debug must never surface after
+# the first erase.  A usage/argument error exit (1) is fine: the binary ran.
+/tmp/mtd_debug 2>/dev/null
+rc=$?
+[ "$rc" -ne 126 ] && [ "$rc" -ne 127 ] \
+    || die "/tmp/mtd_debug cannot exec (rc $rc: loader/library missing in the kit?) -- refusing to start the flash phase"
+log "mtd_debug runs (no-arg smoke exit $rc)"
+
+# ------------------------------------------------- immutable firmware snapshot
+# The SD file is mutable and the flash phase must not trust it mid-flight:
+# copy it to tmpfs ONCE, size- and md5-check the copy against the value
+# stage A validated (the sidecar, saved in /tmp/fw.expected.md5), and let
+# every write and every readback-verify below read ONLY this snapshot.  A
+# copy failure or any mismatch dies here -- before the first flash write.
+[ -f /tmp/fw.expected.md5 ] || die "/tmp/fw.expected.md5 is gone (reboot between stages?)"
+fwexpect=$(bb cat /tmp/fw.expected.md5)
+case "$fwexpect" in
+    *[!0-9a-f]*|'') die "/tmp/fw.expected.md5 does not hold an md5 hex string" ;;
+esac
+[ "${#fwexpect}" -eq 32 ] || die "/tmp/fw.expected.md5 is not a 32-char md5"
+bb cp "$FW" /tmp/fw.snapshot || die "cannot copy the firmware to /tmp/fw.snapshot (tmpfs full?)"
+FWSRC=/tmp/fw.snapshot   # every write and verify below reads ONLY the snapshot
+fsize=$(bb wc -c < /tmp/fw.snapshot)
+[ "$fsize" -gt 0 ] 2>/dev/null || die "firmware snapshot is empty (copy failed?)"
+[ $((fsize % 65536)) -eq 0 ] || die "firmware snapshot size $fsize is not a multiple of 65536 -- wrong file?"
+[ "$fsize" -le "$FW_MAX" ] || die "firmware snapshot is $fsize B -- does not fit the 7168 KiB firmware area (flash 0x50000..0x750000)"
+fwsnap=$(bb md5sum /tmp/fw.snapshot | bb awk '{print $1}')
+[ "$fwsnap" = "$fwexpect" ] \
+    || die "firmware snapshot md5 mismatch (snapshot $fwsnap, expected $fwexpect) -- the SD file changed after stage A validated it"
+log "firmware snapshot ok: /tmp/fw.snapshot, $fsize B, md5 $fwsnap == stage A expectation"
 
 # ------------------------------------------------------------------- kills
 # app_watchdog first: it reboots the camera when apps_main dies.  The stock
@@ -500,11 +599,12 @@ fi
 # driver requires it) and every region is erased whole before its write.
 vfy() {
     # vfy <mtdN> <off> <len> <file> <skip> <count>
+    hoff=$(bb printf '0x%x' "$2")
     mtd read /dev/$1 $2 $3 /tmp/vr.bin || die "readback $1 failed"
     want=$(bb dd if=$4 bs=4096 skip=$5 count=$6 2>/dev/null | bb md5sum | bb awk '{print $1}')
     got=$(bb md5sum /tmp/vr.bin | bb awk '{print $1}')
-    [ "$want" = "$got" ] || die "verify failed on $1 at 0x$2 (read $got, want $want)"
-    log "$1 @0x$2 ($3 B) written and verified"
+    [ "$want" = "$got" ] || die "verify failed on $1 at $hoff (read $got, want $want)"
+    log "$1 @$hoff ($3 B) written and verified"
 }
 
 log "================================================================="
@@ -586,7 +686,8 @@ log "env: 64K written and verified at flash 0x40000..0x50000"
 # --- firmware.bin (actual file size) at flash 0x50000..0x750000 ------------
 # File block b (4096-byte blocks) lands at flash block 80 + b (0x50000), so
 # each stock partition receives exactly the file blocks whose flash addresses
-# fall inside it; the counts derive from the ACTUAL fsize re-checked above.
+# fall inside it; the counts derive from the ACTUAL fsize of the immutable
+# snapshot (/tmp/fw.snapshot) verified above -- never from a hardcoded size.
 #   mtd4 0x49000..0x1D9000 <- file blocks 0..392   (seek 7: after the env head;
 #          mtd4 was erased whole by the env step -- no second erase here)
 #   mtd5 0x1D9000..0x3FF000 <- file blocks 393..942   (the RUNNING root: LAST)
@@ -610,36 +711,36 @@ c5=$((nb - 393));  [ "$c5" -lt 0 ] && c5=0; [ "$c5" -gt 550 ] && c5=550
     || die "firmware chunk arithmetic broke ($c4+$c5+$c6+$c7+$c8 != $nb)"
 log "firmware plan: $fsize B = $nb blocks; chunks mtd4=$c4 mtd8=$c8 mtd7=$c7 mtd6=$c6 mtd5=$c5 (written last)"
 if [ "$c4" -gt 0 ]; then
-    bb dd if="$FW" of=/dev/mtd4 bs=4096 skip=0 seek=7 count=$c4 conv=notrunc 2>>"$LOG" || die "firmware write mtd4 failed"
+    bb dd if="$FWSRC" of=/dev/mtd4 bs=4096 skip=0 seek=7 count=$c4 conv=notrunc 2>>"$LOG" || die "firmware write mtd4 failed"
     bb sync
-    vfy mtd4 28672 $((c4 * 4096)) "$FW" 0 $c4
+    vfy mtd4 28672 $((c4 * 4096)) "$FWSRC" 0 $c4
 else
     log "mtd4 holds no firmware bytes -- stays erased beyond the env head"
 fi
 
 mtd erase /dev/mtd8 0 3723264 || die "erase mtd8 failed"
 if [ "$c8" -gt 0 ]; then
-    bb dd if="$FW" of=/dev/mtd8 bs=4096 skip=1059 seek=0 count=$c8 conv=notrunc 2>>"$LOG" || die "firmware write mtd8 failed"
+    bb dd if="$FWSRC" of=/dev/mtd8 bs=4096 skip=1059 seek=0 count=$c8 conv=notrunc 2>>"$LOG" || die "firmware write mtd8 failed"
     bb sync
-    vfy mtd8 0 $((c8 * 4096)) "$FW" 1059 $c8
+    vfy mtd8 0 $((c8 * 4096)) "$FWSRC" 1059 $c8
 else
     log "mtd8 gets no firmware bytes -- stays erased 0xFF"
 fi
 
 mtd erase /dev/mtd7 0 65536 || die "erase mtd7 failed"
 if [ "$c7" -gt 0 ]; then
-    bb dd if="$FW" of=/dev/mtd7 bs=4096 skip=1043 seek=0 count=$c7 conv=notrunc 2>>"$LOG" || die "firmware write mtd7 failed"
+    bb dd if="$FWSRC" of=/dev/mtd7 bs=4096 skip=1043 seek=0 count=$c7 conv=notrunc 2>>"$LOG" || die "firmware write mtd7 failed"
     bb sync
-    vfy mtd7 0 $((c7 * 4096)) "$FW" 1043 $c7
+    vfy mtd7 0 $((c7 * 4096)) "$FWSRC" 1043 $c7
 else
     log "mtd7 (FACTORY) gets no firmware bytes -- stays erased 0xFF"
 fi
 
 mtd erase /dev/mtd6 0 409600 || die "erase mtd6 failed"
 if [ "$c6" -gt 0 ]; then
-    bb dd if="$FW" of=/dev/mtd6 bs=4096 skip=943 seek=0 count=$c6 conv=notrunc 2>>"$LOG" || die "firmware write mtd6 failed"
+    bb dd if="$FWSRC" of=/dev/mtd6 bs=4096 skip=943 seek=0 count=$c6 conv=notrunc 2>>"$LOG" || die "firmware write mtd6 failed"
     bb sync
-    vfy mtd6 0 $((c6 * 4096)) "$FW" 943 $c6
+    vfy mtd6 0 $((c6 * 4096)) "$FWSRC" 943 $c6
 else
     log "mtd6 gets no firmware bytes -- stays erased 0xFF"
 fi
@@ -647,9 +748,9 @@ fi
 # the running root goes last: past this erase only /tmp and the SD exist
 mtd erase /dev/mtd5 0 2252800 || die "erase mtd5 failed"
 if [ "$c5" -gt 0 ]; then
-    bb dd if="$FW" of=/dev/mtd5 bs=4096 skip=393 seek=0 count=$c5 conv=notrunc 2>>"$LOG" || die "firmware write mtd5 failed"
+    bb dd if="$FWSRC" of=/dev/mtd5 bs=4096 skip=393 seek=0 count=$c5 conv=notrunc 2>>"$LOG" || die "firmware write mtd5 failed"
     bb sync
-    vfy mtd5 0 $((c5 * 4096)) "$FW" 393 $c5
+    vfy mtd5 0 $((c5 * 4096)) "$FWSRC" 393 $c5
 else
     log "mtd5 gets no firmware bytes -- stays erased 0xFF"
 fi
@@ -658,7 +759,11 @@ fi
 bb sync
 kill "$WDTFEED" 2>/dev/null
 echo V > /dev/watchdog 2>/dev/null || log "WARN: watchdog V-close failed (reboot handles it)"
-echo "installed $(bb date)" > "$MARKER" 2>>"$LOG" || log "WARN: could not create $MARKER"
+if echo "installed $(bb date)" > "$MARKER" 2>>"$LOG"; then
+    bb rm -rf "$LOCK" 2>/dev/null   # p52-done now blocks re-runs; drop the lock
+else
+    log "WARN: could not create $MARKER -- keeping $LOCK as the re-run blocker"
+fi
 log "install complete: OpenIPC U-Boot + env + split firmware ($fsize B) written and verified"
 log "stock backup: $BKDIR (incl. stock-8M.bin, the whole 8 MiB stock image with the MAC); log: $LOG"
 log "rebooting into OpenIPC; expect its failsafe AP or its own network config"
