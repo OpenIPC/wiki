@@ -80,8 +80,8 @@ primary-разделом** — superfloppy (карту без таблицы р�
 
 Скрипт установки — обычный текстовый файл. Создайте в корне карты каталог
 `test_shell` и скачайте в него
-[install.sh](https://raw.githubusercontent.com/OpenIPC/builder/master/devices/ak3918av100_lite_moes-p52/installer/test_shell/install.sh) —
-скрипт установки из профиля WCM-P52 в OpenIPC/builder — сохранив его как
+[install.sh](https://raw.githubusercontent.com/OpenIPC/wiki/master/files/moes-p52/test_shell/install.sh) —
+скрипт установки из этого wiki-репозитория — сохранив его как
 `test_shell/install.sh`:
 
 - имя файла ровно `install.sh` — без приписанного `.txt` (Windows прячет

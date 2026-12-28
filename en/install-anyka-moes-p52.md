@@ -80,9 +80,9 @@ refused, not flashed.
 
 The installation script is plain text. Create a directory named `test_shell`
 in the card root and download into it
-[install.sh](https://raw.githubusercontent.com/OpenIPC/builder/master/devices/ak3918av100_lite_moes-p52/installer/test_shell/install.sh) —
-the installation script of the WCM-P52 profile in OpenIPC/builder — saving
-it as `test_shell/install.sh`:
+[install.sh](https://raw.githubusercontent.com/OpenIPC/wiki/master/files/moes-p52/test_shell/install.sh) —
+the installation script kept in this wiki repository — saving it as
+`test_shell/install.sh`:
 
 - the file name is exactly `install.sh` — no `.txt` appended (Windows hides
   extensions; check in the file manager's address bar; a browser may offer a
