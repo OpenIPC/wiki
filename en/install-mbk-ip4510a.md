@@ -51,12 +51,6 @@ Relevant merged work:
 - https://github.com/OpenIPC/linux/pull/396 — IR-cut and IR lamp left to majestic
 - https://github.com/OpenIPC/firmware/pull/3141 — rootfs auto-resize and `alsa-utils`
 
-
-Autofocus (PRs under review):
-
-- https://github.com/OpenIPC/linux/pull/872 — MS41929 driver and lens DTS node
-- https://github.com/OpenIPC/firmware/pull/3357 — enable the driver and fix the IMX335 IQ
-
 ### Requirements
 
 | Item | Details |

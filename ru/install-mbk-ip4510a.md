@@ -52,12 +52,6 @@ IQ-файл IMX335 и стек детекции объектов на встро
 - https://github.com/OpenIPC/linux/pull/396 — IR-cut и ИК-лампа отданы majestic
 - https://github.com/OpenIPC/firmware/pull/3141 — авто-расширение корня и `alsa-utils`
 
-
-Автофокус (PR на ревью):
-
-- https://github.com/OpenIPC/linux/pull/872 — драйвер MS41929 и DTS-узел линзы
-- https://github.com/OpenIPC/firmware/pull/3357 — включение драйвера и правка IQ IMX335
-
 ### Что нужно
 
 | Пункт | Детали |
