@@ -191,7 +191,9 @@ openipc_rollout:
   description: >-
     Installs one build on the cameras one at a time, in the order given (the
     first is the canary), and stops at the first that does not come back on it.
-  mode: single
+  # One rollout at a time; one asked for meanwhile waits its turn instead of
+  # being dropped (a long fleet run past the canary's start, say).
+  mode: queued
   fields:
     build:
       description: >-
@@ -353,49 +355,77 @@ This checks only that the canary came back on the build and stayed up. If you re
 on something else -- its picture in Frigate, a motion sensor that should fire, a
 recording -- add a check for it to the same condition.
 
+The automations below find the cameras by themselves, so a camera you add later
+joins on its own:
+
+- **The canary** is the camera whose Firmware entity carries the label
+  **OpenIPC canary**. Create the label under **Settings → Areas, labels & zones →
+  Labels**, then open the canary's Firmware entity, **Settings**, and add it under
+  **Labels**. Give it to one camera only. With no camera labelled, neither
+  automation does anything.
+- **The fleet** is every other OpenIPC camera Home Assistant knows over MQTT that
+  takes an install, that is with `mqtt.upgrade: true`. It is found by the device the
+  camera announces itself as, so other integrations' update entities never join. A
+  camera with installs off stays out of the rollout rather than holding it up.
+
 ```yaml
 - alias: OpenIPC fleet, the canary's build
   triggers:
     - trigger: time
       at: "02:00:00"
+  variables:
+    canary: "{{ label_entities('openipc_canary') | select('match', 'update\\.') | first | default('') }}"
+    status: >-
+      {{ device_entities(device_id(canary)) | select('match', 'sensor\..*firmware_update_status$')
+         | first | default('') if canary else '' }}
+    fleet: >-
+      {% set ns = namespace(c=[]) %}
+      {% for e in integration_entities('mqtt') | select('match', 'update\.') %}
+        {% if e != canary
+              and (state_attr(e, 'supported_features') | int(0)) | bitwise_and(1)
+              and (device_attr(device_id(e), 'identifiers') or [])
+                 | selectattr(1, 'match', 'openipc_') | list %}
+          {% set ns.c = ns.c + [e] %}
+        {% endif %}
+      {% endfor %}
+      {{ ns.c }}
   conditions:
-    # Only when the canary's status says its running build came from an upgrade
-    # that worked ("old -> new, <time> (web)"), at least 20 hours ago, and it
-    # is online and not upgrading now.
     - condition: template
       value_template: >-
-        {% set m = states('sensor.porch_firmware_update_status')
-                   | regex_findall('-> (\\S+), (\\S+) \\(') %}
-        {{ not is_state('update.porch_firmware', 'unavailable')
-           and not state_attr('update.porch_firmware', 'in_progress')
+        {% set m = states(status) | regex_findall('-> (\\S+), (\\S+) \\(') if status else [] %}
+        {{ canary != '' and fleet | count > 0
+           and not is_state(canary, 'unavailable')
+           and not state_attr(canary, 'in_progress')
            and m | count == 1
-           and m[0][0] == state_attr('update.porch_firmware', 'installed_version')
+           and m[0][0] == state_attr(canary, 'installed_version')
            and as_timestamp(now()) - as_timestamp(m[0][1], 0) > 20 * 3600 }}
   actions:
     - action: script.openipc_rollout
       data:
-        build: "{{ state_attr('update.porch_firmware', 'installed_version') }}"
-        cameras:
-          - update.garage_firmware
-          - update.yard_firmware
+        build: "{{ state_attr(canary, 'installed_version') }}"
+        cameras: "{{ fleet }}"
         minutes: 20
 - alias: OpenIPC canary, latest
   triggers:
     - trigger: time
       at: "04:00:00"
+  variables:
+    canary: "{{ label_entities('openipc_canary') | select('match', 'update\\.') | first | default('') }}"
+  conditions:
+    - condition: template
+      value_template: "{{ canary != '' }}"
   actions:
     - action: script.openipc_rollout
       data:
         build: latest
-        cameras:
-          - update.porch_firmware        # the canary
+        cameras: "{{ [canary] }}"
         minutes: 20
 ```
 
 Add both to `automations.yaml` (or each through **Settings → Automations & scenes →
-Create automation → Edit in YAML**, without the leading `- `), with your own entity
-ids. The script runs one rollout at a time, so leave the fleet's run room to finish
-before the canary's starts: about `minutes` per camera.
+Create automation → Edit in YAML**, without the leading `- `). The script runs one
+rollout at a time and queues the next: when the fleet's run is still going at
+04:00, the canary's starts once it is done.
 
 #### Quiet while the schedule keeps up
 
@@ -407,42 +437,48 @@ so the camera shows as up to date. A camera that falls further behind, because i
 update failed or it missed a night, is not skipped and shows up again. A failed
 rollout is reported by the script's notification as well.
 
+It looks at every OpenIPC camera, the canary included, every ten minutes and when
+Home Assistant starts, so a new camera needs nothing added here either.
+
 ```yaml
 - alias: OpenIPC firmware, quiet while within two days
-  mode: queued
+  mode: single
   triggers:
-    - trigger: state
-      entity_id: &cams
-        - update.porch_firmware
-        - update.garage_firmware
-        - update.yard_firmware
-      attribute: latest_version
-    - trigger: state
-      entity_id: *cams
-      attribute: installed_version
-    - trigger: state
-      entity_id: *cams
-      to: "on"
-  conditions:
-    - condition: template
-      value_template: >-
-        {% set i = state_attr(trigger.entity_id, 'installed_version') | string
-                   | regex_findall('^nightly-(\\d{8})-') %}
-        {% set l = state_attr(trigger.entity_id, 'latest_version') | string
-                   | regex_findall('^nightly-(\\d{8})-') %}
-        {{ is_state(trigger.entity_id, 'on') and i | count == 1 and l | count == 1
-           and (strptime(l[0], '%Y%m%d') - strptime(i[0], '%Y%m%d')).days <= 2 }}
+    - trigger: time_pattern
+      minutes: "/10"
+    - trigger: homeassistant
+      event: start
   actions:
-    - action: update.skip
-      target:
-        entity_id: "{{ trigger.entity_id }}"
+    - repeat:
+        for_each: >-
+          {% set ns = namespace(c=[]) %}
+          {% for e in integration_entities('mqtt') | select('match', 'update\.') %}
+            {% if (device_attr(device_id(e), 'identifiers') or [])
+                     | selectattr(1, 'match', 'openipc_') | list %}
+              {% set ns.c = ns.c + [e] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.c }}
+        sequence:
+          - variables:
+              i: >-
+                {{ state_attr(repeat.item, 'installed_version') | string
+                   | regex_findall('^nightly-(\\d{8})-') }}
+              l: >-
+                {{ state_attr(repeat.item, 'latest_version') | string
+                   | regex_findall('^nightly-(\\d{8})-') }}
+          - if: >-
+              {{ is_state(repeat.item, 'on') and i | count == 1 and l | count == 1
+                 and (strptime(l[0], '%Y%m%d') - strptime(i[0], '%Y%m%d')).days <= 2 }}
+            then:
+              - action: update.skip
+                target:
+                  entity_id: "{{ repeat.item }}"
 ```
 
-List every camera the schedule manages, the canary included. The days are read from
-the build names (`nightly-YYYYMMDD-...`), so a build of your own is never skipped.
-To see the skipped ones, choose **Show skipped updates** from the menu of
-**Settings → Updates**. To
-change the margin, change the `2`.
+The days are read from the build names (`nightly-YYYYMMDD-...`), so a build of your
+own is never skipped. To see the skipped ones, choose **Show skipped updates** from
+the menu of **Settings → Updates**. To change the margin, change the `2`.
 
 The script finds each camera's status sensor by its entity id ending in
 `firmware_update_status`. If you rename that entity, keep the ending, or the script
