@@ -191,7 +191,9 @@ openipc_rollout:
   description: >-
     Installs one build on the cameras one at a time, in the order given (the
     first is the canary), and stops at the first that does not come back on it.
-  mode: single
+  # One rollout at a time; one asked for meanwhile waits its turn instead of
+  # being dropped (a long fleet run past the canary's start, say).
+  mode: queued
   fields:
     build:
       description: >-
@@ -361,9 +363,10 @@ joins on its own:
   Labels**, then open the canary's Firmware entity, **Settings**, and add it under
   **Labels**. Give it to one camera only. With no camera labelled, neither
   automation does anything.
-- **The fleet** is every other OpenIPC camera Home Assistant knows over MQTT. It is
-  found by the device the camera announces itself as, so other integrations' update
-  entities never join.
+- **The fleet** is every other OpenIPC camera Home Assistant knows over MQTT that
+  takes an install, that is with `mqtt.upgrade: true`. It is found by the device the
+  camera announces itself as, so other integrations' update entities never join. A
+  camera with installs off stays out of the rollout rather than holding it up.
 
 ```yaml
 - alias: OpenIPC fleet, the canary's build
@@ -378,7 +381,9 @@ joins on its own:
     fleet: >-
       {% set ns = namespace(c=[]) %}
       {% for e in integration_entities('mqtt') | select('match', 'update\.') %}
-        {% if e != canary and (device_attr(device_id(e), 'identifiers') or [])
+        {% if e != canary
+              and (state_attr(e, 'supported_features') | int(0)) | bitwise_and(1)
+              and (device_attr(device_id(e), 'identifiers') or [])
                  | selectattr(1, 'match', 'openipc_') | list %}
           {% set ns.c = ns.c + [e] %}
         {% endif %}
@@ -419,8 +424,8 @@ joins on its own:
 
 Add both to `automations.yaml` (or each through **Settings → Automations & scenes →
 Create automation → Edit in YAML**, without the leading `- `). The script runs one
-rollout at a time, so leave the fleet's run room to finish before the canary's
-starts: about `minutes` per camera.
+rollout at a time and queues the next: when the fleet's run is still going at
+04:00, the canary's starts once it is done.
 
 #### Quiet while the schedule keeps up
 
