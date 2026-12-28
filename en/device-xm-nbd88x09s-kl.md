@@ -4,9 +4,9 @@
 A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
 OpenIPC runs on it from its own flash, with OpenIPC's U-Boot, and its image
 includes [vigil](https://github.com/OpenIPC/vigil), the recorder application.
-Images built since 21 December 2026 also have vigil's decoder for this chip,
-so they show cameras on the recorder's screen, and the USB and HDMI fixes.
-The decoder is new: see [Status](#status) before you replace the stock
+With the image of 27 December 2026 it records network cameras, shows them on
+the recorder's screen, plays recordings back and formats its own disk. See
+[Status](#status) for what does not work yet before you replace the stock
 firmware. Installing needs an SPI programmer.
 
 The board's test reports are in
@@ -138,8 +138,8 @@ ls -l nor.bin u-boot/output/*.bin firmware/output/images/firmware.bin
 ```
 
 Check in the listing that each file fits its maximum size and that `nor.bin` is
-exactly 8388608 bytes. The image of 22 December 2026 has a 6592K
-`firmware.bin`, which leaves 1280K for settings.
+exactly 8388608 bytes. The image grows as vigil does: on 22 December 2026 it
+left 1280K for settings, on 27 December 384K.
 
 Earlier versions of this page put the kernel and the root filesystem into
 fixed slots of 2048K and 5120K. Current root filesystems no longer fit 5120K
@@ -170,6 +170,10 @@ Notes:
   DHCP address can change after a reboot. Look for it in your router.
 - `open_at24c` fails to load, because no such EEPROM answers on this board.
   Nothing tested so far needs it.
+- An installed board can be updated from vigil's web page. Done on the board
+  tested with the image of 27 December: the settings were kept, although their
+  partition became smaller. Do not leave backup files in `/etc`: they use up
+  the little space there is for settings.
 - The image has no USB Wi-Fi support: it was left out to make room for vigil in
   8 MB.
 - On the board tested, the image of 22 December was installed with
@@ -222,28 +226,37 @@ image's scripts.
 
 ## Formatting a disk
 
-Until [OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)
-is merged, **do not format a disk from vigil's Disk Manager**: the image's
-`mkfs.ext4` makes a filesystem that its own 3.10 kernel cannot mount. Use this
-command instead, which turns the newer features off. It **erases** the
-partition, so check its name first:
+With an image of 27 December 2026 or newer, a disk can be formatted from
+vigil's Disk Manager, on the screen or on the web page. An 80 GB disk
+formatted from the web page mounted, also after a reboot, and records.
+Formatting **erases** the disk.
+
+**Older images** make a filesystem that their own 3.10 kernel cannot mount
+([OpenIPC/firmware#3142](https://github.com/OpenIPC/firmware/pull/3142) fixed
+it). Update first, or use this command, which turns the newer features off.
+It erases the partition, so check its name first:
 
 ```sh
 mkfs.ext4 -O ^metadata_csum,^metadata_csum_seed,^orphan_file,^huge_file,^64bit /dev/sda1
 ```
 
+The same change lets the kernel use disks over 2 TiB; that has not been tried
+on this board.
+
 ## Status
 
-As of 22 December 2026. "Works" is what was seen on one board. OpenIPC's
-image of 22 December (`nightly-20261222-ecdf768`) was booted on it that day;
-"with test builds" marks what was seen only with earlier builds of the same
-fixes and not checked again with that image.
+As of 28 December 2026. "Works" is what was seen on one board, which now runs
+OpenIPC's image of 27 December (`nightly-20261227-298c76a`) with three cameras.
+"With test builds" marks what was seen only with earlier builds of the same
+fixes and not checked again with an image from OpenIPC.
 
 | What | Works? | In OpenIPC's image? |
 |------|--------|---------------------|
 | Booting from flash, keeping settings | yes (with the U-Boot of 22 December) | yes, with a U-Boot that has [u-boot#290](https://github.com/OpenIPC/u-boot/pull/290) |
 | Ethernet | yes | yes |
+| Real-time clock | yes | yes. Images before 27 December never set the clock chip, and a wrong chip pulled the clock back every 10 minutes ([firmware#3405](https://github.com/OpenIPC/firmware/pull/3405)); `hwclock -w -u` sets it by hand |
 | SATA disk | yes | yes, in images built since 13 December ([linux#426](https://github.com/OpenIPC/linux/pull/426)) |
+| Formatting a disk from vigil | yes | yes, since the image of 27 December ([firmware#3142](https://github.com/OpenIPC/firmware/pull/3142)) |
 | USB | yes (a USB mouse and keyboard) | yes, in images built since 21 December ([firmware#3309](https://github.com/OpenIPC/firmware/pull/3309), with [openxiongmai#119](https://github.com/OpenIPC/openxiongmai/pull/119)) |
 | HDMI and VGA output, 1080p | yes (VGA with test builds) | yes |
 | HDMI at 1440x900 and 1280x1024 | yes, with test builds | yes, in images built since 21 December ([openxiongmai#124](https://github.com/OpenIPC/openxiongmai/pull/124)) |
@@ -251,29 +264,35 @@ fixes and not checked again with that image.
 | Sound, line output | yes, with test builds | yes |
 | Sound, HDMI | yes, with test builds | yes, in images built since 21 December ([openxiongmai#123](https://github.com/OpenIPC/openxiongmai/pull/123)) |
 | Microphone input | partly, with test builds: it can lock up when something is plugged in | yes |
-| vigil: recording cameras, menus on the screen, mouse pointer | yes (recording with test builds) | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
-| vigil: showing cameras live on the screen | partly (see below) | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
-| vigil: playing recordings on the screen | not tried yet with vigil's decoder | yes, the same decoder |
+| vigil: recording cameras, menus on the screen, mouse pointer | yes | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
+| vigil: showing cameras live on the screen | yes: H.265 and H.264, one camera, 2x2, 1+7 and 3x3 | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
+| vigil: playing recordings on the screen | yes: three cameras' main streams together | yes |
+| vigil: cameras in the web page's Console | yes, with a test build; without it, the menus over black | no ([vigil#155](https://github.com/OpenIPC/vigil/issues/155)) |
+| vigil: face pictures from stock XiongMai cameras | yes, with a test build: small crops, as the camera sends them | not in the image of 27 December: merged later that day ([vigil#151](https://github.com/OpenIPC/vigil/pull/151)) |
 
 The openxiongmai fixes reached the firmware on 21 December 2026:
 [firmware#3309](https://github.com/OpenIPC/firmware/pull/3309) moved
 `XIONGMAI_OPENSDK_DVR_VERSION` to `a351a33b`. vigil's decoder was merged the
 same day, and the firmware builds vigil's newest `main`. Since
 [firmware#3327](https://github.com/OpenIPC/firmware/pull/3327) (22 December),
-`xm8536d_lite` is built every night instead of only on Sundays. The image in
-the latest release from 22 December has all of them.
+`xm8536d_lite` is built every night instead of only on Sundays.
 
 Known limits:
 
-- **Cameras on the screen:** vigil's decoder is new, and its open problems are
-  tracked in [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100).
-  With the image of 22 December and three cameras, these were shown: one H.265
-  camera's 2560x1440 main stream and 1024x576 sub-stream, another H.265
-  camera's 640x360 sub-stream, and an H.264 camera's 640x360 sub-stream.
-  The H.264 camera's tile flickers on its top row. A 640x360 H.265 sub-stream
-  that the camera codes as 640x368 and crops (an OpenIPC camera on a
-  FH8852V200) stays black; set that camera's sub-stream to a size whose
-  height is a multiple of 16, such as 1024x576.
+- **Cameras on the screen:** the decoder's state is tracked in
+  [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100). Three main
+  streams (2560x1440, 2304x1296 and 1920x1080) played together at 61 pictures
+  a second in all. Several cameras of 4 MP or more at once were not tested.
+  Streams with B-frames are refused, and vigil uses the camera's other stream:
+  they need a module the image does not load. A sub-stream of 640x360 coded as
+  640x368, which stayed black with the image of 22 December, is shown since
+  [vigil#130](https://github.com/OpenIPC/vigil/pull/130) (24 December).
+- **Lost cameras:** in the image of 27 December, all cameras can drop for a
+  few seconds when the recorder's clock is set, and an RTSP camera that answers
+  `400` to an old login can stay away until vigil restarts. Both were fixed
+  later that day ([vigil#148](https://github.com/OpenIPC/vigil/pull/148),
+  [vigil#149](https://github.com/OpenIPC/vigil/pull/149)); a newer image has
+  the fixes.
 - **Automatic resolution:** the EDID reads as zeros with the three screens
   tried, so vigil's "auto" falls back to 1280x720. Choose the resolution in the
   menu.
