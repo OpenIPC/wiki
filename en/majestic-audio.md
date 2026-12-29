@@ -33,6 +33,10 @@ The sampling rate matters more than the bitrate. At 8000 nothing above 4 kHz is
 recorded, as on a telephone line, and no bitrate brings it back. At 16000 the
 limit is 8 kHz, which makes speech easier to follow.
 
+**Do not pair 32000 with Opus.** Opus has no such rate, so the camera converts the
+sound to 16000 first and you get exactly what `srate: 16000` gives. Use 16000 or
+48000 with Opus; 32000 is only of use to AAC, MP3 and `pcm`.
+
 On HiSilicon and Goke the rate also decides which
 [microphone processing](majestic-streamer.md#microphone-processing-vqe) you get.
 
@@ -68,6 +72,7 @@ Automatic means, for a mono microphone:
 |---|---|
 | 8000 | 16 kbit/s |
 | 16000 | 24 kbit/s |
+| 32000 | 24 kbit/s, encoded at 16000 |
 | 48000 | about 50 kbit/s |
 
 These are targets. Quiet moments take less.
@@ -171,11 +176,36 @@ Each kbit/s of audio is about 11 MB a day for one continuous stream or recording
 | Opus at 8000 | 16 kbit/s | 170 MB |
 | Opus at 16000 | 24 kbit/s | 260 MB |
 | Opus at 48000 | 50 kbit/s | 540 MB |
+| AAC at 8000, automatic, speech | 41 kbit/s | 440 MB |
+| AAC at 16000, automatic, speech | 45 kbit/s | 490 MB |
+| AAC at 48000, automatic, speech | 109 kbit/s | 1.2 GB |
 | G.711 (`alaw`, `ulaw`) | 64 kbit/s | 690 MB |
 | Uncompressed (`pcm`) at 48000 | 768 kbit/s | 8.3 GB |
 
+The AAC rows are for speech without pauses; a quiet place takes less.
+
 Next to a video stream of several Mbit/s, compressed audio is small. It matters
 most on a mobile link.
+
+### If it sounds bad
+
+Listen to `/audio.pcm` first: it is the microphone before any codec.
+
+```sh
+ffplay -f s16le -ar 8000 'http://root:YOUR_PASSWORD@192.168.1.10/audio.pcm'
+```
+
+Put your `audio.srate` after `-ar`. If the fault is there too, no codec or bitrate
+will remove it:
+
+- **Too quiet, or distorted when loud:** set the level with
+  [Soundcheck](audio-soundcheck.md).
+- **Hiss, rumble, or clicks that never stop:** try
+  [microphone processing](majestic-streamer.md#microphone-processing-vqe), where
+  the camera has it.
+
+If `/audio.pcm` is clean and the stream is not, try another codec or a higher
+bitrate.
 
 ### After an upgrade
 

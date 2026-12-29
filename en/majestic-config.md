@@ -432,8 +432,9 @@ display:
 # (build-dependent: absent from FPV builds)
 audio:
   enabled: false
-  volume: 30                                              # 0 mutes the input
-  #gain: 0                                                # 0-31, analogue gain
+  volume: 50                                              # 0 mutes the input
+  #gain: 20                     # Ingenic only: 0-31, one gain for both the
+                                # microphone and the speaker
   srate: 8000                                             # 8000|16000|32000|48000
   codec: opus                   # opus | aac | pcm | alaw | ulaw (| mp3, Ultimate)
   # The next four need a build newer than 2026-12-27. See "Audio encoding in
@@ -446,8 +447,7 @@ audio:
   #aacBandwidth: 0              # highest frequency kept, Hz; 0 = automatic,
                                 # 20000 at 48000. 15750 there saves 10-15%
   outputEnabled: false
-  outputVolume: 30
-  #outputGain: 0
+  outputVolume: 50
   #speakerPin: 32
   #speakerPinInvert: false
   #speakerPinHoldMs: 2000       # how long the amplifier stays powered after
@@ -460,24 +460,47 @@ audio:
                                 # differential -- a capsule wired the other way
                                 # is silent. Elsewhere there is no key
   #inputChannel: 0
-  #jitterBufferMs: 80           # RTSP back-channel: 0 = passthrough (LAN),
+  #jitterBufferMs: 0            # RTSP back-channel: 0 = passthrough (LAN),
                                 # 80 helps over Wi-Fi/WAN
 
 # (build-dependent: Ultimate on some HiSilicon/Goke SoCs, and every Anyka
-# AK3918EV200/EV300 build — see "Microphone processing (VQE)" in Majestic
+# AK3918EV200/EV300 and Ingenic build with audio — see "Microphone processing (VQE)" in Majestic
 # streamer). Runs on the capture channel, so one setting reaches RTSP, SIP,
 # WebRTC, the /audio.* endpoints and recordings
-# alike. All of it is inside the audio: section above.
+# alike. All of it is inside the audio: section above. Ingenic needs a build
+# newer than 2026-12-28.
   #vqe: false                   # master switch for the three stages below
-  #anr: true                    # noise reduction (8/16 kHz only)
-  #anrIntensity: 25             # 0-25
-  #anrNoiseThreshold: 41        # 30-60 dB
-  #agc: true                    # automatic gain control
-  #agcTargetLevel: -1           # -40..-1 dBFS
-  #agcNoiseFloor: -42           # dBFS; -65..-20 at 8/16 kHz, -50..-20 at 48 kHz
+  #anr: true                    # noise reduction (HiSilicon/Goke: 8/16 kHz only)
+  #anrIntensity: 25             # 0-25; Ingenic: default 20
+  #anrNoiseThreshold: 41        # 30-60 dB; not on Ingenic
+  #agc: true                    # automatic gain control; Ingenic: default false
+  #agcTargetLevel: -1           # -40..-1 dBFS; Ingenic: -40..-6, default -20
+  #agcNoiseFloor: -42           # dBFS; -65..-20 at 8/16 kHz, -50..-20 at 48 kHz;
+                                # not on Ingenic
   #agcMaxGain: 20               # 0-30 dB
   #hpf: true                    # high-pass filter
-  #hpfFreq: 80                  # 80 | 120 | 150 Hz; 48 kHz has 80 only
+  #hpfFreq: 80                  # 80 | 120 | 150 Hz; HiSilicon/Goke have 80 only at
+                                # 48 kHz. Ingenic: anything from 80 to 150
+
+# (platform-dependent: Novatek NT9856x). These work without vqe, which does not
+# exist there. Also inside the audio: section above.
+  #anr: false                   # noise reduction
+  #anrLevel: 15                 # 3-35 dB; from about 30 speech sounds underwater
+  #anrBias: 9                   # 1-9, how readily a sound counts as noise
+  #hpf: true                    # high-pass filter
+  #hpfFreq: 80                  # Hz
+  #aec: false                   # echo cancellation for two-way talk; needs
+                                # outputEnabled, and turns alc off
+  #aecEchoLevel: -60            # -60..-30 dB
+  #aecNoiseLevel: 0             # -40..0 dB; lower is quieter while the speaker
+                                # plays, but takes the voice at the camera too
+  #alc: true                    # automatic level control: raises a quiet
+                                # microphone, and its hiss with it
+  #micBoost: 20                 # 0 | 10 | 20 | 30 dB, analogue. Lower it if loud
+                                # sound or the speaker's echo distorts
+  #inputSource: codec           # codec | i2s. i2s is for an external codec that
+                                # drives the clocks. On a board without one the
+                                # camera hangs until it is power-cycled
 
 rtsp:
   enabled: true
