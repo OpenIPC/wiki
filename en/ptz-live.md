@@ -99,7 +99,7 @@ It starts on someone seen in two frames in a row, so a single frame in which the
 
 It looks, then turns: once the head has stopped and the picture has settled it decides, and turns by the number of steps that brings the subject to the middle. Where the head reports its frame in steps (`frame=` below) it turns both axes in the same move, the shorter one more slowly so both arrive together, and so goes straight at the subject. Otherwise it turns one axis per move. Any move from the pad, ONVIF or DVRIP pauses following for `ptz.trackResumeSec` (15 s by default).
 
-On a camera with a neural processor (GK7205V5x0) it can follow people, animals and vehicles, including someone standing still. On one that detects on its CPU it follows people only. That detector only looks where something moved, so while the head follows someone, it also keeps looking where they are, and someone who stops is not lost.
+On a camera with a neural processor ([which ones](object-detection.md#which-cameras)) it can follow people, animals and vehicles, including someone standing still. On one that detects on its CPU it follows people only. That detector only looks where something moved, so while the head follows someone, it also keeps looking where they are, and someone who stops is not lost.
 
 At night it pairs with the white lamp: with `nightMode.whiteLight: detect` the person it follows is also lit in colour (see [The white lamp on a sighting](majestic-streamer.md#the-white-lamp-on-a-sighting)).
 

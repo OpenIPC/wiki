@@ -672,6 +672,16 @@ motionDetect:
                                 # the recording. Movement starting and stopping
                                 # always get through whatever this is set to
 
+# People, vehicles and animals. Which cameras can, and what each finds:
+# en/object-detection.md
+#objectDetect:
+  #enabled: false
+  #people: true
+  #vehicles: false              # these two need a neural processor
+  #animals: false
+  #sensitivity: balanced        # fewerFalseAlarms | balanced | catchEverything
+  #roi: ""                      # like motionDetect.roi; empty = everywhere
+
 # On-camera face detection. Hi3516CV500 only, and only where the firmware
 # offers it -- otherwise this section does not exist. Reported only on frames
 # where motion fired, so motionDetect.enabled must be on too.

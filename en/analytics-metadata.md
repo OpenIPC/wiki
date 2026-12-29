@@ -2,7 +2,7 @@
 
 Majestic's detectors find things in the picture — movement on every SoC family
 that supports it, people, vehicles and animals where there is a neural
-processor, and licence plates on some of those. Until recently the only
+processor, people on many cameras without one, and licence plates on some. Until recently the only
 things that reached the outside world were a shell script invocation, a coarse
 cell grid over ONVIF, and boxes burnt into the video by the overlay hardware.
 
@@ -21,7 +21,7 @@ motion** in [Majestic streamer](majestic-streamer.md).
 |---|---|---|
 | motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar, Fullhan — wherever `motionDetect` works |
 | face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
-| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0 and RV1126/RV1109 in every build; SigmaStar SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; XM530V200, people only unless a vehicle model is given. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds and XM530/XM550. `objectDetect.enabled`, off by default |
+| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0, RV1126/RV1109, SigmaStar SSC377D, SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; Axera AX620Q/AX630C in lite; XM530V200, people only unless a vehicle model is given. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds, XM530/XM550, and the Ingenic T31N but not the T31L. `objectDetect.enabled`, off by default. [Object detection](object-detection.md) has the settings, the list of cameras and [why Ingenic is different](object-detection.md#why-ingenic-is-different) |
 | licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](majestic-lpr.md) has the models and settings. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per

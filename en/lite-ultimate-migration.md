@@ -5,9 +5,9 @@ Moving between lite and ultimate without a UART
 -----------------------------------------------
 
 Ultimate is the bigger firmware: Wi-Fi drivers, ZeroTier, the Mosquitto MQTT
-client (Majestic's own [MQTT support](majestic-mqtt.md) is in lite too), the CPU person
-detector that object detection and PTZ Follow use on chips without an NPU. It
-needs a **16 MB NOR flash**. This page moves a camera from lite to ultimate, and
+client (Majestic's own [MQTT support](majestic-mqtt.md) is in lite too), and on
+most chips the models that [object detection](object-detection.md#which-cameras)
+and PTZ Follow need. It needs a **16 MB NOR flash**. This page moves a camera from lite to ultimate, and
 back, over the network, keeping its settings: passwords, SSH keys,
 `majestic.yaml` and everything else under `/overlay`.
 
