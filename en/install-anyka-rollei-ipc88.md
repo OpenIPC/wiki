@@ -147,6 +147,10 @@ If the log ends with another `STOPPED` line, do not go on: the reason is in it.
 2. Put the card in, power on and **do not cut the power**. The script backs up
    again, writes 320 KB, reads them back and reboots. U-Boot then writes
    `firmware.ak3918ev330.img` and starts OpenIPC.
+3. When OpenIPC has started, power off, take the card out and **delete
+   `firmware.ak3918ev330.img` from it**. The image covers the settings area too,
+   so while the file is on the card, U-Boot writes the flash again at every
+   power-on and your password and settings are lost.
 
 ## 4. Wi-Fi
 
