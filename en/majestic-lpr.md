@@ -72,8 +72,8 @@ conditions. How to send it is [at the end of the page](#feedback).
 
 In the web interface:
 
-1. **Camera → Object detection**: turn on **Enable** and **Vehicles**.
-2. **Camera → Licence plates**: turn on **Read licence plates**.
+1. **Settings → Events → Object detection**: turn on **Enable** and **Vehicles**.
+2. **Settings → Events → Licence plates**: turn on **Read licence plates**.
 3. Save. Plates start appearing in the **Plates read** list on the same page.
 
 The same in `/etc/majestic.yaml`:
@@ -207,7 +207,7 @@ settings page says so.
 
 ### Where the plates show
 
-- **Web interface, Camera → Licence plates, the Plates read list.** The last
+- **Web interface, Settings → Events → Licence plates, the Plates read list.** The last
   32 plates with their time, the overall confidence ("Whole plate", the
   probability that all characters are right at once) and a bar under each
   character: green if the character was read with confidence (90% and up),

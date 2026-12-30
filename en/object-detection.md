@@ -12,7 +12,7 @@ camera. This page says how to turn it on, which cameras can do it, and
 
 ### Turning it on
 
-In the web interface: **Camera → Object detection**. Or in
+In the web interface: **Settings → Events → Object detection**. Or in
 `/etc/majestic.yaml`:
 
 ```yaml
@@ -26,6 +26,8 @@ objectDetect:
 
 It is off by default. The page offers only what the camera can find, so on a
 camera that detects people only, vehicles and animals are not there.
+
+Turning it on sends no messages yet: see [Getting a message](#getting-a-message).
 
 To see whether it runs:
 
@@ -47,7 +49,7 @@ what can be found:
 
 | | neural processor (NPU) | CPU | ARC co-processor |
 |---|---|---|---|
-| finds | people, vehicles, animals (XM530V200: people, unless you add a vehicle model) | people | people |
+| finds | people, vehicles, animals (XM530V200 and XM535D1: people; the XM530V200 more, if you add a model) | people | people |
 | looks at | the whole picture | only where something moved | the whole picture |
 | someone standing still | found | not found until they move | found |
 | costs | little CPU | CPU time while something moves | little CPU |
@@ -62,20 +64,21 @@ person detector from
 |---|---|---|
 | Goke GK7205V500, V510, V530 | NPU | ultimate |
 | HiSilicon Hi3516CV610, CV613 | NPU | ultimate |
-| SigmaStar SSC338Q, SSC30KD, SSC30KQ, SSC377D, SSC378DE | NPU | ultimate |
+| SigmaStar SSC338Q, SSC30KD, SSC30KQ, SSC373, SSC375, SSC377D, SSC378DE | NPU | ultimate |
 | Rockchip RV1109, RV1126 | NPU | ultimate |
 | Novatek NT98566 | NPU | ultimate |
 | Axera AX620Q, AX630C | NPU | lite |
-| Xiongmai XM530V200 | NPU, people | lite |
+| Xiongmai XM530V200, XM535D1 | NPU, people | lite |
 | Goke GK7202V300, GK7205V200, GK7205V300 | CPU | ultimate |
 | HiSilicon Hi3516AV300, CV300, CV500, DV300, EV200, EV300; Hi3518EV200, EV300 | CPU | ultimate |
 | Xiongmai XM530, XM550 | CPU | lite |
 | **Ingenic T31N** | CPU | lite and ultimate, from the nightly of 29 December 2026 |
 | Fullhan FH8852V200, FH8856V200, FH8858V200 | ARC, with [the model from your stock firmware](analytics-metadata.md#people-on-fullhan-fh885xv200) | lite |
 
-A model needs memory as well. Hi3516CV610/CV613 and XM530V200 boards detect only
-with more than 64 MB of RAM. A GK7205V5x0 can do it with 64 MB, but not with
-every video setting; if yours are in the way, `reason` in the API says which.
+A model needs memory as well. Hi3516CV610/CV613 boards detect only with more
+than 64 MB of RAM. A GK7205V5x0, XM530V200 or XM535D1 can do it with 64 MB, but
+not with every video setting; if yours are in the way, `reason` in the API says
+so.
 
 ### Why Ingenic is different
 
@@ -163,6 +166,20 @@ If your T31 is not an N or an L, please try it and tell us what `ipcinfo -c` and
 `detection` say in
 [OpenIPC/majestic#520](https://github.com/OpenIPC/majestic/issues/520).
 
+### Getting a message
+
+**Services → Telegram** and **Services → Ntfy** can send a picture or a clip
+when a person or a vehicle is seen, or when someone crosses a line you drew.
+This does not need motion detection, so leaves and shadows send nothing.
+[Counting people and vehicles](counting.md#a-message-for-every-crossing) has the
+switches, and the daily report.
+
+To run something of your own instead, see
+[When someone arrives or crosses a line](motion-events.md#when-someone-arrives-or-crosses-a-line).
+
+Recording on motion (`records.mode: motion`) follows motion detection only. A
+detected person does not start a recording.
+
 ### When it finds too much or too little
 
 - **False alarms:** `sensitivity: fewerFalseAlarms`, or limit it to part of the
@@ -173,11 +190,12 @@ If your T31 is not an N or an L, please try it and tell us what `ipcinfo -c` and
 - **Try the CPU model on your own pictures:** `person-try` in
   [OpenIPC/cpu-models](https://github.com/OpenIPC/cpu-models#trying-it-on-your-own-pictures)
   runs it on a PC.
-- **A box is not an alarm.** Things that stand still are shown but raise
-  nothing; see [the format](analytics-metadata.md#the-format).
+- **A box is not an alarm.** Things that stand still are shown but send no
+  message; see [the format](analytics-metadata.md#the-format).
 
 ### See also
 
+- [Counting people and vehicles, and messages about them](counting.md)
 - [What the camera detects, and how to read it](analytics-metadata.md)
 - [Follow: the head turns after a person](ptz-live.md)
 - [The white lamp on a sighting](majestic-streamer.md#the-white-lamp-on-a-sighting)

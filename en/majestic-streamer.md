@@ -1593,7 +1593,12 @@ before.
 ### Motion detection
 
 Motion detect is supported for HiSilicon/Goke, Ingenic, SigmaStar, Xiongmai,
-Fullhan, Ambarella, XMedia and Novatek.
+Fullhan, Ambarella, XMedia, Novatek, Axera and Rockchip RV1109/RV1126.
+
+It reports movement, whatever moved. To hear about people or vehicles only, or
+about someone crossing a line, use [object detection](object-detection.md) and
+[counting](counting.md); neither needs motion detection switched on.
+
 When movement starts, `majestic` runs `/usr/sbin/motion.sh` with the bounding
 box of everything that moved, in main-stream pixels, as four arguments:
 

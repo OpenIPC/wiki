@@ -76,6 +76,7 @@ OpenIPC Wiki
 - [Majestic audio: choosing a codec, sampling rate and bitrate](en/majestic-audio.md)
 - [Soundcheck: setting audio levels by ear](en/audio-soundcheck.md)
 - [Object detection: which cameras find people, and why Ingenic is different](en/object-detection.md)
+- [Counting people and vehicles: lines, messages and a daily report](en/counting.md)
 - [What the camera detects, and how to read it](en/analytics-metadata.md)
 - [When something moves: clips, hooks and your own scripts](en/motion-events.md)
 - [Encrypted recordings on the SD card](en/recording-encryption.md)

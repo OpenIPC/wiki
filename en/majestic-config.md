@@ -673,7 +673,8 @@ motionDetect:
                                 # always get through whatever this is set to
 
 # People, vehicles and animals. Which cameras can, and what each finds:
-# en/object-detection.md
+# en/object-detection.md. What moves runs /usr/sbin/event.sh when it arrives:
+# en/motion-events.md
 #objectDetect:
   #enabled: false
   #people: true
@@ -681,6 +682,18 @@ motionDetect:
   #animals: false
   #sensitivity: balanced        # fewerFalseAlarms | balanced | catchEverything
   #roi: ""                      # like motionDetect.roi; empty = everywhere
+
+# Who crosses a line, and who is in an area. Starts the object detector by
+# itself, so objectDetect.enabled may stay false. en/counting.md
+#counting:
+  #enabled: false
+  #people: true
+  #vehicles: false              # only where the camera can detect them
+  #lines: "door:860,620,1260,620"  # name:x1,y1,x2,y2 in main-stream pixels,
+                                # several separated by ";". Up to 8
+  #zones: ""                    # like motionDetect.roi. Up to 8
+  #dwellSec: 0                  # report a stay in a zone longer than this;
+                                # 0 = never
 
 # On-camera face detection. Hi3516CV500 only, and only where the firmware
 # offers it -- otherwise this section does not exist. Reported only on frames
