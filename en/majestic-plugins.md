@@ -166,9 +166,10 @@ through the plugin, so a knob that must follow the resolution has to be
 re-applied by whoever changes it — send the plugin command right after the write
 that changed the setting, whether that was an API call or `cli`.
 
-Majestic's own script hooks are [`/usr/sbin/motion.sh`](motion-events.md), run
-when movement starts, and the command in `records.onClose`, run once each
-recorded clip is finished.
+Majestic's own [script hooks](motion-events.md) are `/usr/sbin/motion.sh`, run
+when movement starts, `/usr/sbin/event.sh`, run when object detection sees
+someone arrive or cross a line, and the command in `records.onClose`, run once
+each recorded clip is finished.
 
 ### Vendor headers
 

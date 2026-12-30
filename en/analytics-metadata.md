@@ -2,26 +2,28 @@
 
 Majestic's detectors find things in the picture — movement on every SoC family
 that supports it, people, vehicles and animals where there is a neural
-processor, people on many cameras without one, and licence plates on some. Until recently the only
-things that reached the outside world were a shell script invocation, a coarse
-cell grid over ONVIF, and boxes burnt into the video by the overlay hardware.
+processor, people on many cameras without one, and licence plates on some.
 
-The camera now publishes each detection once, in one shape, and everything that
+The camera publishes each detection once, in one shape, and everything that
 wants it reads the same answer: a live websocket, a polling endpoint, a browser
 overlay, an ONVIF metadata stream, a track inside the recording, and a per-day
 index the recordings page paints a timeline from.
 
 This page is the format and the endpoints. For turning detection on at all, and
 for recording a clip per event, see **Motion detection** and **Recording on
-motion** in [Majestic streamer](majestic-streamer.md).
+motion** in [Majestic streamer](majestic-streamer.md). To get a message or run a
+script when someone arrives or crosses a line, see
+[Counting people and vehicles](counting.md) and
+[your own scripts](motion-events.md).
 
 ## The detectors
 
 | detector | reported as | where it runs |
 |---|---|---|
-| motion | `motion` | HiSilicon/Goke, Ingenic, SigmaStar, Fullhan — wherever `motionDetect` works |
+| motion | `motion` | wherever [`motionDetect` works](majestic-streamer.md#motion-detection) |
 | face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
-| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0, RV1126/RV1109, SigmaStar SSC377D, SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; Axera AX620Q/AX630C in lite; XM530V200, people only unless a vehicle model is given. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds, XM530/XM550, and the Ingenic T31N but not the T31L. `objectDetect.enabled`, off by default. [Object detection](object-detection.md) has the settings, the list of cameras and [why Ingenic is different](object-detection.md#why-ingenic-is-different) |
+| object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0, RV1126/RV1109, SigmaStar SSC373, SSC375, SSC377D, SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; Axera AX620Q/AX630C in lite; XM530V200, people only unless a vehicle model is given; XM535D1, people only. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds, XM530/XM550, and the Ingenic T31N but not the T31L. `objectDetect.enabled`, off by default. [Object detection](object-detection.md) has the settings, the list of cameras and [why Ingenic is different](object-detection.md#why-ingenic-is-different) |
+| counting zones | presence only, without boxes: `active` while anyone is in a zone. Crossings are not here but in `/api/v1/counting` | wherever object detection runs. `counting.enabled`, off by default. See [Counting people and vehicles](counting.md) |
 | licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](majestic-lpr.md) has the models and settings. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per
@@ -101,11 +103,14 @@ box has a seventh element, its tracking id.
 
 An `object` event also says which classes are **moving**: `"moving":[1]`
 while a person in view has moved lately, `[]` while nothing has. That, not
-the boxes, is what presence goes by: ONVIF's events, `motion.sh` and
-`records.mode: motion`. The boxes also hold what stands still, such as a
-parked car or a coat on a chair taken for a person, and that is shown but
+the boxes, is what [`/usr/sbin/event.sh`](motion-events.md#when-someone-arrives-or-crosses-a-line)
+and the messages about people go by. The boxes also hold what stands still, such
+as a parked car or a coat on a chair taken for a person, and that is shown but
 raises nothing. The numbers are the boxes' classes; no other source carries
 the key.
+
+`motion.sh`, `records.mode: motion` and ONVIF's motion events follow the
+`motion` detector only. A detected person does not trigger them.
 
 **Coordinates are main-stream pixels.** That is the space every detector
 normalises to, and the one an application decoding the main stream can crop
@@ -147,7 +152,7 @@ a quiet camera may be tomorrow.
 ## In the browser
 
 The web interface draws the boxes over the live picture on **Settings → Events
-→ Motion detection**, and on the **Live** page. Nothing is burnt into the
+→ Motion detection**. Nothing is burnt into the
 video: the overlay is drawn in the page, over the stream, so it costs the
 encoder nothing, has no per-chip limit on how many boxes it can show, and does
 not fight with privacy masks.
@@ -276,6 +281,12 @@ Presence transitions are ONVIF property events, one topic per detector:
 |---|---|
 | motion | `tns1:VideoSource/MotionAlarm`, `tns1:RuleEngine/CellMotionDetector/Motion` |
 | face | `tns1:RuleEngine/FaceDetector/Face` |
+| sound | `tns1:AudioAnalytics/Audio/DetectedSound` |
+| counting: someone is in a zone | `tns1:RuleEngine/FieldDetector/ObjectsInside` |
+
+Object detection has no event topic, because ONVIF defines none for "a person is
+in view". Its people and vehicles are in the metadata stream, with their class.
+Line crossings are not ONVIF events either; read them from `/api/v1/counting`.
 
 A subscriber narrowed to one topic is not woken by the others, and a new
 subscription is seeded with every detector's current state — these are property
@@ -518,7 +529,8 @@ in [the example config](majestic-config.md).
 
 Nothing here is on unless you turn it on, and each detector is turned off by
 its own switch: `motionDetect.enabled`, the face detector, `objectDetect.enabled`
-(which also stops plate reading and counting, both of which need it),
+(which also stops plate reading), `counting.enabled` (counting runs the object
+detector by itself, even with `objectDetect.enabled` off),
 `lpr.enabled`, `audioDetect.enabled` and `tamperDetect.enabled`. With all of
 them off, the endpoints answer with an empty `sources` list, the overlay says
 the camera is not detecting, new recordings carry no detections, and the day

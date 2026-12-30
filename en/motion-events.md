@@ -15,28 +15,36 @@ them, live over a websocket, inside recordings and over ONVIF — see
 **Motion detection** and **Recording on motion** in
 [Majestic streamer](majestic-streamer.md#motion-detection).
 
-## What the camera actually knows
+If you only want a message when a **person** comes or somebody crosses a line,
+you need no script: see
+[Counting people and vehicles](counting.md#a-message-for-every-crossing).
+
+## What motion detection knows
 
 It knows that pixels changed, in a rectangle, and nothing else. There is no cat
-in it, no person, no parcel: `motionDetect` reports movement, and a detection it
-has not classified carries no class. A camera with face detection built in
-classifies faces and only faces.
+in it, no person, no parcel: `motionDetect` reports movement, whatever moved.
 
 That is worth saying at the start, because it decides how you write everything
-below. You do not ask the camera "was that the cat" — you arrange things so that
-movement in a particular place, of roughly a particular size, is *usually* the
-cat, and you make the consequence of being wrong small.
+below. You do not ask motion detection "was that the cat" — you arrange things
+so that movement in a particular place, of roughly a particular size, is
+*usually* the cat, and you make the consequence of being wrong small.
 
-## The two moments you can hook
+[Object detection](object-detection.md) does know. Many cameras can tell a
+person, and those with a neural processor vehicles, cats and dogs as well. It
+has a hook of its own, described below.
+
+## The three moments you can hook
 
 | moment | what runs | what it gets |
 |---|---|---|
 | movement **starts** | `/usr/sbin/motion.sh` | the bounding box of everything moving, in main-stream pixels |
+| someone **arrives**, or **crosses a line** | `/usr/sbin/event.sh` | what happened, to whom, and at which line or zone |
 | a clip is **finished** | the command in `records.onClose` | the clip's path, why it ended, roughly how long it is |
 
-They answer different questions. The first one is early — it fires before there
-is anything to send, at most once every five seconds, and it is the only hook a
-camera without a card has. The second one is late and carries the file.
+They answer different questions. The first two are early — they fire before
+there is anything to send, and they work without a memory card. The movement
+one fires at most once every five seconds. The last one is late and carries the
+file.
 
 ### When movement starts
 
@@ -63,6 +71,56 @@ Small third and fourth numbers, roughly the size of the thing you waved, are a
 size. Numbers nearly as large as the frame, and always larger than the first
 two, are a far corner — subtract the first two from them and the rest of this
 page applies.
+
+### When someone arrives or crosses a line
+
+On a camera with object detection, `/usr/sbin/event.sh` is run for what it sees,
+if the file is there and executable:
+
+```sh
+/usr/sbin/event.sh object human
+/usr/sbin/event.sh in human door
+/usr/sbin/event.sh dwell human zone1
+```
+
+| arguments | when | needs |
+|---|---|---|
+| `object <human\|vehicle\|animal>` | something of that kind arrived | `objectDetect.enabled`, with that kind switched on |
+| `in` or `out`, `<human\|vehicle> <line>` | one crossed a [counting](counting.md) line | `counting.enabled` |
+| `enter` or `exit`, `<human\|vehicle> <zone>` | one entered or left a counting zone | the same |
+| `dwell <human\|vehicle> <zone>` | one stayed in a zone longer than `counting.dwellSec` | the same, and `dwellSec` above 0 |
+
+None of these needs `motionDetect.enabled`.
+
+**Arriving** means that something of that kind moves, and nothing of that kind
+has moved for ten seconds before. So a parked car never arrives, and a second
+person joining the first is not a new arrival. While the head turns, or the
+camera switches a lamp or its IR-cut filter, nothing arrives until the picture
+has settled.
+
+```sh
+#!/bin/sh
+# /usr/sbin/event.sh — run when someone arrives or crosses a line.
+case "$1 $2" in
+    "in human") logger "somebody came in through $3" ;;
+    "object animal") logger "a cat or a dog" ;;
+esac
+```
+
+What your script must expect:
+
+- It runs detached, as root, with no terminal. Its output goes nowhere.
+- **Copies can run at the same time**: every crossing of a busy door is a call,
+  and the camera does not wait for the last one. If yours uploads something, it
+  needs a lock.
+- Ignore a first word you do not know. The list can grow.
+
+The Telegram and Ntfy pages write their own `event.sh` when you switch on
+messages about people or crossings. They never overwrite one of yours: the page
+says that it left it alone, and those messages are then not sent.
+
+If nothing ever runs it, your firmware may be older than this hook:
+[update it](sysupgrade.md).
 
 ### When a clip is finished
 
@@ -108,6 +166,10 @@ What your script must expect:
 The camera does not read your script's exit status. Nothing retries.
 
 ## A worked example: who is eating the cat food
+
+This one works on every camera with motion detection. If yours has a neural
+processor and `objectDetect.animals`, `event.sh object animal` tells you about
+the cat directly.
 
 The aim: a message on your phone, with video, when a cat visits the feeder —
 and a log you can read later to see whether the new one has been eating at all.
@@ -285,9 +347,18 @@ clip dispatcher drives them too. `/tmp` is RAM on these cameras — ten seconds 
 
 ## Ready-made, without writing anything
 
-Under **Services → Telegram** and **Services → Ntfy** in the web interface,
-**Send motion clips** posts the recording itself when movement ends. It needs
-recording on motion switched on, and it installs the clip dispatcher for you.
+**Services → Telegram** and **Services → Ntfy** in the web interface do this for
+you, under **When it sends**:
+
+- **When something moves** posts the recording once the movement has stopped, if
+  the camera records on motion to a card. Without a card it records and
+  sends a few seconds from the moment movement starts, usually with nothing from
+  before it.
+- **When a person is seen**, **When a vehicle is seen**, **When someone crosses a
+  line** and **A daily count** are for cameras with object detection. See
+  [Counting people and vehicles](counting.md#a-message-for-every-crossing).
+
+The pages install the scripts they need, and leave yours alone.
 
 ## Checking it works
 

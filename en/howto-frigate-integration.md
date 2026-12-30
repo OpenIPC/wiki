@@ -136,6 +136,11 @@ otherwise eats CPU.
 > If you use Home Assistant, the camera can report motion to it without a script:
 > see [Home Assistant over MQTT](majestic-mqtt.md).
 
+> If the camera has [object detection](object-detection.md#which-cameras) of its
+> own, it can trigger on people instead of on all movement: publish from
+> [`/usr/sbin/event.sh`](motion-events.md#when-someone-arrives-or-crosses-a-line)
+> rather than from `motion.sh` below.
+
 ### 3a. Enable motion detection in Majestic
 
 ```sh

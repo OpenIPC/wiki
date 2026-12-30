@@ -70,8 +70,8 @@
 
 В веб-интерфейсе:
 
-1. **Камера → Object detection**: включите **Enable** и **Vehicles**.
-2. **Камера → Licence plates**: включите **Read licence plates**.
+1. **Settings → Events → Object detection**: включите **Enable** и **Vehicles**.
+2. **Settings → Events → Licence plates**: включите **Read licence plates**.
 3. Сохраните. Номера начнут появляться в списке **Plates read** на той же
    странице.
 
