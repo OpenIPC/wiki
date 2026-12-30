@@ -4,9 +4,9 @@
 A network video recorder from XiongMai, built on XiongMai's own XM8536D SoC.
 OpenIPC runs on it from its own flash, with OpenIPC's U-Boot, and its image
 includes [vigil](https://github.com/OpenIPC/vigil), the recorder application.
-With the image of 27 December 2026 it records network cameras, shows them on
-the recorder's screen, plays recordings back and formats its own disk. See
-[Status](#status) for what does not work yet before you replace the stock
+With an image of 27 December 2026 or newer it records network cameras, shows
+them on the recorder's screen, plays recordings back and formats its own disk.
+See [Status](#status) for what does not work yet before you replace the stock
 firmware. Installing needs an SPI programmer.
 
 The board's test reports are in
@@ -245,8 +245,10 @@ on this board.
 
 ## Status
 
-As of 28 December 2026. "Works" is what was seen on one board, which now runs
-OpenIPC's image of 27 December (`nightly-20261227-298c76a`) with three cameras.
+As of 30 December 2026. "Works" is what was seen on one board, with OpenIPC's
+image of 27 December (`nightly-20261227-298c76a`) and three cameras. The board
+now runs the image of 29 December (`nightly-20261229-ce9a2c8`), and the same
+cameras are online and recording; not every row was checked again with it.
 "With test builds" marks what was seen only with earlier builds of the same
 fixes and not checked again with an image from OpenIPC.
 
@@ -267,8 +269,9 @@ fixes and not checked again with an image from OpenIPC.
 | vigil: recording cameras, menus on the screen, mouse pointer | yes | yes, since 12 December ([firmware#3208](https://github.com/OpenIPC/firmware/pull/3208)) |
 | vigil: showing cameras live on the screen | yes: H.265 and H.264, one camera, 2x2, 1+7 and 3x3 | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
 | vigil: playing recordings on the screen | yes: three cameras' main streams together | yes |
-| vigil: cameras in the web page's Console | yes, with a test build; without it, the menus over black | no ([vigil#155](https://github.com/OpenIPC/vigil/issues/155)) |
-| vigil: face pictures from stock XiongMai cameras | yes, with a test build: small crops, as the camera sends them | not in the image of 27 December: merged later that day ([vigil#151](https://github.com/OpenIPC/vigil/pull/151)) |
+| vigil: cameras in the web page's Console | yes, with a test build; older images show the menus over black | yes, in images built since 29 December ([vigil#156](https://github.com/OpenIPC/vigil/pull/156)) |
+| vigil: streams with B-frames, on the screen and in the web page | yes, with test builds: two 1920x1080 test streams together (see below) | not in the image of 29 December: merged on 30 December ([firmware#3425](https://github.com/OpenIPC/firmware/pull/3425), [vigil#164](https://github.com/OpenIPC/vigil/pull/164)) |
+| vigil: face pictures from stock XiongMai cameras | yes, with a test build: small crops, as the camera sends them | yes, in images newer than the one of 27 December ([vigil#151](https://github.com/OpenIPC/vigil/pull/151)) |
 
 The openxiongmai fixes reached the firmware on 21 December 2026:
 [firmware#3309](https://github.com/OpenIPC/firmware/pull/3309) moved
@@ -279,14 +282,26 @@ same day, and the firmware builds vigil's newest `main`. Since
 
 Known limits:
 
-- **Cameras on the screen:** the decoder's state is tracked in
-  [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100). Three main
-  streams (2560x1440, 2304x1296 and 1920x1080) played together at 61 pictures
-  a second in all. Several cameras of 4 MP or more at once were not tested.
-  Streams with B-frames are refused, and vigil uses the camera's other stream:
-  they need a module the image does not load. A sub-stream of 640x360 coded as
-  640x368, which stayed black with the image of 22 December, is shown since
+- **Cameras on the screen:** three main streams (2560x1440, 2304x1296 and
+  1920x1080) played together at 61 pictures a second in all. Several cameras
+  of 4 MP or more at once were not tested. The decoder's history is in
+  [OpenIPC/vigil#100](https://github.com/OpenIPC/vigil/issues/100).
+  A sub-stream of 640x360 coded as 640x368, which stayed black with the image
+  of 22 December, is shown since
   [vigil#130](https://github.com/OpenIPC/vigil/pull/130) (24 December).
+- **Streams with B-frames:** images up to 29 December refuse them on the
+  screen, and vigil uses the camera's other stream. They need the `open_dma`
+  module, which the firmware loads since
+  [firmware#3425](https://github.com/OpenIPC/firmware/pull/3425), and
+  [vigil#164](https://github.com/OpenIPC/vigil/pull/164), so use an image built
+  after both (30 December). With the module loaded by hand and a build of
+  vigil's `main`, two 1920x1080 test streams at 25 pictures a second played
+  together in the right order. Of two 2560x1440 streams with B-frames, the
+  second was refused for lack of memory. A real camera that sends B-frames was
+  not tried.
+- **Web live view:** after a change of layout, cameras that stay in view can
+  turn black, also in the image of 29 December. Open Menu, then Live, to get
+  them back.
 - **Lost cameras:** in the image of 27 December, all cameras can drop for a
   few seconds when the recorder's clock is set, and an RTSP camera that answers
   `400` to an old login can stay away until vigil restarts. Both were fixed
