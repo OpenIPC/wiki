@@ -351,8 +351,9 @@ clip dispatcher drives them too. `/tmp` is RAM on these cameras — ten seconds 
 you, under **When it sends**:
 
 - **When something moves** posts the recording once the movement has stopped, if
-  the camera records on motion to a card. Without a card it records a few
-  seconds as the movement begins and sends those.
+  the camera records on motion to a card. Without a card it records and
+  sends a few seconds from the moment movement starts, usually with nothing from
+  before it.
 - **When a person is seen**, **When a vehicle is seen**, **When someone crosses a
   line** and **A daily count** are for cameras with object detection. See
   [Counting people and vehicles](counting.md#a-message-for-every-crossing).

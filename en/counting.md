@@ -100,8 +100,8 @@ To do something else with a crossing, such as opening a gate, use
 
 ### What to expect
 
-- **Where someone is, is where their feet are**: the middle of the bottom edge
-  of their box. So draw lines and zones on the floor, not at head height.
+- **Draw lines and zones on the floor**, not at head height. People are counted
+  by where their feet are.
 - **The camera has to stay still.** Lines are places in the picture. While the
   head [follows](ptz-live.md) somebody, they cross nothing.
 - **It can miss.** Two people side by side can be seen as one. Someone hidden

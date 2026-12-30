@@ -691,7 +691,8 @@ motionDetect:
   #vehicles: false              # only where the camera can detect them
   #lines: "door:860,620,1260,620"  # name:x1,y1,x2,y2 in main-stream pixels,
                                 # several separated by ";". Up to 8
-  #zones: ""                    # like motionDetect.roi. Up to 8
+  #zones:                       # areas, XxYxWxH in main-stream pixels. Up to 8
+  #  - 400x300x600x500
   #dwellSec: 0                  # report a stay in a zone longer than this;
                                 # 0 = never
 
