@@ -352,8 +352,9 @@ you, under **When it sends**:
 
 - **When something moves** posts the recording once the movement has stopped, if
   the camera records on motion to a card. Without a card it records and
-  sends a few seconds from the moment movement starts, usually with nothing from
-  before it.
+  sends a few seconds from the moment movement starts, with nothing from before
+  it. The clip is held in RAM while it is sent, so a camera short of memory
+  sends a picture instead, or only text.
 - **When a person is seen**, **When a vehicle is seen**, **When someone crosses a
   line** and **A daily count** are for cameras with object detection. See
   [Counting people and vehicles](counting.md#a-message-for-every-crossing).
