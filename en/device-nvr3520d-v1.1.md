@@ -105,7 +105,7 @@ follows:
   initramfs, and **pad it with zeros to exactly 0xA00000 bytes**. U-Boot always
   passes the full 10 MB to the kernel. The kernel skips zeros after the archive,
   but any other leftover bytes make it stop with "junk in compressed archive"
-  and fail to mount a root. The lite rootfs with vigil takes about 9.4 MB of the 10.
+  and fail to mount a root. The lite rootfs with vigil takes about 9.5 MB of the 10.
 - `root=/dev/ram0` also keeps OpenIPC's `/init` from treating the flash as its
   root: it neither looks for nor formats a `rootfs_data` partition.
 
@@ -216,12 +216,14 @@ the mode already selected, fixes it until the next start.
 
 ### Eight cameras
 
-vigil limits hi3520dv200 to four network cameras, while the stock firmware of
-this NVR offers eight. In the grid vigil decodes the cameras' sub-streams, which
-take about 3 MB of the MMZ each. With a proposed vigil change raising the limit
-to eight ([OpenIPC/vigil#115](https://github.com/OpenIPC/vigil/pull/115)),
-five cameras ran in a 3x3 layout (one main stream and four sub-streams) in 48 MB
-of the MMZ.
+Since [OpenIPC/vigil#115](https://github.com/OpenIPC/vigil/pull/115) vigil
+allows eight network cameras on hi3520dv200, as the stock firmware of this NVR
+does (it allowed four before). Up to four cameras are given room for their main
+streams; with five to eight, vigil decodes the cameras' sub-streams in the grid,
+which take about 3 MB of the MMZ each, and one main stream, so those cameras
+need a sub-stream. On this board five cameras ran in a 3x3 layout (one main
+stream and four sub-streams) in 48 MB of the MMZ; eight at once have not been
+tried.
 
 ### Firmware upgrades from vigil
 
