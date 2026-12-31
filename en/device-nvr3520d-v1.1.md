@@ -105,7 +105,16 @@ follows:
   initramfs, and **pad it with zeros to exactly 0xA00000 bytes**. U-Boot always
   passes the full 10 MB to the kernel. The kernel skips zeros after the archive,
   but any other leftover bytes make it stop with "junk in compressed archive"
-  and fail to mount a root. The lite rootfs with vigil takes about 9.5 MB of the 10.
+  and fail to mount a root.
+- **Check the size before padding.** The compressed archive must be no larger
+  than 0xA00000 (10,485,760) bytes: U-Boot loads only that much, and a cut-off
+  archive does not boot properly. vigil has grown, and lite images built since
+  late December 2026 no longer fit as they are. Leaving out `mt7601sta.ko`
+  (the USB Wi-Fi driver, `/lib/modules/3.0.8/extra/`, 1.4 MB uncompressed)
+  saves about 0.6 MB of the compressed archive. Since you build your own kernel
+  anyway (below), `CONFIG_RD_XZ=y` and an xz-compressed cpio
+  (`xz --check=crc32`) should leave more room; this has not been tried on a
+  board yet.
 - `root=/dev/ram0` also keeps OpenIPC's `/init` from treating the flash as its
   root: it neither looks for nor formats a `rootfs_data` partition.
 
