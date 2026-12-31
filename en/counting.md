@@ -18,6 +18,8 @@ where the camera can detect them.
 2. Draw a line across the place where people walk, on the floor. An arrow shows
    which way is "in". Or draw a zone around an area.
 3. Give each line a name, such as `door`. Messages use it.
+4. A line counts both ways. Choose **In only** or **Out only** beside it to
+   count and report one direction: a crossing the other way is ignored.
 
 You don't have to switch on object detection for this. Counting starts the
 detector by itself.
@@ -38,7 +40,7 @@ counting:
 | key | meaning |
 |---|---|
 | `people`, `vehicles` | what is counted |
-| `lines` | `name:x1,y1,x2,y2` in main-stream pixels, several separated by `;`. A name has up to 31 characters, without spaces; a line without one is `line1`, `line2` and so on |
+| `lines` | `name:x1,y1,x2,y2` in main-stream pixels, several separated by `;`. Add `,in` or `,out` at the end of a line to count that direction only. A name has up to 31 characters, without spaces; a line without one is `line1`, `line2` and so on |
 | `zones` | areas as `XxYxWxH` in main-stream pixels, named `zone1`, `zone2` and so on |
 | `dwellSec` | report anyone who stays in a zone longer than this many seconds; `0` is off |
 
