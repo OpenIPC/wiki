@@ -162,6 +162,17 @@ Tested on GK7205V300 for /dev/ttyАМА1:
 |-------------|--------|--------|----------|----------|---------
 | T10         | 25     | 26     | -        | 19       |  60i   |
 
+### MSC316DM cameras, maker not known
+
+| Processor   | IRCUT1 | IRCUT2 | SENSOR |
+|-------------|--------|--------|--------|
+| MSC316DM    | 98     | 99     | SC4236 |
+
+The SC4236 row is from the owner of such a camera, whose filter moves with these values
+([majestic#527](https://github.com/OpenIPC/majestic/issues/527)). On the similar camera with an
+SC5235 and a motorized lens, 98 and 99 are the reset and the sync pulse of its MS41929 lens chip,
+and the filter is on that chip: do not set them as IR-cut pins there.
+
 ### Netcam NVT boards
 
 | Processor   | IRCUT1 | IRCUT2 | IRSTATUS | IRLED    | RED_LED | BOARD           |
