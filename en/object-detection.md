@@ -72,8 +72,7 @@ person detector from
 | Goke GK7202V300, GK7205V200, GK7205V300 | CPU | ultimate |
 | HiSilicon Hi3516AV300, CV300, CV500, DV300, EV200, EV300; Hi3518EV200, EV300 | CPU | ultimate |
 | Xiongmai XM530, XM550 | CPU | lite |
-| **Ingenic T31N** | CPU | lite and ultimate, from the nightly of 29 December 2026 |
-| **Ingenic T31L** | CPU | lite and ultimate, from the first nightly with [OpenIPC/linux#988](https://github.com/OpenIPC/linux/pull/988) |
+| **Ingenic T31N, T31L** | CPU | lite and ultimate |
 | Fullhan FH8852V200, FH8856V200, FH8858V200 | ARC, with [the model from your stock firmware](analytics-metadata.md#people-on-fullhan-fh885xv200) | lite |
 
 A model needs memory as well. Hi3516CV610/CV613 boards detect only with more
@@ -84,9 +83,9 @@ so.
 ### Why Ingenic is different
 
 **On most chips, the chip's name tells you whether the camera can detect
-people. On Ingenic it depends on a part of the CPU that not every chip has, and
-that older firmware keeps switched off on some.** A T31N and a T31L can both do
-it, with the same firmware image; the T31L is slower and needs newer firmware.
+people. On Ingenic it depends on a part of the CPU that not every chip has.** A
+T31N and a T31L can both do it, with the same firmware image; the T31L is
+slower.
 
 There are two reasons.
 
@@ -97,17 +96,11 @@ processor. It is a set of instructions of the CPU itself, which works on 16
 bytes at once. Whatever detects people on a T31 takes time from the same single
 core that runs the video.
 
-**2. Not every Ingenic chip has those instructions, or may use them.** An ARM
-chip such as the Hi3516EV300 or XM550 has a unit of this kind too, called NEON,
-and there every program can simply use it. On Ingenic it depends on the chip. The T21 and the
-T23N do not have the unit at all. A T31L has it, but Ingenic's own code in the
-kernel refuses it to ordinary programs there. OpenIPC has replaced that code
-([OpenIPC/linux#988](https://github.com/OpenIPC/linux/pull/988)), so a T31L with
-newer firmware can use it like a T31N.
-[OpenIMP](https://github.com/opensensor/openimp), an open replacement for
-Ingenic's video library, [met the same refusal](https://github.com/opensensor/openimp/blob/1c8d531c35d7130b248bde07a8baa4d562e75da8/src/core/openimp_mxu2.h)
-on its own T31L. Without the unit the CPU does the same sums one number at a
-time, which is too slow to be useful:
+**2. Not every Ingenic chip has those instructions.** An ARM chip such as the
+Hi3516EV300 or XM550 has a unit of this kind too, called NEON. On Ingenic it
+depends on the chip: the T31N and T31L have it, the T21 and the T23N do not.
+Without the unit the CPU does the same sums one number at a time, which is too
+slow to be useful:
 
 | camera | one look at a piece of the picture |
 |---|---|
@@ -122,16 +115,16 @@ time, which is too slow to be useful:
 own.)
 
 Majestic checks for the unit when it starts. If it cannot use it, it does not
-start detection, and `detection` in the API says `failed`. On a T31L that means
-the firmware is too old: update it. On a chip without the unit nothing helps,
-neither an `ultimate` image nor another model file.
+start detection, and `detection` in the API says `failed`. An `ultimate` image
+or another model file does not change that.
 
 #### Which Ingenic chips
 
-"SIMD128" here means that a program on a real camera could use it, on a T31L
-with the new kernel. OpenIMP
+"SIMD128" here means that a program on a real camera could use it.
+[OpenIMP](https://github.com/opensensor/openimp), an open replacement for
+Ingenic's video library,
 [checked](https://github.com/opensensor/openimp/blob/1c8d531c35d7130b248bde07a8baa4d562e75da8/src/core/openimp_mxu2.h)
-the T10L, T20X, T21, T23, T31L and T31X, and the
+the T10L, T20X, T21, T23 and T31X, and the
 [T30X](https://github.com/opensensor/openimp/blob/1c8d531c35d7130b248bde07a8baa4d562e75da8/docs/FEATURE_MATRIX.md);
 we checked the T23N, T31L and T31N.
 
@@ -140,7 +133,7 @@ we checked the T23N, T31L and T31N.
 | T31N | none | yes | people, on the CPU |
 | T31X | none | yes | should work like the T31N; nobody has tried it yet |
 | other T31 grades (A, AL, LC, ZL, ZC, ZX) | none | not checked | Majestic checks at start and detects people if it may use the unit |
-| T31L | none | yes, with newer firmware (see above) | people, on the CPU |
+| T31L | none | yes | people, on the CPU |
 | T10, T20, T30 | none that we know of | yes (T10L, T20X, T30X) | no: Majestic does not offer it on these chips |
 | T21 | none that we know of | no | no |
 | T23 | [none](https://en.ingenic.com.cn/news-detail/nid-1080.html) | no | no |
