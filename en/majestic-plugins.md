@@ -10,8 +10,7 @@ to reach a knob the streamer itself does not expose — a vendor `/proc` control
 GPIO, an SDK call — without patching Majestic, which is closed source.
 
 The plugin sources live in [OpenIPC/majestic-plugins][repo], with a working
-sample per SoC vendor. They are licensed under the Prosperity Public License
-3.0.0 (noncommercial use, thirty-day commercial trial).
+sample per SoC vendor. They are licensed under the [MIT License][license].
 
 ### How it works
 
@@ -186,3 +185,4 @@ is newer than the headers.
 - [Majestic example config](majestic-config.md) — where `system.plugins` lives
 
 [repo]: https://github.com/OpenIPC/majestic-plugins
+[license]: https://github.com/OpenIPC/majestic-plugins/blob/master/LICENSE.md
