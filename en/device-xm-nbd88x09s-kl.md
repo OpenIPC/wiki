@@ -139,7 +139,7 @@ ls -l nor.bin u-boot/output/*.bin firmware/output/images/firmware.bin
 
 Check in the listing that each file fits its maximum size and that `nor.bin` is
 exactly 8388608 bytes. The image grows as vigil does: on 22 December 2026 it
-left 1280K for settings, on 27 December 384K.
+left 1280K for settings, on 27 December 384K and on 31 December 320K.
 
 Earlier versions of this page put the kernel and the root filesystem into
 fixed slots of 2048K and 5120K. Current root filesystems no longer fit 5120K
@@ -245,10 +245,10 @@ on this board.
 
 ## Status
 
-As of 30 December 2026. "Works" is what was seen on one board, with OpenIPC's
-image of 27 December (`nightly-20261227-298c76a`) and three cameras. The board
-now runs the image of 29 December (`nightly-20261229-ce9a2c8`), and the same
-cameras are online and recording; not every row was checked again with it.
+As of 1 January 2027. "Works" is what was seen on one board, most of it with
+OpenIPC's image of 27 December (`nightly-20261227-298c76a`). The board now runs
+the image of 31 December (`nightly-20261231-5dcf254`), with three cameras online
+and recording; not every row was checked again with it.
 "With test builds" marks what was seen only with earlier builds of the same
 fixes and not checked again with an image from OpenIPC.
 
@@ -270,7 +270,8 @@ fixes and not checked again with an image from OpenIPC.
 | vigil: showing cameras live on the screen | yes: H.265 and H.264, one camera, 2x2, 1+7 and 3x3 | yes, in images built since 21 December ([vigil#119](https://github.com/OpenIPC/vigil/pull/119)) |
 | vigil: playing recordings on the screen | yes: three cameras' main streams together | yes |
 | vigil: cameras in the web page's Console | yes, with a test build; older images show the menus over black | yes, in images built since 29 December ([vigil#156](https://github.com/OpenIPC/vigil/pull/156)) |
-| vigil: streams with B-frames, on the screen and in the web page | yes, with test builds: two 1920x1080 test streams together (see below) | not in the image of 29 December: merged on 30 December ([firmware#3425](https://github.com/OpenIPC/firmware/pull/3425), [vigil#164](https://github.com/OpenIPC/vigil/pull/164)) |
+| vigil: streams with B-frames, on the screen and in the web page | yes, with test builds: two 1920x1080 test streams together (see below) | yes, in images built since 30 December ([firmware#3425](https://github.com/OpenIPC/firmware/pull/3425), [vigil#164](https://github.com/OpenIPC/vigil/pull/164)) |
+| vigil: cameras in the web page's live view, also after a change of layout | yes | yes, in images built since 30 December ([vigil#166](https://github.com/OpenIPC/vigil/pull/166)); in older ones cameras can turn black after the change |
 | vigil: face pictures from stock XiongMai cameras | yes, with a test build: small crops, as the camera sends them | yes, in images newer than the one of 27 December ([vigil#151](https://github.com/OpenIPC/vigil/pull/151)) |
 
 The openxiongmai fixes reached the firmware on 21 December 2026:
@@ -289,19 +290,20 @@ Known limits:
   A sub-stream of 640x360 coded as 640x368, which stayed black with the image
   of 22 December, is shown since
   [vigil#130](https://github.com/OpenIPC/vigil/pull/130) (24 December).
-- **Streams with B-frames:** images up to 29 December refuse them on the
-  screen, and vigil uses the camera's other stream. They need the `open_dma`
-  module, which the firmware loads since
-  [firmware#3425](https://github.com/OpenIPC/firmware/pull/3425), and
-  [vigil#164](https://github.com/OpenIPC/vigil/pull/164), so use an image built
-  after both (30 December). With the module loaded by hand and a build of
-  vigil's `main`, two 1920x1080 test streams at 25 pictures a second played
-  together in the right order. Of two 2560x1440 streams with B-frames, the
-  second was refused for lack of memory. A real camera that sends B-frames was
-  not tried.
-- **Web live view:** after a change of layout, cameras that stay in view can
-  turn black, also in the image of 29 December. Open Menu, then Live, to get
-  them back.
+- **Streams with B-frames:** use an image built since 30 December. Older ones
+  refuse these streams on the screen, and vigil uses the camera's other stream.
+  The image of 31 December loads the `open_dma` module they need by itself, but
+  no such stream was played with that image yet. With the module loaded by hand
+  and a build of vigil's `main`, two 1920x1080 test streams at 25 pictures a
+  second played together in the right order. Of two 2560x1440 streams with
+  B-frames, the second was refused for lack of memory. A real camera that sends
+  B-frames was not tried.
+- **Saving settings:** up to the image of 31 December, a save can fail at random
+  with "No space left on device"
+  ([vigil#176](https://github.com/OpenIPC/vigil/issues/176)): 5 of 15 did on the
+  board tested. The old settings stay, so save again. The fix,
+  [vigil#177](https://github.com/OpenIPC/vigil/pull/177), is not merged yet; with
+  a build of it, 26 saves out of 26 worked.
 - **Lost cameras:** in the image of 27 December, all cameras can drop for a
   few seconds when the recorder's clock is set, and an RTSP camera that answers
   `400` to an old login can stay away until vigil restarts. Both were fixed
