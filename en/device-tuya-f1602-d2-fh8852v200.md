@@ -61,7 +61,7 @@ fw_setenv wlanpass "password"
 reboot
 ```
 
-The network is kept in the U-Boot environment, so a factory reset (`firstboot`, or the reset button held for 10 s) keeps it.
+The network is kept in the U-Boot environment, so a factory reset (`firstboot`, or the reset button held for 15 to 30 s and let go) keeps it.
 
 ### Updating
 
@@ -96,7 +96,7 @@ The MIS4001 library and its tuning are built from source in [OpenIPC/openfullhan
 | IR LEDs | 44 | `nightMode.backlightPin` |
 | White light | 43 | `nightMode.whiteLightPin` |
 | Speaker amplifier | 4 | `audio.speakerPin`, see [Audio](#audio) |
-| Reset button | 27 | its pin boots as an ADC input: switch it to GPIO first; idle 1, pressed 0. The builder image's `S96resetbtn` does this: hold 10 s for a factory reset |
+| Reset button | 27 | its pin boots as an ADC input: switch it to GPIO first; idle 1, pressed 0. The builder image's `muxes.sh` does this, and `hald` watches the button: hold 5 to 15 s and let go to reboot, 15 to 30 s for a factory reset. If the button does nothing, update the image: the one published on 1 January 2027 ignores it |
 | Light sensor | 26 / ADC channel 0 | see [Day / night](#day--night) |
 
 ## Audio
