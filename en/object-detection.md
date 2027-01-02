@@ -72,6 +72,7 @@ person detector from
 | Goke GK7202V300, GK7205V200, GK7205V300 | CPU | ultimate |
 | HiSilicon Hi3516AV300, CV300, CV500, DV300, EV200, EV300; Hi3518EV200, EV300 | CPU | ultimate |
 | Xiongmai XM530, XM550 | CPU | lite |
+| SigmaStar MSC313E, MSC316DC, MSC316DM | CPU | lite, from 2027-01-03 |
 | **Ingenic T31N, T31L** | CPU | lite and ultimate |
 | Fullhan FH8852V200, FH8856V200, FH8858V200 | ARC, with [the model from your stock firmware](analytics-metadata.md#people-on-fullhan-fh885xv200) | lite |
 
