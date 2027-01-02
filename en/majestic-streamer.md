@@ -1574,7 +1574,8 @@ hide part of the scene, and turning a clock off never uncovers anything.
 | --- | --- | --- | --- | --- |
 | HiSilicon/Goke | 8 | yes | yes | the overlay grows |
 | Ingenic | 8 | T31 | yes | the overlay grows |
-| SigmaStar | 8 | — | yes | cut off: sized once |
+| SigmaStar, except the chips in the next row | 8 | — | yes | cut off: sized once |
+| SigmaStar MSC313E, MSC316DC, MSC316DM | no OSD | — | **no** | — |
 | Xiongmai | 7 on XM530, 8 on XM550 | yes | yes | the overlay is rebuilt |
 | Rockchip RV1109, RV1126 | 8 | yes | yes | cut off: sized once |
 | Rockchip RV1103, RV1106 | 8 | — | — | cut off: sized once |
@@ -1584,7 +1585,8 @@ hide part of the scene, and turning a clock off never uncovers anything.
 
 "Text lines" counts the clock line and the extra `osd.overlays` lines
 together. Where there are masks, they behave the same on every family. Where
-there are none, `osd.privacyMasks` does nothing.
+there are none, `osd.privacyMasks` does nothing: the area stays visible in the
+video and in snapshots.
 
 On Novatek NT9856x two lines cannot overlap: the second one is not drawn, and
 the log names both. The streams also share room for eight pictures between
@@ -1602,6 +1604,10 @@ before.
 
 Motion detect is supported for HiSilicon/Goke, Ingenic, SigmaStar, Xiongmai,
 Fullhan, Ambarella, XMedia, Novatek, Axera and Rockchip RV1109/RV1126.
+
+SigmaStar MSC313E, MSC316DC and MSC316DM cameras need firmware from 2027-01-03
+or later. They do not look at the bottom fifteenth of the picture, where the
+brightness can change with nothing moving, and they draw no motion boxes.
 
 It reports movement, whatever moved. To hear about people or vehicles only, or
 about someone crossing a line, use [object detection](object-detection.md) and
