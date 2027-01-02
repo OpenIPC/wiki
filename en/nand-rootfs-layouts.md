@@ -182,18 +182,22 @@ All 16 pieces of the second backup were identical to the first.
 
 ### Installing
 
-From U-Boot, with a TFTP server holding the files: the bootloader first, then the
-UBI image. openipc.org's installation page for each of these SoCs gives the same
-commands with your addresses filled in.
+From U-Boot, with a TFTP server holding the files: the bootloader first, then
+`rootfs.ubifs.<board>`, unpacked from the NAND package.
 
 ```
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.254
 mw.b 0x42000000 0xff 0xc0000
 tftpboot 0x42000000 u-boot-<soc>-nand.bin && nand erase 0x0 0xc0000 && nand write 0x42000000 0x0 0xc0000
 reset
 ```
 
+Stop the new bootloader with Ctrl-C, then:
+
 ```
-tftpboot 0x42000000 rootfs.ubi.<board> && nand erase.part ubi && nand write.trimffs 0x42000000 ubi ${filesize}
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.254; saveenv
+nand erase.part ubi
+setenv urfile rootfs.ubifs.<board>; run fwupd
 reset
 ```
 
@@ -204,20 +208,21 @@ runs on the camera's stock bootloader, which usually has no such variable.
 family, otherwise the SoC itself.
 
 - **`nand erase.part ubi`** erases the UBI partition by name, so to the end of
-  the chip, whatever its size. Blocks left with old data past the image would be
-  corrupted blocks to UBI when it attaches. The write names the partition too,
-  so it lands where the erase was. Both come with the current u-boot-xmedia NAND
-  build, which is why the bootloader goes on first.
-- **`nand write.trimffs`**, never a plain `nand write`, for a UBI image. A UBI
-  image pads each block with empty pages. A plain write programs those pages, ECC
-  included, and when UBIFS later writes real data into one of them the page has
-  been programmed twice and its ECC no longer matches. `trimffs` leaves the
-  padding unprogrammed, which is what UBI expects. This is the failure reported
-  in [#2519](https://github.com/OpenIPC/firmware/issues/2519).
+  the chip, whatever its size. Don't skip it on a camera that had other firmware:
+  UBI does not attach over the old data, and `run fwupd` stops with
+  `UBI init error 22`.
+- **`run fwupd`** fetches the file `urfile` names, creates the `rootfs` and
+  `rootfs_data` volumes and writes the image into `rootfs`. Packages no longer
+  carry `rootfs.ubi`, the whole-partition image older instructions write.
+- **`nand write.trimffs`**, never a plain `nand write`, if you write a UBI image
+  you made yourself. A UBI image pads each block with empty pages. A plain write
+  programs those pages, ECC included, and when UBIFS later writes real data into
+  one of them the page has been programmed twice and its ECC no longer matches.
+  This is the failure reported in
+  [#2519](https://github.com/OpenIPC/firmware/issues/2519).
 
-The bootloader's own `run urnand` does the second step with `rootfs.ubi.${soc}`,
-so on a GK7205V510 or GK7205V530 it needs the file renamed to that SoC on the
-TFTP server.
+These steps were checked in QEMU on the Hi3516EV300 and GK7205V510, over a chip
+filled with other data, and not on a camera.
 
 Rewriting the bootloader, and restoring piece 0 of a backup, are the steps here
 that can leave the camera unable to start at all. Have a way back before you do it, such as a UART adapter and a tool
