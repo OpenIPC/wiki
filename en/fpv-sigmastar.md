@@ -13,6 +13,12 @@ Instructions for installing OpenIPC firmware on SigmaStar devices
 ### SSC338Q + IMX415 + NAND flash, board from CamHi vendor
 #### Quick note on experiments, will be revised and updated
 
+> [!IMPORTANT]
+> This section is from 2023 and its image cannot be upgraded with `sysupgrade`. To
+> install a current build, use
+> [Installing on SigmaStar](nand-rootfs-layouts.md#installing-on-sigmastar). The
+> backup steps below are still useful first.
+
 #### Summary
 The Sigmastar IPL (pre-bootloader) allows to boot a custom U-Boot from the sdcard.
 With this temporary OpenIPC firmware you can create a backup of the nand and flash the permanent firmware afterwards.
@@ -54,8 +60,8 @@ reboot -f
 ```
 
 `ssc338q-fpv.bin` is a whole-chip image that comes with the download above.
-Builds do not produce one; a build gives `openipc.ssc338q-nand-fpv.tgz`
-containing `rootfs.ubi.ssc338q`. See
+Builds do not produce one; a build gives `openipc.ssc338q-nand-<variant>.tgz`
+containing `rootfs.ubifs.ssc338q`. See
 [Building a NAND package](nand-rootfs-layouts.md#building-a-nand-package).
 
 #### Buying a device (CamHi vendor)

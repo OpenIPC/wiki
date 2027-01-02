@@ -224,6 +224,52 @@ that can leave the camera unable to start at all. Have a way back before you do 
 that loads U-Boot over the SoC's boot ROM, like
 [defib](https://github.com/OpenIPC/defib).
 
+### Installing on SigmaStar
+
+SSC325DE, SSC337DE and SSC338Q use the layout at the top of this page, with the
+kernel as `/boot/uImage`. Their RAM address is `0x21000000`.
+
+> [!WARNING]
+> This erases the whole chip, bootloader and settings included. If the power goes
+> between the erase and the end of the write, the camera does not start, and only a
+> [programmer](sigmastar-unbrick.md) brings it back. Make a full backup first.
+
+Put two files on the TFTP server:
+
+- `u-boot-<soc>-nand.bin` from the
+  [SigmaStar U-Boot release](https://github.com/OpenIPC/u-boot/releases/tag/sigmastar).
+  It has to be U-Boot 2022.10: the 2015.01 one cannot read this layout.
+- `rootfs.ubifs.<soc>`, unpacked from `openipc.<soc>-nand-<variant>.tgz`.
+
+From the camera's current U-Boot, one line at a time, on a 128 MiB chip:
+
+```
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.254
+mw.b 0x21000000 0xff 0xc0000
+tftpboot 0x21000000 u-boot-<soc>-nand.bin
+```
+
+Go on only if that printed `Bytes transferred`:
+
+```
+nand erase 0 0x8000000
+nand write 0x21000000 0 0xc0000
+reset
+```
+
+The new U-Boot finds no firmware and fetches `rootfs.ubifs.<soc>` by itself, from
+`192.168.1.107`, with the camera at `192.168.1.10`. If your server has another
+address, stop it with Ctrl-C and run:
+
+```
+setenv ipaddr 192.168.1.10; setenv serverip 192.168.1.254; saveenv
+run ur
+reset
+```
+
+These steps were checked in QEMU on the SSC338Q, starting from OpenIPC's U-Boot
+2015.01, and not yet on a camera.
+
 ### The bootloader
 
 The u-boot-xmedia NAND build boots the layout above and nothing else. Its boot
@@ -254,8 +300,12 @@ and links to the installation page. They have to be reinstalled as above.
   the NOR package's squashfs in a `rootfs` volume (`root=/dev/ubiblock0_1`).
 - **The first FIT layout** (GK7205V500 family): the FIT in a `kernel` volume of
   its own, a fixed-size UBIFS `rootfs` volume.
+- **Squashfs behind gluebi** (SigmaStar): `kernel`, `rootfs` (squashfs),
+  `rootfs_data` and `other` volumes, `root=/dev/mtdblock5`. `sysupgrade` stops with
+  "not a split-layout firmware.bin" and writes nothing. Reinstall as in
+  [Installing on SigmaStar](#installing-on-sigmastar).
 
-All three set flash aside for a kernel, which the current layout does not.
+All of them set flash aside for a kernel, which the current layout does not.
 
 Hi3516AV100, Hi3516AV200, Hi3516DV100, Hi3516CV300 and Hi3518EV200 no longer
 get NAND builds. None of them has a bootloader that can install or boot this
@@ -271,14 +321,12 @@ board has squashfs enabled as well. On a SigmaStar board that looks like this:
 BR2_TARGET_ROOTFS_UBI=y
 BR2_TARGET_ROOTFS_UBI_SUBSIZE=2048
 BR2_TARGET_ROOTFS_UBI_USE_CUSTOM_CONFIG=y
-BR2_TARGET_ROOTFS_UBI_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL)/scripts/ubifs/ubinize_sigmastar.cfg"
+BR2_TARGET_ROOTFS_UBI_CUSTOM_CONFIG_FILE="$(EXTERNAL_VENDOR)/board/$(OPENIPC_SOC_FAMILY)/ubinize-nand.cfg"
 BR2_TARGET_ROOTFS_UBIFS_LEBSIZE=0x1f000
 ```
 
-The custom config file picks the volume layout. The u-boot-xmedia SoCs use
-`board/<family>/ubinize-nand.cfg` in their vendor tree, beside the
-`nand-fit.its` their kernel FIT is built from; the other vendors' are under
-`general/scripts/ubifs/` in OpenIPC/firmware.
+The custom config file picks the volume layout: `board/<family>/ubinize-nand.cfg`
+in the vendor tree, beside a `nand-fit.its` on the families whose kernel is a FIT.
 
 From [OpenIPC/firmware](https://github.com/OpenIPC/firmware):
 
@@ -288,11 +336,11 @@ ls output/images/openipc.*-nand-*.tgz
 ```
 
 From [OpenIPC/builder](https://github.com/OpenIPC/builder), for a device profile
-or one of the shared `devices/common` builds such as `ssc338q_fpv`:
+or one of the shared `devices/common` builds such as `ssc338q_wfbng`:
 
 ```sh
-./builder.sh ssc338q_fpv
-ls archive/ssc338q_fpv/*/
+./builder.sh ssc338q_wfbng
+ls archive/ssc338q_wfbng/*/
 ```
 
 builder runs the same firmware build, so it produces the same
@@ -302,20 +350,15 @@ counterpart.
 
 What the package holds depends on the vendor:
 
-| Vendor | Package contents | Kernel |
+| Boards | Package contents | Kernel |
 |---|---|---|
-| u-boot-xmedia SoCs (above) | `rootfs.ubifs`, `rootfs.ubi`, `fitImage` | `/boot/fitImage` inside the root filesystem; the `fitImage` beside it is what `sysupgrade` reads the SoC from |
-| SigmaStar, Rockchip | `rootfs.ubi` only | inside `rootfs.ubi`, as volume `kernel` |
+| u-boot-xmedia SoCs (above), Rockchip | `rootfs.ubifs`, `fitImage` | `/boot/fitImage` inside the root filesystem |
+| SigmaStar | `rootfs.ubifs`, `uImage` | `/boot/uImage` inside the root filesystem |
 
-Every file is named after the build, so `rootfs.ubi.ssc338q` and so on. The
-build fails if `rootfs.ubi` is over 24 MiB on the u-boot-xmedia SoCs (the RAM a
-fresh install loads it into) or over 16 MiB elsewhere.
-
-SigmaStar and Rockchip packages keep a layout of their own, with four volumes:
-`kernel` (`uImage`, or `zboot.img` on Rockchip), `rootfs` (squashfs),
-`rootfs_data`, and `other`, which fills the rest of the flash. The commands under
-[Installing](#installing) are for the u-boot-xmedia SoCs and are not a way to
-install a SigmaStar or Rockchip package.
+The kernel file beside `rootfs.ubifs` is what `sysupgrade` reads the SoC from.
+Every file is named after the build, so `rootfs.ubifs.ssc338q` and so on. The build
+fails if `rootfs.ubifs` is over the size a fresh install can load into RAM: 24 MiB
+on SigmaStar and most others.
 
 No build produces a raw image of the whole chip, boot loader included. The
 `ssc338q-fpv.bin` that [the SSC338Q NAND guide](fpv-sigmastar.md) writes with
