@@ -1573,16 +1573,24 @@ hide part of the scene, and turning a clock off never uncovers anything.
 | SoC family | Text lines | Logo (`osd.image`) | Privacy masks | A longer line |
 | --- | --- | --- | --- | --- |
 | HiSilicon/Goke | 8 | yes | yes | the overlay grows |
-| Ingenic | 8 | — | yes | the overlay grows |
+| Ingenic | 8 | T31 | yes | the overlay grows |
 | SigmaStar | 8 | — | yes | cut off: sized once |
 | Xiongmai | 7 on XM530, 8 on XM550 | yes | yes | the overlay is rebuilt |
-| Rockchip | 8 | — | — | cut off: sized once |
+| Rockchip RV1109, RV1126 | 8 | yes | yes | cut off: sized once |
+| Rockchip RV1103, RV1106 | 8 | — | — | cut off: sized once |
+| Novatek NT9856x | up to 8, see below | yes | yes | the overlay is rebuilt |
 | Fullhan, Ambarella, XMedia | yes | — | — | — |
-| Novatek, GrainMedia, Allwinner | no OSD | — | — | — |
+| GrainMedia, Allwinner | no OSD | — | — | — |
 
 "Text lines" counts the clock line and the extra `osd.overlays` lines
 together. Where there are masks, they behave the same on every family. Where
 there are none, `osd.privacyMasks` does nothing.
+
+On Novatek NT9856x two lines cannot overlap: the second one is not drawn, and
+the log names both. The streams also share room for eight pictures between
+them. If the substream has its own size, as it usually does, four lines or more
+do not all fit on it: the main stream keeps its lines, and the substream shows
+fewer.
 
 One exception is worth knowing. On SigmaStar, `motionDetect.visualize` and
 privacy masks cannot both be drawn — they need the same hardware, and each wants

@@ -320,19 +320,19 @@ data. Turn this mode on to check and tune, not for good.
 
 If a recorder records only video, the plates can go into the picture itself
 through the OSD. A guard looking through a recording then sees both the
-vehicle and its plate. The NT98566 has no OSD, so no plates in its video
-either.
+vehicle and its plate.
 
 There are two ways, both set in the overlay's template (**Camera → OSD**, the
 **Licence plate** item of the template builder):
 
-- **A board**: `%{plates}` at the start of the template. The last 8 plates
-  (or `%{plates:N}`, up to 16), newest at the top, each with its time. Each
+- **A board** (SigmaStar only): `%{plates}` at the start of the template. The
+  last 8 plates (or `%{plates:N}`, up to 16), newest at the top, each with its time. Each
   character is green if read with confidence and yellow if not; an
   unconfirmed plate is all yellow, with a `?` at the end. A new plate has a
   white frame for 10 seconds. Text after the code becomes the board's title.
   The board is drawn in 0.7 of the clock's font size; the overlay's `size`
-  scales it further.
+  scales it further. On other chips `%{plates}` shows only the latest plate,
+  as a single line.
 - **A single line**: `%{plate:N}`: one plate with its time,
   `12:31:05 A123BC77`, where `N` says which one counting from the end (1 is
   the latest, up to 32). Such lines can go anywhere in the picture, one per
@@ -455,7 +455,8 @@ yet. That is exactly the feedback we need.
   does not know; it may give something similar, but do not rely on it.
 - Motorcycle, transit and other special plates have not been tested.
 - With the picture rotated (`image.rotate`), plate reading is off.
-- The NT98566 has no plates in the video (OSD).
+- The board of plates in the video (OSD) is drawn on SigmaStar only; the other
+  chips show single lines.
 - Plates and pictures do not survive a reboot.
 
 ### Feedback
