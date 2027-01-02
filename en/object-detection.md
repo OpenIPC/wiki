@@ -80,6 +80,13 @@ than 64 MB of RAM. A GK7205V5x0, XM530V200 or XM535D1 can do it with 64 MB, but
 not with every video setting; if yours are in the way, `reason` in the API says
 so.
 
+An NT98566 camera with two lenses detects only when it shows one of them:
+`lenses.view: left` or `right`. In `stacked` and `panorama` detection does not
+run.
+
+The NT98566 can also find the faces of the people it sees: see
+[Face detection](analytics-metadata.md#face-detection).
+
 ### Why Ingenic is different
 
 **On most chips, the chip's name tells you whether the camera can detect

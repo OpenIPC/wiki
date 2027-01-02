@@ -696,13 +696,15 @@ motionDetect:
   #dwellSec: 0                  # report a stay in a zone longer than this;
                                 # 0 = never
 
-# On-camera face detection. Hi3516CV500 only, and only where the firmware
-# offers it -- otherwise this section does not exist. Reported only on frames
-# where motion fired, so motionDetect.enabled must be on too.
+# On-camera face detection: Novatek NT98566 (ultimate), and Hi3516CV500 where
+# the firmware offers it -- otherwise this section does not exist. The NT98566
+# looks at the people object detection finds, and starts it by itself. The
+# Hi3516CV500 looks only while something moves, so there motionDetect.enabled
+# must be on too. en/analytics-metadata.md
 #faceDetect:
   #enabled: false
   #confidence: 50               # 0-100, minimum score to report a face
-  #debug: false
+  #debug: false                 # Hi3516CV500 only
 
 # path is a DIRECTORY and filename is the base name; the extension is added by
 # Majestic. Both are strftime patterns, expanded when a file is opened. Older

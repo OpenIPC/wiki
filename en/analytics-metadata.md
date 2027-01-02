@@ -21,10 +21,10 @@ script when someone arrives or crosses a line, see
 | detector | reported as | where it runs |
 |---|---|---|
 | motion | `motion` | wherever [`motionDetect` works](majestic-streamer.md#motion-detection) |
-| face | `face` | Hi3516CV500 only, and only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
+| face | `face` | Novatek NT98566 in ultimate builds, on the neural processor; Hi3516CV500, on the CPU, only where the firmware offers it. Off by default. See [Face detection](#face-detection) |
 | object detection | `object`, each box classed `1` human, `2` vehicle or `4` animal, and tracked | on a neural processor: GK7205V5x0, RV1126/RV1109, SigmaStar SSC373, SSC375, SSC377D, SSC378DE, SSC338Q and SSC30Kx, Hi3516CV610/CV613 and NT98566 in ultimate builds; Axera AX620Q/AX630C in lite; XM530V200, people only unless a vehicle model is given; XM535D1, people only. People only, on the ARC co-processor of FH8852V200/FH8856V200/FH8858V200, with the stock firmware's model (see [People on Fullhan FH885xV200](#people-on-fullhan-fh885xv200)). People only, on the CPU around what moves: HiSilicon/Goke ultimate builds, XM530/XM550, and the Ingenic T31N and T31L. `objectDetect.enabled`, off by default. [Object detection](object-detection.md) has the settings, the list of cameras and [why Ingenic is different](object-detection.md#why-ingenic-is-different) |
 | counting zones | presence only, without boxes: `active` while anyone is in a zone. Crossings are not here but in `/api/v1/counting` | wherever object detection runs. `counting.enabled`, off by default. See [Counting people and vehicles](counting.md) |
-| licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 and XM530V200 in lite. [Licence plate reading](majestic-lpr.md) has the models and settings. `lpr.enabled`, off by default |
+| licence plates | `plate`, a vehicle's number in `text` once its reads agree. A vehicle that leaves without agreeing reads gets its best read once, marked `"unconfirmed": true` (live only), and is published again if the same number is confirmed later | beside object detection on a neural processor: SigmaStar SSC378DE, SSC338Q and SSC30Kx in ultimate builds; Hi3516CV610/CV613, GK7205V5x0 and NT98566 in ultimate builds on boards with more than 64 MB of RAM (a Hi3516CV608 runs the CV610 models, but its neural processor does not start with 64 MB); RV1126/RV1109 in ultimate builds; XM530V200 in lite, with the models on the SD card. [Licence plate reading](majestic-lpr.md) has the models and settings. `lpr.enabled`, off by default |
 
 A detector is only a source of events. Nothing downstream is written per
 detector: turn face detection on and its boxes appear in the browser overlay,
@@ -381,13 +381,17 @@ to the first of a clump.
 
 ## Face detection
 
-**Status: MVP, one platform, off by default, and not in every firmware.**
+Two chips can do it, each in its own way. It is off by default.
 
-Majestic can detect faces on the camera's own CPU on **Hi3516CV500**. It is an
-optional capability rather than a standard one: a firmware without it offers no
-`faceDetect` settings and advertises no face topic over ONVIF, and nothing
-about a camera changes until you both run a firmware that has it and switch it
-on.
+| | Novatek NT98566 | HiSilicon Hi3516CV500 |
+|---|---|---|
+| runs on | the neural processor | the CPU |
+| image | ultimate, from 1 January 2027, on a board with more than 64 MB of RAM | only a firmware built with it |
+| looks at | the people [object detection](object-detection.md) finds | the whole picture, while something moves |
+| needs `motionDetect` | no | yes |
+
+A camera without it offers no `faceDetect` settings and advertises no face
+topic over ONVIF.
 
 To tell whether yours has it, ask for the settings:
 
@@ -396,16 +400,36 @@ $ curl -s -u root:PASSWORD http://CAMERA/api/v1/config.json | grep -c faceDetect
 ```
 
 `0` means this firmware does not offer it. The **Settings → Events** page shows
-a FaceDetect entry on a camera that does, and none on one that does not.
+a face detection entry on a camera that does, and none on one that does not.
 
 ```yaml
 faceDetect:
   enabled: true
   confidence: 50        # 0-100, minimum score to report a face
-  debug: false
-motionDetect:
-  enabled: true         # required — see below
 ```
+
+### On the NT98566
+
+The camera looks for a face on each person object detection finds, and nowhere
+else in the picture. Over the whole picture the same network also takes other
+things for faces, a dog for example.
+
+- **You don't have to switch on object detection.** Face detection starts the
+  detector by itself. With `objectDetect.enabled` off, only faces are reported.
+- **A person the detector misses has no face either.**
+  `objectDetect.sensitivity` decides how readily it finds people.
+- **Up to eight people in a picture**, the largest first.
+- **Something worn on the head can still pass for a face.** In our test
+  pictures a baseball catcher's helmet did, at the default `confidence`. Raise
+  it if you see false ones.
+- **It costs little**: about 3% of the CPU with two or three people in view,
+  next to nothing with nobody there, and 1 MB of media memory.
+- **With two lenses** it works with `lenses.view: left` or `right`, as
+  [object detection](object-detection.md#which-cameras) does.
+
+### On the Hi3516CV500
+
+Here `motionDetect.enabled` must be on too.
 
 **It is gated on motion, and that is the design.** Inference runs only on
 frames where the hardware motion detector fired. Motion is the cheap
@@ -413,6 +437,8 @@ always-on gate, so a static scene spends nothing; with `motionDetect` off, the
 face detector never runs at all. Measured on a Hi3516CV500 with a 4K sensor,
 one scan of the aspect-correct 320-pixel-wide analysis frame takes roughly
 **430 ms**, which is why it is gated rather than run per frame.
+
+### What you get
 
 A face detection is an ordinary event on every channel above: a box with the
 face class and the detector's confidence as `score`, `"src":"face"` over the
@@ -423,9 +449,8 @@ There is deliberately **no `faceDetect.visualize`** beside
 `motionDetect.visualize`. Drawing is a property of a consumer, not of a
 detector, and the browser overlay is where face boxes are meant to be seen.
 
-What "MVP" means here, plainly: one SoC, one detector, no tracking, no
-identification, no recognition — it reports that a face-shaped thing is in a
-place, with a confidence, and nothing about whose it is.
+There is no tracking, no identification and no recognition: it reports that a
+face is in a place, with a confidence, and nothing about whose it is.
 
 ## People on Fullhan FH885xV200
 
@@ -517,9 +542,9 @@ there, `/image.jpg` comes from the sub stream.
 |---|---|---|---|
 | `analytics.publishFps` | `5` | 1–30 | how often repeat detections are handed to consumers |
 | `records.metadata` | `false` | | write detections into each clip |
-| `faceDetect.enabled` | `false` | | run face detection (Hi3516CV500, if built in) |
+| `faceDetect.enabled` | `false` | | run [face detection](#face-detection) (NT98566 ultimate; Hi3516CV500, if built in) |
 | `faceDetect.confidence` | `50` | 0–100 | minimum score to report a face |
-| `faceDetect.debug` | `false` | | extra logging from the face detector |
+| `faceDetect.debug` | `false` | | extra logging from the face detector (Hi3516CV500) |
 
 `motionDetect.*` is documented under **Motion detection** in
 [Majestic streamer](majestic-streamer.md), and every key with its defaults is
@@ -530,7 +555,8 @@ in [the example config](majestic-config.md).
 Nothing here is on unless you turn it on, and each detector is turned off by
 its own switch: `motionDetect.enabled`, the face detector, `objectDetect.enabled`
 (which also stops plate reading), `counting.enabled` (counting runs the object
-detector by itself, even with `objectDetect.enabled` off),
+detector by itself, even with `objectDetect.enabled` off, and so does face
+detection on the NT98566),
 `lpr.enabled`, `audioDetect.enabled` and `tamperDetect.enabled`. With all of
 them off, the endpoints answer with an empty `sources` list, the overlay says
 the camera is not detecting, new recordings carry no detections, and the day
